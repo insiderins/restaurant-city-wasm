@@ -1,0 +1,120 @@
+# Gap Rekonstruksi SWF — apa yang bisa dan tidak bisa dibangun ulang
+
+Tanggal: 2026-12-13. Sumber: artefak capture `restaurantcity.fbgamesweb.com` (resconfig `8ec1532b0a`)
+yang tersimpan di `original/bundle-capture/` dan tree hasil ekstraksi `rc-recon/remake/assets/`.
+Skrip audit: `tools/swf-gap-audit.py`.
+
+## 1. Jawaban singkat
+
+**Bisa.** SWF bisa dibangun ulang sebagai **library aset** (geometri + timeline + bitmap +
+font + teks + sound) karena server membongkar SWF per-simbol menjadi JSON: `library.json`
+berisi `characters` lengkap dengan `frames`, `matrix`, `depth`, `clipDepth`, `cx`
+(colorTransform), `filters`, dan `blend`.
+
+**Tidak bisa** menjadi SWF asli yang *executable*: bytecode ActionScript 3 (`DoABC`) tidak
+ada di artefak mana pun — logika game hidup di `bundle.js` hasil transpile (801 kelas
+`com.playfish.games.cooking.*`). Jadi hasil rekonstruksi = SWF "beku" berisi seni+animasi,
+bukan SWF yang menjalankan game.
+
+## 2. Bentuk data yang tersedia
+
+`library.json` (JSON polos, bukan zlib), kunci: `version, swf, swfVersion, frameRate, width,
+height, backgroundColor, documentClass, classes, exports, bases, scenes, root, characters`.
+
+- `classes` / `exports`: nama kelas → character id (2.490 kelas), `bases` = superclass.
+- `characters`: objek id → simbol. Tipe yang ada: `shape`, `sprite`, `bitmap`, `font`,
+  `text`, `statictext`.
+- `root`: timeline utama (`totalFrames`, `labels`, `frames`).
+- `shapes/<n>.json`: pack geometri `{w,h,g,p,d}` (path + fill, `d` = fill bitmap).
+- `media/`: `<id>_<nama>.(jpg|png|ttf|svg|mp3)`.
+
+Field per `place` di timeline — semuanya sudah tersedia:
+
+| Field | Arti SWF | Jumlah |
+|---|---|---|
+| `matrix` | MATRIX (skala/rotasi/translate) | 39.512 place+move |
+| `depth` | depth layer | 32.599 |
+| `cx` | CXFORMWITHALPHA (alpha/tint) | 4.590 |
+| `clipDepth` | mask (clip) | 46 |
+| `filters` | DropShadowFilter | 188 |
+| `blend` | blendMode (`layer`, `overlay`) | 6 |
+| `name` | instance name | 1.869 |
+| `ratio` | residu PlaceObject.ratio | 434 (tidak dipakai klien) |
+
+## 3. Cakupan terukur (integritas referensi = 100%)
+
+Skrip `tools/swf-gap-audit.py` menelusuri setiap character dan mencocokkannya ke pack
+geometri / file media nyata:
+
+| Library | chars | shape | sprite (anim) | frame | unresolved |
+|---|---|---|---|---|---|
+| avatar_asset | 656 | 326 | 326 (0) | 326 | 0 |
+| game_asset | 2655 | 1141 | 1115 (489) | 8762 | 1 (font tanpa file) |
+| indoor_asset | 2939 | 1645 | 1273 (661) | 12519 | 0 |
+| ingredient_asset | 246 | 89 | 157 (69) | 226 | 0 |
+| outdoor_asset | 809 | 388 | 411 (59) | 4644 | 0 |
+| perk_asset | 34 | 17 | 17 (0) | 17 | 0 |
+| sound_asset | 18 | 0 | 0 | 0 | 0 |
+| **Total** | **7.357** | **3.606** | **3.299 (1.278 anim)** | **26.494** | **1** |
+
+Media: 41 bitmap (jpg/png), 18 MP3, 10 TTF, 4 SVG static text. Satu-satunya referensi
+menggantung: font id `2628` "Arial Black" tanpa file TTF (font sistem, bukan embedded).
+
+## 4. Peta tag SWF → data yang ada
+
+| Tag SWF | Bisa dibangun? | Sumber |
+|---|---|---|
+| `DefineShape4` | ya, 3.606 | `shapes/*.json` (`p` path + `g` fill) |
+| `DefineSprite` | ya, 3.299 | `characters[id].frames` |
+| `PlaceObject2/3` | ya, 6.900 place + 635 replace | `op, id, depth, matrix, cx, clipDepth, filters, blend, name` |
+| `RemoveObject` | ya, 1.067 | `op: remove` |
+| `ShowFrame` | ya, 26.494 | satu per frame sprite + root |
+| `FrameLabel` | ya | `labels[]` |
+| `DefineBitsJPEG2/PNG` | ya, 41 | `media/*.jpg/png` |
+| `DefineFont3` | 10 dari 11 | `media/*.ttf` |
+| `DefineText`/`DefineEditText` | sebagian, 378 | `type: text` (format HTML, bukan glyph stream) |
+| `DefineSound` | ya, 18 | `media/*.mp3` |
+| `DoABC` (AS3) | **tidak** | tidak ada; ada di `bundle.js` |
+| `DefineMorphShape` | **tidak** | tidak ada simbol morph |
+| `DefineButton2` | tidak (sudah jadi sprite) | `bases` semua `flash.display.MovieClip` |
+| `Metadata`/`FileAttributes` | tidak lengkap | hanya `swfVersion`, `frameRate`, ukuran, bg |
+
+## 5. Gap yang tidak bisa ditambal dari artefak ini
+
+1. **ActionScript 3 bytecode** — kelas logika (`Tutorial1`, `cave`, RPC, signing) hanya ada
+   dalam bentuk JS ter-transpile di `bundle.js`. SWF rekonstruksi tidak akan berperilaku
+   seperti game aslinya.
+2. **Morph shape** — 434 place membawa `ratio`, tapi targetnya `sprite`, dan klien sendiri
+   tidak membaca `ratio` (0 referensi di `bundle.js`). Interpolasi bentuk hilang.
+3. **Button symbol** — semua tombol dikonversi jadi MovieClip; perilaku `over/down/hit` asli
+   hilang (dulu ditangani kode).
+4. **Teks kaya** — 378 teks disimpan sebagai HTML (`<font face=... size=...>`), bukan glyph
+   records `DefineText`; 4 static text jadi SVG. Bisa dirender, bukan byte-identik.
+5. **Frame actions** — `framescripts` hanya menyimpan aksi sederhana (`["stop"]`) pada 73
+   simbol indoor; sisanya kosong.
+6. **Kesetiaan byte** — urutan tag, id asli, dan kompresi sumber tidak tersimpan, jadi hasil
+   adalah SWF fungsional-equivalent, bukan salinan byte-identik.
+
+## 6. Gap sisi pemakaian (remake sekarang)
+
+Dari 2.490 kelas library, `www/` + `src/` hanya merujuk **168 kelas (6,7%)** — mayoritas
+`ingredient_asset` (55) dan `sound_asset` (18), sedangkan `game_asset` baru 2 kelas dan
+`indoor_asset` 36. Animasi yang dipakai: 5 kelas (1.278 kelas anim tersedia). Jadi gap
+terbesar bukan di data, tapi di **berapa banyak aset yang belum dipakai** oleh renderer.
+
+## 7. Verifikasi ulang
+
+```bash
+python3 tools/swf-gap-audit.py --root /Users/promac/Projects/rc-recon/remake/assets
+# exit 0 = semua referensi resolve; exit 2 = ada simbol menggantung (sekarang 1: Arial Black)
+```
+
+## 8. Rekomendasi
+
+- Kalau tujuannya **memakai aset**: tidak perlu SWF sama sekali — `library.json` + pack sudah
+  lebih ringan dan sedang dipakai `src/lib.rs`.
+- Kalau tujuannya **file .swf valid** (untuk editor/pipeline lain): layak, karena semua tag
+  seni+animasi punya sumber data. Yang harus ditulis: encoder `DefineShape4` dari `p/g`
+  (kurva + fill style), lalu sprite/place dari `frames`. Estimasi ±400–600 baris Python.
+- Yang **tidak** layak dikejar: memulihkan AS3. Logikanya sudah ada sebagai JS; merekonstruksi
+  ABC dari transpile = menulis ulang kompiler.
