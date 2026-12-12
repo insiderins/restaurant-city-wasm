@@ -117,12 +117,26 @@ tidak bisa dikecilkan tanpa mengubah visual (kecuali di-bake jadi atlas).
 
 ![game](docs/game.png)
 
+## Aset asli
+
+Seluruh bahan mentah ada di [`original/`](original/README.md) — snapshot bundle klien
+asli (`bundle.js` 5,1 MB, library `_swflib_*.swf` beserta shapes pack, font, gambar,
+sound) plus hasil ekstraksi SWF. Remake ini membaca pack dari sana, bukan menggambar
+ulang dari nol.
+
+## Taman & Kebun
+
+Mode outdoor (`www/garden.js`) memakai 350 kelas library `outdoor_asset` asli: rumput
+(`Ground02/10/11/65/70`), jalan batu (`FloorTile46/44`), 6 plot kebun tanam-siram-panen,
+dan dekor yang bisa diklik (lampu → mode malam, bangku → duduk, air mancur). State
+disimpan di `localStorage` key `rc.garden.v1`.
+
 ## Batas saat ini
 
 - Server RPC belum ada; klien selalu jatuh ke mode offline (`rpc: offline · 200`).
 - Satu ruangan 8×8; belum ada multi-ruangan, kunjungan tetangga, atau toko.
 - Sim berjalan di klien saja; tidak ada otoritas server, jadi tidak anti-cheat.
-- Aset lain di library (350 kelas outdoor) belum dipakai.
+
 
 Langkah berikutnya: server `POST /g/rpc/*` yang memverifikasi `X-RC-Firma`,
 lalu sinkronkan state sim ke sana.
