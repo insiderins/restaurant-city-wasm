@@ -1,0 +1,115 @@
+(function () {
+    'use strict';
+    if (window.RCFriends) return;
+    var node = document.getElementById('rc-friends-cfg');
+    var cfg = {};
+    try { cfg = node ? JSON.parse(node.textContent || '{}') : {}; } catch (e) { cfg = {}; }
+    var TEXTS = {
+        added: '{name} was added. Press OK in the game when it asks you to refresh.',
+        already: '{name} is already on your friend list.',
+        not_found: 'No player has that exact username. Check the spelling.',
+        self: 'That is your own username.',
+        full: 'You reached the limit of added friends.',
+        rate_limited: 'Too many tries. Wait a minute and try again.',
+        failed: 'That did not work. Reload the page and try again.'
+    };
+    var ui = { dialog: null, input: null, status: null, button: null, busy: false };
+
+    function el(tag, className, text) {
+        var item = document.createElement(tag);
+        if (className) item.className = className;
+        if (text !== undefined) item.textContent = text;
+        return item;
+    }
+
+    function setStatus(code, name) {
+        if (!ui.status) return;
+        var text = code ? (TEXTS[code] || TEXTS.failed) : '';
+        ui.status.textContent = text.replace('{name}', name || '');
+        ui.status.className = 'rcc-status' + (code && code !== 'added' && code !== 'already' ? ' error' : '');
+    }
+
+    function send(event) {
+        event.preventDefault();
+        var name = ui.input.value.trim();
+        if (!name || ui.busy) return;
+        ui.busy = true;
+        ui.button.disabled = true;
+        setStatus('');
+        fetch('/api/friends/add', {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': cfg.csrf || '' },
+            body: JSON.stringify({ username: name })
+        }).then(function (response) {
+            return response.json();
+        }).then(function (data) {
+            setStatus(data.code, data.username);
+            if (data.ok) ui.input.value = '';
+        }).catch(function () {
+            setStatus('failed');
+        }).then(function () {
+            ui.busy = false;
+            ui.button.disabled = false;
+        });
+    }
+
+    function build() {
+        if (ui.dialog) return;
+        var dialog = el('dialog', 'rcc-dialog');
+        dialog.id = 'rc-friends';
+        dialog.style.width = 'min(420px,94vw)';
+        dialog.setAttribute('aria-labelledby', 'rc-friends-title');
+        var inner = el('div', 'rcc-in');
+        var bar = el('div', 'rcc-bar');
+        var title = el('h2', '', 'Add a friend');
+        title.id = 'rc-friends-title';
+        var close = el('button', 'rcc-x', 'Close');
+        close.type = 'button';
+        close.addEventListener('click', function () { if (dialog.open) dialog.close(); });
+        bar.appendChild(title);
+        bar.appendChild(close);
+        var form = el('form');
+        var field = el('div', 'rcc-custom');
+        var label = el('label', '', "Your friend's exact username");
+        label.setAttribute('for', 'rc-friends-name');
+        ui.input = el('input');
+        ui.input.id = 'rc-friends-name';
+        ui.input.type = 'text';
+        ui.input.maxLength = 64;
+        ui.input.autocomplete = 'off';
+        ui.input.setAttribute('autocapitalize', 'off');
+        ui.input.spellcheck = false;
+        field.appendChild(label);
+        field.appendChild(ui.input);
+        ui.status = el('p', 'rcc-status');
+        ui.status.setAttribute('role', 'status');
+        ui.button = el('button', 'rcc-btn', 'Add friend');
+        ui.button.type = 'submit';
+        form.appendChild(field);
+        form.appendChild(ui.status);
+        form.appendChild(ui.button);
+        form.addEventListener('submit', send);
+        inner.appendChild(bar);
+        inner.appendChild(form);
+        dialog.appendChild(inner);
+        dialog.addEventListener('mousedown', function (event) { if (event.target === dialog) dialog.close(); });
+        ['keydown', 'keyup', 'keypress'].forEach(function (type) { dialog.addEventListener(type, function (event) { event.stopPropagation(); }); });
+        document.body.appendChild(dialog);
+        ui.dialog = dialog;
+    }
+
+    function open() {
+        build();
+        setStatus('');
+        if (!ui.dialog.open) ui.dialog.showModal();
+        ui.input.focus();
+    }
+
+    window.addEventListener('restaurantcity:host', function (event) {
+        if (event && event.detail && event.detail.name === 'addInviteFriendsIFrame') open();
+    });
+
+    window.RCFriends = { open: open };
+})();

@@ -1,0 +1,164 @@
+(function () {
+    'use strict';
+    var node = document.getElementById('rc-panel-cfg');
+    if (!node || window.RCPanel) return;
+    var cfg = {};
+    try { cfg = JSON.parse(node.textContent || '{}'); } catch (e) { cfg = {}; }
+    var texts = cfg.textos || {};
+    var errors = [];
+    var state = { overlay: null, frame: null, title: null, badge: null, button: null, opener: null, unread: 0, timer: null, denied: false };
+
+    window.addEventListener('error', function (event) {
+        errors.push(String(event.message || '').slice(0, 300));
+        if (errors.length > 10) errors.shift();
+    });
+
+    function el(tag, className, text) {
+        var item = document.createElement(tag);
+        if (className) item.className = className;
+        if (text !== undefined) item.textContent = text;
+        return item;
+    }
+
+    function b64url(value) {
+        var bytes = new TextEncoder().encode(value);
+        var binary = '';
+        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function context() {
+        var data = {
+            source: 'game',
+            client: {
+                language: String(navigator.language || '').slice(0, 16),
+                timezone_offset: new Date().getTimezoneOffset(),
+                viewport: { w: window.innerWidth, h: window.innerHeight },
+                screen: { w: window.screen ? window.screen.width : 0, h: window.screen ? window.screen.height : 0 },
+                pixel_ratio: window.devicePixelRatio || 1,
+                online: navigator.onLine !== false,
+                touch: !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches),
+                visibility: document.visibilityState || ''
+            },
+            page_path: window.location.pathname,
+            game: { state: 'ready', errors: errors.slice() }
+        };
+        var encoded = b64url(JSON.stringify(data));
+        while (encoded.length > 1900 && data.game.errors.length) {
+            data.game.errors.shift();
+            encoded = b64url(JSON.stringify(data));
+        }
+        return encoded.length > 1900 ? '' : encoded;
+    }
+
+    function build() {
+        if (state.overlay) return;
+        var overlay = el('div', 'rcp-overlay');
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        var box = el('div', 'rcp-box');
+        var bar = el('div', 'rcp-bar');
+        state.title = el('span', '', texts.titulo || '');
+        var close = el('button', 'rcp-close', texts.cerrar || 'x');
+        close.type = 'button';
+        close.addEventListener('click', closePanel);
+        bar.appendChild(state.title);
+        bar.appendChild(close);
+        state.frame = el('iframe', 'rcp-frame');
+        state.frame.setAttribute('title', texts.titulo || '');
+        box.appendChild(bar);
+        box.appendChild(state.frame);
+        overlay.appendChild(box);
+        overlay.addEventListener('mousedown', function (event) { if (event.target === overlay) closePanel(); });
+        document.body.appendChild(overlay);
+        state.overlay = overlay;
+        state.close = close;
+    }
+
+    function sameOrigin(url) {
+        try {
+            var parsed = new URL(url, window.location.href);
+            return parsed.origin === window.location.origin && /^\/[^/\\]/.test(parsed.pathname + '/');
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function openPanel(url, title) {
+        if (!sameOrigin(url)) return false;
+        build();
+        state.opener = document.activeElement;
+        state.title.textContent = title || texts.titulo || '';
+        state.frame.setAttribute('src', url);
+        state.overlay.className = 'rcp-overlay on';
+        state.close.focus();
+        window.dispatchEvent(new CustomEvent('rcpanel:open', { detail: { url: url } }));
+        return true;
+    }
+
+    function closePanel() {
+        if (!state.overlay || !isOpen()) return;
+        state.overlay.className = 'rcp-overlay';
+        state.frame.setAttribute('src', 'about:blank');
+        if (state.opener && typeof state.opener.focus === 'function') {
+            try { state.opener.focus(); } catch (e) {}
+        }
+        window.dispatchEvent(new CustomEvent('rcpanel:close'));
+        refresh();
+    }
+
+    function isOpen() {
+        return !!state.overlay && state.overlay.className.indexOf('on') !== -1;
+    }
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && isOpen()) {
+            event.preventDefault();
+            event.stopPropagation();
+            closePanel();
+        }
+    }, true);
+
+    function showBadge(count) {
+        state.unread = count;
+        if (!state.badge) return;
+        state.badge.textContent = String(count);
+        state.badge.className = 'rcp-badge' + (count > 0 ? ' on' : '');
+    }
+
+    function refresh() {
+        if (state.denied || document.visibilityState === 'hidden') return;
+        fetch('/api/soporte/resumen', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } }).then(function (response) {
+            if (response.status === 401) { state.denied = true; return null; }
+            return response.ok ? response.json() : null;
+        }).then(function (data) {
+            if (data && data.ok) showBadge(Number(data.sin_leer) || 0);
+        }).catch(function () {});
+    }
+
+    function supportUrl() {
+        var c = context();
+        return '/soporte?panel=1' + (c ? '&c=' + c : '');
+    }
+
+    function mountButton() {
+        var button = el('button', 'rcp-btn');
+        button.type = 'button';
+        button.id = 'rc-soporte-btn';
+        button.setAttribute('aria-label', texts.abrir || '');
+        button.appendChild(el('span', '', texts.abrir || ''));
+        state.badge = el('span', 'rcp-badge', '0');
+        button.appendChild(state.badge);
+        button.addEventListener('click', function () { openPanel(supportUrl(), texts.titulo); });
+        document.body.appendChild(button);
+        state.button = button;
+        refresh();
+        state.timer = window.setInterval(refresh, 60000);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refresh(); });
+    }
+
+    window.RCPanel = { open: openPanel, close: closePanel, isOpen: isOpen, context: context, supportUrl: supportUrl };
+
+    if (document.body) mountButton();
+    else document.addEventListener('DOMContentLoaded', mountButton);
+})();

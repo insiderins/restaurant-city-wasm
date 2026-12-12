@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>RC Lite Avatar Lab</title>
+<link rel="icon" href="data:,">
+<style>
+  html,body{margin:0;background:#22262c;color:#e6e6e6;font:13px ui-monospace,Menlo,monospace}
+  main{display:flex;gap:24px;padding:24px;flex-wrap:wrap}
+  figure{margin:0;text-align:center}
+  canvas{width:256px;height:256px;background:#2f353d;border:1px solid #444;image-rendering:auto}
+  figcaption{margin-top:6px;color:#9fd}
+  #err{color:#f88;padding:0 24px}
+</style>
+</head>
+<body>
+<main id="grid"></main>
+<div id="err"></div>
+<script type="module">
+import './avatar-sheet.js';
+
+const ROLES = ['cook', 'waiter', 'customer'];
+const LABELS = { cook: 'chef / cook', waiter: 'waiter', customer: 'customer' };
+const grid = document.getElementById('grid');
+
+const ok = await window.RC_AVATAR.ready;
+if (!ok) document.getElementById('err').textContent = 'AvatarComposer.load() gagal';
+
+const canvases = {};
+for (const role of ROLES) {
+  const fig = document.createElement('figure');
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  cv.dataset.role = role;
+  fig.append(cv);
+  const cap = document.createElement('figcaption');
+  cap.textContent = LABELS[role];
+  fig.append(cap);
+  grid.append(fig);
+  const ctx = cv.getContext('2d');
+  window.RC_AVATAR.draw(ctx, role, 64, 122, 1);
+  canvases[role] = cv;
+}
+
+window.RC_AVATAR_SPRITES = canvases;
+window.RC_AVATAR_LAB = { ready: true, roles: ROLES, errors: [] };
+</script>
+</body>
+</html>

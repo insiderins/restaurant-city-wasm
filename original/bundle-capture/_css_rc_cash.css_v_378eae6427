@@ -1,0 +1,31 @@
+.rcc-dialog{width:min(640px,94vw);max-height:90vh;padding:0;border:0;border-radius:10px;background:#f3f6f9;color:#223;font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;overflow:auto}
+.rcc-dialog::backdrop{background:rgba(10,25,38,.62)}
+.rcc-in{padding:16px 18px 18px}
+.rcc-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.rcc-bar h2{margin:0;font-size:1.15rem}
+.rcc-x{border:0;border-radius:6px;background:#5c7388;color:#fff;padding:5px 11px;font:600 13px/1 inherit;cursor:pointer}
+.rcc-x:hover,.rcc-x:focus{background:#6f8aa3;outline:2px solid #143f5c}
+.rcc-user{margin:6px 0 10px;padding:8px 10px;background:#e3effa;border-radius:8px}
+.rcc-user small{display:block;color:#456}
+.rcc-packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0}
+.rcc-pack{display:flex;flex-direction:column;gap:2px;padding:10px;border:2px solid #c3d0dc;border-radius:10px;background:#fff;color:#223;text-align:left;cursor:pointer;font:inherit}
+.rcc-pack[aria-pressed=true]{border-color:#f08a24;background:#fff6e6}
+.rcc-pack:hover,.rcc-pack:focus{border-color:#f08a24;outline:none}
+.rcc-pack .name{font-weight:700}
+.rcc-pack .price{font-size:1.1rem;color:#0b5a99}
+.rcc-pack .more{font-size:.85rem;color:#456}
+.rcc-custom{margin:10px 0}
+.rcc-custom label{display:block;font-size:.9rem;margin-bottom:3px}
+.rcc-custom input{width:100%;box-sizing:border-box;padding:8px;border:1px solid #99a;border-radius:6px;font:inherit}
+.rcc-custom small{display:block;margin-top:3px;color:#456}
+.rcc-summary{margin:10px 0;font-weight:600}
+.rcc-status{min-height:1.2em;margin:6px 0;color:#456}
+.rcc-status.error{color:#9a1a12}
+.rcc-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rcc-btn{border:0;border-radius:8px;padding:9px 16px;background:#f08a24;color:#fff;font:600 15px/1 inherit;cursor:pointer}
+.rcc-btn.alt{background:#5c7388}
+.rcc-btn:disabled{opacity:.55;cursor:default}
+.rcc-done h3{margin:4px 0 6px}
+.rcc-ref{font-size:.85rem;color:#456}
+.rcc-donar-btn{position:fixed;right:112px;bottom:12px;z-index:2147483000;padding:7px 13px;border:0;border-radius:18px;background:#1f6fb2;color:#fff;font:600 13px/1 system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;opacity:.82;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.rcc-donar-btn:hover,.rcc-donar-btn:focus{opacity:1;outline:2px solid #fff}

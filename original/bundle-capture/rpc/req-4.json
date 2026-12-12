@@ -1,0 +1,15 @@
+{
+  "url": "https://restaurantcity.fbgamesweb.com/g/rpc/cooking",
+  "method": "POST",
+  "headers": {
+    "x-rc-firma": "4.a766f3f0b83e1aebc52a142b52fbee0c47cad3dca40c1ef9157db025725f8d16",
+    "sec-ch-ua-platform": "\"macOS\"",
+    "referer": "https://restaurantcity.fbgamesweb.com/play",
+    "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "sec-ch-ua": "\"Chromium\";v=\"159\", \"Not/A)Brand\";v=\"8\"",
+    "content-type": "application/octet-stream",
+    "sec-ch-ua-mobile": "?0"
+  },
+  "bodyB64": null,
+  "bodyLen": 0
+}

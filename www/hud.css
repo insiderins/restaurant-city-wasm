@@ -1,0 +1,283 @@
+/* HUD RC Lite — level bar + dompet + feedback "+N" + popup level-up.
+   Dimuat dari index.html setelah style inline. Semua node HUD berdiri sendiri
+   (TIDAK memakai #hud, karena app.js menimpa #hud.innerHTML tiap ~350 ms).
+   z-index semua < 9999 agar tidak menutupi #rc-preloader. */
+
+:root{
+  --rc-hud-ink:#f1e8db;
+  --rc-hud-dim:#a2948a;
+  --rc-hud-gold:#ffcf5c;
+  --rc-hud-gold-2:#ff9f1c;
+  --rc-hud-neon:#ff3d81;
+  --rc-hud-cyan:#59e3ff;
+  --rc-hud-panel:#141210e8;
+  --rc-hud-line:#ffffff1f;
+}
+
+/* teks debug lama (koin/level/pop dari app.js) disembunyikan — digantikan HUD ini */
+#hud{ display:none !important; }
+
+/* ===================================================================
+   BAR BAWAH ala Restaurant City asli (disusun ulang dari screenshot asli):
+   koin kiri · cash tengah · level/populer kanan, plus baris kartu Unlocks
+   di atasnya. Font kartu = font asli yang dipakai karakter 1199 game_asset.
+   =================================================================== */
+@font-face{
+  font-family:'Huggable';
+  src:url('assets/game_asset/media/19_Fontdinerdotcom Huggable.ttf') format('truetype');
+  font-display:swap;
+}
+
+/* dokumen pengantar (kicker + paragraf) bukan bagian dari game asli:
+   sembunyikan, tampilkan hanya saat debugging dengan ?lab=1 */
+#ui{ display:none; }
+body.rc-lab #ui{ display:block; }
+
+
+/* baris kartu Unlocks */
+#rc-unlocks{
+  position:fixed; right:120px; bottom:58px; z-index:22;
+  display:flex; gap:44px; align-items:flex-end;
+  pointer-events:none; user-select:none;
+}
+.rc-unlock{
+  width:104px; padding:6px 6px 7px; box-sizing:border-box;
+  display:flex; flex-direction:column; align-items:center; gap:0;
+  border-radius:9px; text-align:center; color:#fff;
+  background:linear-gradient(#3a2e23e8,#170f0ae8);
+  border:1px solid #ffd68a3d;
+  box-shadow:0 4px 14px #00000073, inset 0 1px 0 #ffffff1f;
+  font-family:'Huggable','Trebuchet MS',system-ui,sans-serif;
+}
+.rc-unlock[hidden]{ display:none; }
+.rc-unlock-ico{
+  width:30px; height:30px; object-fit:contain;
+  filter:drop-shadow(0 1px 2px #000000a6);
+}
+.rc-unlock-t{ font-size:14px; line-height:1.05; text-shadow:0 1px 2px #0009; }
+.rc-unlock-s{ font-size:11px; line-height:1.1; opacity:.94; text-shadow:0 1px 2px #0009; }
+.rc-unlock-n{ font-size:13px; font-style:normal; line-height:1.05; text-shadow:0 1px 2px #0009; }
+
+/* ---------- kartu level (atas-tengah) ---------- */
+#rc-hud{
+  position:fixed; top:14px;
+  /* tetap di tengah, tapi digeser ke kanan bila panel info (#ui, ~40vw) menabraknya */
+  left:max(calc(50% - 178px), 40vw);
+  z-index:22; width:356px; display:flex; gap:10px; align-items:stretch;
+  pointer-events:none; user-select:none;
+  font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color:var(--rc-hud-ink);
+}
+.rc-card{
+  background:var(--rc-hud-panel);
+  border:1px solid var(--rc-hud-line);
+  border-radius:14px;
+  padding:8px 12px;
+  backdrop-filter:blur(10px) saturate(1.15);
+  -webkit-backdrop-filter:blur(10px) saturate(1.15);
+  box-shadow:0 10px 28px #00000066, inset 0 1px 0 #ffffff14;
+}
+#rc-level-card{
+  display:flex; align-items:center; gap:11px;
+  width:100%; flex:1 1 auto;
+  min-width:min(330px,54vw);
+}
+#rc-level-badge{
+  display:flex; align-items:center; gap:6px;
+  padding:3px 9px 3px 7px; border-radius:999px;
+  background:linear-gradient(180deg,#ffcf5c2e,#ff9f1c1a);
+  border:1px solid #ffcf5c5c;
+  box-shadow:0 0 14px #ff9f1c2e, inset 0 1px 0 #ffffff26;
+  white-space:nowrap;
+}
+#rc-level-badge svg{ display:block; width:14px; height:14px; }
+#rc-level{
+  font-size:12.5px; font-weight:700; letter-spacing:.05em;
+  color:#ffe9a8; text-shadow:0 1px 0 #00000055;
+}
+#rc-lv-wrap{ flex:1; min-width:0; }
+#rc-lv-track{
+  position:relative; height:10px; border-radius:999px; overflow:hidden;
+  background:#080706; border:1px solid #ffffff1a;
+  box-shadow:inset 0 1px 3px #000000cc;
+}
+#rc-lv-fill{
+  position:absolute; top:0; bottom:0; left:0; right:100%;
+  border-radius:999px;
+  background:linear-gradient(90deg,var(--rc-hud-gold-2),var(--rc-hud-gold) 46%,#ffeead);
+  box-shadow:0 0 14px #ffcf5c99, inset 0 1px 0 #ffffff66;
+  transition:right .42s cubic-bezier(.2,.85,.25,1);
+}
+#rc-lv-fill::after{
+  content:""; position:absolute; inset:0;
+  background:repeating-linear-gradient(115deg,#ffffff00 0 8px,#ffffff33 8px 14px);
+  opacity:.75; animation:rc-hud-sheen 1.15s linear infinite;
+}
+@keyframes rc-hud-sheen{ to{ transform:translateX(14px); } }
+#rc-gp-row{
+  display:flex; justify-content:space-between; gap:8px;
+  margin-top:4px; font-size:10.5px; letter-spacing:.05em;
+  color:var(--rc-hud-dim); font-variant-numeric:tabular-nums;
+}
+#rc-gp-now{ color:#ffe9a8; font-weight:700; }
+#rc-lv-pct{ color:#c8bcae; }
+
+/* ---------- dompet (atas-kanan) ---------- */
+#rc-wallet{
+  position:fixed; top:14px; right:16px; z-index:22;
+  display:flex; flex-direction:column; gap:7px; align-items:flex-end;
+  pointer-events:none; user-select:none;
+  font:12.5px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+.rc-pill{
+  display:flex; align-items:center; gap:7px;
+  padding:6px 12px 6px 8px; border-radius:999px;
+  background:var(--rc-hud-panel); border:1px solid var(--rc-hud-line);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  box-shadow:0 8px 20px #00000055, inset 0 1px 0 #ffffff14;
+  color:var(--rc-hud-ink); font-size:11px; letter-spacing:.05em;
+  transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.rc-pill svg{ display:block; width:15px; height:15px; flex:none; }
+.rc-pill .rc-pill-label{ color:var(--rc-hud-dim); text-transform:uppercase; font-size:9.5px; letter-spacing:.14em; }
+.rc-pill b{
+  font-size:13px; font-weight:700; letter-spacing:.02em;
+  font-variant-numeric:tabular-nums; color:#fff;
+}
+#rc-coin-pill{ border-color:#ffcf5c55; box-shadow:0 8px 20px #00000055, 0 0 16px #ffcf5c2b, inset 0 1px 0 #ffffff14; }
+#rc-coin-pill b{ color:#ffe9a8; }
+#rc-cash-pill{ border-color:#59e3ff44; }
+#rc-cash-pill b{ color:#bff2ff; }
+#rc-pop-pill{ border-color:#ff3d8144; }
+#rc-pop-pill b{ color:#ffb3cf; }
+.rc-pill.rc-pulse{ animation:rc-hud-pulse .55s ease-out; }
+@keyframes rc-hud-pulse{
+  0%{ transform:scale(1); }
+  35%{ transform:scale(1.07); box-shadow:0 8px 26px #ffcf5c55, 0 0 24px #ffcf5c66; }
+  100%{ transform:scale(1); }
+}
+
+/* ---------- layer angka melayang ---------- */
+#rc-gain-layer{
+  position:fixed; inset:0; z-index:24;
+  pointer-events:none; overflow:hidden;
+}
+.rc-gain{
+  position:fixed; transform:translate(-50%,-50%);
+  font:800 15px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  letter-spacing:.02em; color:#ffe9a8; white-space:nowrap;
+  text-shadow:0 0 12px #ff9f1caa, 0 2px 4px #000000cc;
+  animation:rc-hud-gain 900ms cubic-bezier(.15,.75,.25,1) forwards;
+}
+@keyframes rc-hud-gain{
+  0%{ opacity:0; transform:translate(-50%,-50%) scale(.7); }
+  18%{ opacity:1; transform:translate(-50%,-58%) scale(1.06); }
+  100%{ opacity:0; transform:translate(-50%,-160%) scale(1); }
+}
+
+/* ---------- popup level up ---------- */
+#rc-levelup{
+  position:fixed; inset:0; z-index:26;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(60% 50% at 50% 45%,#00000066,transparent 70%);
+  pointer-events:none;
+}
+#rc-levelup[hidden]{ display:none; }
+.rc-lvlup-card{
+  pointer-events:auto;
+  min-width:min(300px,84vw); max-width:min(360px,88vw);
+  padding:20px 22px 16px; border-radius:18px;
+  text-align:center;
+  background:linear-gradient(185deg,#241c14f7,#120f0df7);
+  border:1px solid #ffcf5c5c;
+  box-shadow:0 24px 60px #000000aa, 0 0 46px #ff9f1c33, inset 0 1px 0 #ffffff22;
+  animation:rc-hud-pop .34s cubic-bezier(.16,1.05,.3,1.05) both;
+}
+@keyframes rc-hud-pop{
+  from{ opacity:0; transform:translateY(14px) scale(.9); }
+  to{ opacity:1; transform:none; }
+}
+.rc-lvlup-kicker{
+  font:700 9.5px/1 system-ui,sans-serif; letter-spacing:.34em;
+  text-transform:uppercase; color:#ffcf5c; opacity:.9;
+}
+#rc-levelup-title{
+  margin:9px 0 4px;
+  font:800 26px/1.05 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  letter-spacing:.01em; color:#fff;
+  text-shadow:0 0 22px #ff9f1c77;
+}
+#rc-levelup-sub{
+  margin:0 0 12px; font:400 11.5px/1.5 system-ui,sans-serif;
+  color:#cbbfb2;
+}
+#rc-levelup-rewards{
+  display:flex; flex-direction:column; gap:6px;
+  margin:0 0 14px; padding:0; list-style:none;
+  text-align:left;
+}
+#rc-levelup-rewards li{
+  display:flex; align-items:center; gap:8px;
+  padding:7px 10px; border-radius:10px;
+  background:#ffffff09; border:1px solid #ffffff12;
+  font:600 11.5px/1.3 system-ui,sans-serif; color:#f0e7db;
+}
+#rc-levelup-rewards li svg{ width:14px; height:14px; flex:none; }
+#rc-levelup-rewards li span{ color:#a99b8c; font-weight:500; }
+#rc-levelup-rewards li b{ color:#ffe9a8; font-weight:700; }
+#rc-levelup-close{
+  pointer-events:auto; cursor:pointer;
+  width:100%; padding:9px 14px; border-radius:999px;
+  background:linear-gradient(180deg,#ffcf5c,#ff9f1c);
+  border:none; color:#251a08;
+  font:700 12px/1 system-ui,sans-serif; letter-spacing:.08em;
+  box-shadow:0 8px 18px #ff9f1c44;
+  transition:transform .14s ease, box-shadow .14s ease, filter .14s ease;
+}
+#rc-levelup-close:hover{ transform:translateY(-1px); box-shadow:0 12px 24px #ff9f1c66; filter:brightness(1.06); }
+#rc-levelup-close:active{ transform:translateY(0) scale(.985); }
+#rc-levelup-close:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+
+/* ---------- layar sempit ---------- */
+@media (max-width:720px){
+  #rc-hud{ top:8px; left:8px; right:8px; transform:none; justify-content:center; }
+  #rc-level-card{ min-width:0; width:100%; padding:7px 10px; }
+  #rc-level{ font-size:11.5px; }
+  #rc-wallet{
+    top:auto; bottom:calc(clamp(12px,3vh,32px) + 46px); right:8px;
+    flex-direction:column; align-items:flex-end; gap:5px;
+  }
+  .rc-pill{ padding:5px 10px 5px 7px; }
+  .rc-pill .rc-pill-label{ display:none; }
+}
+
+/* ---------- hormati preferensi gerak minimal ---------- */
+@media (prefers-reduced-motion: reduce){
+  #rc-lv-fill{ transition:none; }
+  #rc-lv-fill::after{ animation:none; opacity:.35; }
+  .rc-pill, .rc-pill.rc-pulse, .rc-lvlup-card{ animation:none; transition:none; }
+  .rc-gain{ animation:rc-hud-gain-static 900ms linear forwards; }
+  @keyframes rc-hud-gain-static{
+    0%{ opacity:0; }
+    15%{ opacity:1; }
+    75%{ opacity:1; }
+    100%{ opacity:0; }
+  }
+  .rc-gain{ transform:translate(-50%,-120%); }
+}
+
+/* ---- override akhir: HUD bar bawah (harus setelah rule asli) ---- */
+/* level card pindah ke pojok kanan-bawah (menempel bar bawah) */
+#rc-hud{
+  top:auto; bottom:10px; right:16px; left:auto; width:238px;
+  transform:none;
+}
+
+/* dompet jadi satu baris bawah: koin kiri, cash tengah, populer kanan */
+#rc-wallet{
+  top:auto; bottom:10px; left:130px; right:266px;
+  flex-direction:row; align-items:flex-end; justify-content:space-between; gap:10px;
+}
+#rc-coin-pill{ order:0; }
+#rc-cash-pill{ order:1; }
+#rc-pop-pill{ order:2; }

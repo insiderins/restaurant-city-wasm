@@ -1,0 +1,22 @@
+# Rust build output
+target/
+**/*.rs.bk
+
+# local backups (timestamped .bak-* files and .bak/ dirs)
+.bak/
+*.bak
+*.bak-*
+*.wasm.bak-*
+
+# node
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+*.swp
+
+# playright / test artifacts
+test-results/
+.playwright/
+*.log

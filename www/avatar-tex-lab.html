@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>RC Lite Avatar Texture Lab</title>
+<link rel="icon" href="data:,">
+<style>
+  html,body{margin:0;background:#22262c;color:#e6e6e6;font:13px ui-monospace,Menlo,monospace}
+  #c{position:fixed;left:0;top:0;width:64px;height:64px;opacity:.001;pointer-events:none}
+  #hud{display:none}
+  main{display:flex;gap:24px;padding:24px;flex-wrap:wrap}
+  figure{margin:0;text-align:center}
+  canvas.out{width:256px;height:256px;background:repeating-conic-gradient(#3a4048 0 25%,#333941 0 50%) 0 0/16px 16px;border:1px solid #444}
+  figcaption{margin-top:6px;color:#9fd}
+  #err{color:#f88;padding:0 24px}
+</style>
+</head>
+<body>
+<canvas id="c" width="300" height="300"></canvas>
+<div id="hud"></div>
+<main id="grid"></main>
+<div id="err"></div>
+<!-- Renderer wasm dipakai sebagai rasterizer atlas (jalur fill asli). -->
+<script src="scene.js"></script>
+<script src="app.js"></script>
+<script type="module">
+import './avatar-sheet.js';
+import { build as buildAtlas, ATLAS } from './avatar-atlas.js';
+
+const err = document.getElementById('err');
+function fig(label, w, h) {
+  const f = document.createElement('figure');
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  cv.className = 'out';
+  const cap = document.createElement('figcaption');
+  cap.textContent = label;
+  f.append(cv, cap);
+  document.getElementById('grid').append(f);
+  return cv;
+}
+
+// tunggu renderer wasm siap (window.__rcAtlas dipasang app.js setelah boot)
+const t0 = performance.now();
+while (!window.__rcAtlas && performance.now() - t0 < 15000) await new Promise(r => setTimeout(r, 50));
+
+const errors = [];
+let atlasCv = null;
+for (let i = 0; i < 40 && !atlasCv; i++) {
+  try { atlasCv = await buildAtlas(['PantsClassic', 'Shirt']); }
+  catch (e) {
+    if (i === 39) { errors.push('atlas: ' + e.message); err.textContent = errors.join(' | '); }
+    else await new Promise(r => setTimeout(r, 250));
+  }
+}
+
+const acv = fig('atlas 256x256 (PantsClassic + Shirt)', ATLAS, ATLAS);
+if (atlasCv) acv.getContext('2d').drawImage(atlasCv, 0, 0);
+
+const ok = await window.RC_AVATAR.ready;
+if (!ok) errors.push('AvatarComposer.load() gagal');
+// tunggu atlas benar-benar terpasang ke composer sebelum menggambar sprite
+try { await window.RC_AVATAR.ensureAtlas(); } catch (e) { errors.push('ensureAtlas: ' + e.message); }
+await new Promise(r => setTimeout(r, 200));
+
+const out = {};
+for (const role of ['cook', 'waiter', 'customer']) {
+  const cv = fig(role, 256, 256);
+  const ctx = cv.getContext('2d');
+  ctx.save(); ctx.scale(2, 2);
+  window.RC_AVATAR.draw(ctx, role, 64, 120, 1);
+  ctx.restore();
+  const img = ctx.getImageData(0, 0, 256, 256).data;
+  let n = 0, sum = 0, sum2 = 0, dark = 0;
+  for (let i = 0; i < img.length; i += 4) {
+    if (img[i + 3] < 8) continue;
+    const l = (img[i] + img[i + 1] + img[i + 2]) / 3;
+    n++; sum += l; sum2 += l * l;
+    if (l < 12) dark++;
+  }
+  const mean = n ? sum / n : 0;
+  out[role] = { px: n, mean: +mean.toFixed(1), std: +Math.sqrt(Math.max(0, n ? sum2 / n - mean * mean : 0)).toFixed(1), dark: n ? +(dark / n * 100).toFixed(1) : 0 };
+}
+window.RC_AVATAR_LAB = { ready: true, atlas: !!atlasCv, roles: out, errors };
+</script>
+</body>
+</html>

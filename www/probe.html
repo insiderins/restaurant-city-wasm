@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>RC Lite Probe</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1b1f;color:#ddd;font:12px/1.4 ui-monospace,Menlo,monospace;overflow:hidden}
+  canvas{display:block;width:100vw;height:100vh}
+  #hud{position:fixed;left:8px;top:8px;background:#0009;padding:6px 8px;border-radius:6px;white-space:pre}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">…</div>
+<script>
+const q = new URLSearchParams(location.search);
+const LIST = (q.get('list') || '').split(',').filter(Boolean);
+const COLS = +(q.get('cols') || 8);
+const CELL = +(q.get('cell') || 150);
+
+const cvs = document.getElementById('c');
+const hud = document.getElementById('hud');
+const gl = cvs.getContext('webgl2', { antialias: true, stencil: true, alpha: false });
+let wasm;
+const mem = () => new Uint8Array(wasm.exports.memory.buffer);
+
+const VS = `#version 300 es
+in vec2 a_pos; in vec3 a_col; uniform vec4 u_view; out vec3 v_col;
+void main(){ v_col = a_col; gl_Position = vec4(a_pos*u_view.xy+u_view.zw,0.0,1.0); }`;
+const FS = `#version 300 es
+precision mediump float; in vec3 v_col; out vec4 o; void main(){ o=vec4(v_col,1.0); }`;
+function prog(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+const P = prog(VS, FS);
+const A_POS = gl.getAttribLocation(P, 'a_pos'), A_COL = gl.getAttribLocation(P, 'a_col');
+const U_VIEW = gl.getUniformLocation(P, 'u_view');
+
+function upload(bytes) {
+  const ptr = wasm.exports.rc_alloc(bytes.length);
+  mem().set(bytes, ptr);
+  return ptr;
+}
+
+async function main() {
+  wasm = (await WebAssembly.instantiateStreaming(fetch('rc_lite.wasm'), {})).instance;
+  const pack = await (await fetch('assets/indoor_asset.pack.json')).text();
+  wasm.exports.rc_add_pack(upload(new TextEncoder().encode(pack)), pack.length);
+  const lib = await (await fetch('assets/indoor_asset.library.json')).text();
+  wasm.exports.rc_add_library(upload(new TextEncoder().encode(lib)), lib.length);
+
+  const lines = [];
+  const cols = COLS, cell = CELL;
+  LIST.forEach((name, i) => {
+    const cx = (i % cols) * cell + cell / 2;
+    const cy = Math.floor(i / cols) * cell + cell / 2;
+    lines.push(`${name};${cx};${cy};1;1`);
+  });
+  const txt = lines.join('\n');
+  const tris = wasm.exports.rc_build(upload(new TextEncoder().encode(txt)), txt.length);
+
+  const vlen = wasm.exports.rc_vertex_len();
+  const verts = new Float32Array(wasm.exports.memory.buffer, wasm.exports.rc_verts(), vlen).slice();
+  const dlen = wasm.exports.rc_draw_count();
+  const dl = new Uint32Array(wasm.exports.memory.buffer, wasm.exports.rc_draws(), dlen).slice();
+
+  const boxes = [];
+  for (let i = 0; i < dl.length; i += 2) {
+    const s = dl[i], c = dl[i + 1];
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let v = s; v < s + c; v++) {
+      const x = verts[v * 5], y = verts[v * 5 + 1];
+      if (x < x0) x0 = x; if (y < y0) y0 = y;
+      if (x > x1) x1 = x; if (y > y1) y1 = y;
+    }
+    boxes.push([x0, y0, x1, y1, verts[s * 5 + 2], verts[s * 5 + 3], verts[s * 5 + 4]]);
+  }
+  // label positions
+  const rows = Math.ceil(LIST.length / cols);
+  const W = cols * CELL, H = rows * CELL, pad = 20;
+
+  cvs.width = W; cvs.height = H;
+  gl.viewport(0, 0, W, H);
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.enableVertexAttribArray(A_POS); gl.vertexAttribPointer(A_POS, 2, gl.FLOAT, false, 20, 0);
+  gl.enableVertexAttribArray(A_COL); gl.vertexAttribPointer(A_COL, 3, gl.FLOAT, false, 20, 8);
+  const qvbo = gl.createBuffer(), qvao = gl.createVertexArray();
+  gl.bindVertexArray(qvao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, qvbo);
+  gl.enableVertexAttribArray(A_POS); gl.vertexAttribPointer(A_POS, 2, gl.FLOAT, false, 20, 0);
+  gl.enableVertexAttribArray(A_COL); gl.vertexAttribPointer(A_COL, 3, gl.FLOAT, false, 20, 8);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(30), gl.DYNAMIC_DRAW);
+
+  gl.clearColor(0.09, 0.09, 0.11, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  gl.useProgram(P);
+  gl.uniform4f(U_VIEW, 2 / W, -2 / H, -1, 1);
+
+  gl.enable(gl.STENCIL_TEST);
+  gl.colorMask(false, false, false, false);
+  gl.stencilFunc(gl.ALWAYS, 0, 0xff);
+  gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
+  gl.bindVertexArray(vao);
+  for (let i = 0; i < dl.length; i += 2) gl.drawArrays(gl.TRIANGLES, dl[i], dl[i + 1]);
+
+  gl.colorMask(true, true, true, true);
+  gl.stencilFunc(gl.NOTEQUAL, 0, 0xff);
+  gl.stencilOp(gl.KEEP, gl.KEEP, gl.ZERO);
+  gl.bindVertexArray(qvao);
+  const q = new Float32Array(30);
+  for (const b of boxes) {
+    const p = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[0], b[3]], [b[2], b[1]], [b[2], b[3]]];
+    for (let k = 0; k < 6; k++) {
+      q[k * 5] = p[k][0]; q[k * 5 + 1] = p[k][1];
+      q[k * 5 + 2] = b[4]; q[k * 5 + 3] = b[5]; q[k * 5 + 4] = b[6];
+    }
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, q);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+  gl.disable(gl.STENCIL_TEST);
+
+  // label overlay via 2D canvas
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const ctx = out.getContext('2d');
+  ctx.drawImage(cvs, 0, 0);
+  ctx.font = '11px monospace'; ctx.fillStyle = '#fff';
+  LIST.forEach((n, i) => {
+    const cx = (i % cols) * CELL + 6, cy = Math.floor(i / cols) * CELL + 14;
+    ctx.fillStyle = '#000a'; ctx.fillRect(cx - 4, cy - 11, ctx.measureText(n).width + 8, 14);
+    ctx.fillStyle = '#9f9'; ctx.fillText(n, cx, cy);
+  });
+  document.body.innerHTML = '';
+  document.body.appendChild(out);
+  window.__probe = { tris, subs: dlen / 2, W, H };
+  hud.textContent = `tris ${tris} subs ${dlen / 2}`;
+  document.title = 'PROBE READY';
+}
+main().catch(e => { hud.textContent = 'ERR ' + e.message; console.error(e); document.title = 'PROBE ERROR'; });
+</script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+/* RC Lite — tema kartun ala Restaurant City.
+   Dimuat SETELAH hud.css; hanya menimpa tampilan (ID elemen & logika ui.js tidak berubah).
+   Untuk kembali ke gaya lama: hapus <link href="rc-theme.css"> di index.html. */
+
+:root{
+  --rc-brown:#6b4a2f; --rc-brown-d:#3b2a1e;
+  --rc-font:'Huggable','Trebuchet MS',system-ui,sans-serif;
+  --rc-stroke:-2px -2px 0 #3b2a1e,2px -2px 0 #3b2a1e,-2px 2px 0 #3b2a1e,2px 2px 0 #3b2a1e,0 -2px 0 #3b2a1e,0 2px 0 #3b2a1e,-2px 0 0 #3b2a1e,2px 0 0 #3b2a1e;
+}
+
+/* ---------- atas-kiri: koin + cash ---------- */
+#rc-wallet{
+  top:10px; bottom:auto; left:14px; right:auto;
+  flex-direction:row; align-items:center; justify-content:flex-start; gap:16px;
+  font-family:var(--rc-font);
+}
+.rc-pill{
+  background:none; border:0; box-shadow:none; padding:0; gap:6px;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  font-family:var(--rc-font);
+}
+#rc-coin-pill,#rc-cash-pill,#rc-pop-pill{ border:0; box-shadow:none; }
+.rc-pill .rc-pill-label{ display:none; }
+.rc-pill svg{ width:38px; height:38px; filter:drop-shadow(0 2px 0 #3b2a1e); }
+.rc-pill b{ font:400 27px/1 var(--rc-font); color:#fff; letter-spacing:.02em; text-shadow:var(--rc-stroke); }
+#rc-coin-pill b,#rc-cash-pill b,#rc-pop-pill b{ color:#fff; }
+#rc-cash-pill svg{
+  width:24px; height:24px; padding:4px; box-sizing:content-box; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#7fd0f5,#2b8fd0);
+  border:3px solid #cfeeff;
+}
+#rc-cash-pill svg path:first-child{ fill:#fff; stroke:#fff; }
+
+/* ---------- atas-kanan: popularitas + status Closed ---------- */
+#rc-pop-pill{ position:fixed; top:10px; right:16px; gap:8px; }
+#rc-pop-pill svg{ display:none; }
+#rc-pop-pill::before{
+  content:''; flex:none; width:42px; height:42px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 21h4V9H2v12zm20-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L13.17 1 6.59 7.59C6.22 7.95 6 8.45 6 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z' fill='%23ffe3a3' stroke='%233b2a1e' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(0 2px 0 #3b2a1e);
+}
+#rc-pop::after{ content:' / 50'; }
+#rc-status{
+  position:fixed; top:60px; right:16px; z-index:22; min-width:150px; box-sizing:border-box;
+  padding:8px 18px 9px; text-align:center;
+  font:400 24px/1 var(--rc-font); color:#fff; text-shadow:var(--rc-stroke);
+  background:linear-gradient(#8f7451,#6f5638);
+  border:3px solid #4a3822; border-radius:6px;
+  box-shadow:inset 0 2px 0 #ffffff33, 0 3px 0 #0003;
+  pointer-events:none; user-select:none;
+}
+
+/* ---------- atas-tengah: bar XP ala topi koki ---------- */
+#rc-hud{ top:10px; bottom:auto; left:340px; right:auto; width:300px; }
+#rc-level-card.rc-card{
+  background:none; border:0; box-shadow:none; padding:0; gap:0; min-width:0;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+#rc-level-badge{ display:contents; }
+#rc-level-badge svg{
+  order:0; flex:none; width:24px; height:24px; padding:7px; box-sizing:content-box;
+  border-radius:50%; margin-right:-20px; position:relative; z-index:2;
+  background:radial-gradient(circle at 35% 30%,#ffc85a,#f08a10);
+  border:3px solid #fff3d2; box-shadow:0 0 0 2px #3b2a1e;
+}
+#rc-lv-wrap{ order:1; flex:1; min-width:0; position:relative; }
+#rc-lv-track{
+  height:28px; box-sizing:border-box; border-radius:4px 10px 10px 4px;
+  background:#1f1710; border:3px solid #f6ead0;
+  box-shadow:0 0 0 2px #3b2a1e, 0 3px 0 2px #0003;
+}
+#rc-lv-fill{ border-radius:3px 8px 8px 3px; background:linear-gradient(#fff6d6,#f7c948); box-shadow:none; }
+#rc-lv-fill::after{ display:none; }
+#rc-gp-row{
+  position:absolute; left:26px; right:8px; top:0; height:28px; margin:0;
+  display:flex; align-items:center; justify-content:center;
+  font:400 16px/1 var(--rc-font); letter-spacing:.02em; color:#fff; text-shadow:var(--rc-stroke);
+}
+#rc-gp-now{ color:#fff; font-weight:400; }
+#rc-lv-pct{ display:none; }
+#rc-level{
+  order:2; flex:none; margin-left:10px;
+  font:400 24px/1 var(--rc-font); letter-spacing:0; color:#ffcf5c; text-shadow:var(--rc-stroke);
+}
+
+/* ---------- panel bawah krem + kartu terkunci ---------- */
+#rc-dock{
+  position:fixed; left:10px; right:10px; bottom:8px; height:124px; z-index:20;
+  border-radius:20px; box-sizing:border-box;
+  background:linear-gradient(#f8f4f6,#e6dfe3);
+  border:4px solid #a9aeb0;
+  box-shadow:inset 0 2px 0 #fff, 0 6px 18px #0004;
+  pointer-events:none;
+}
+#rc-unlocks{ right:64px; bottom:20px; gap:14px; z-index:22; }
+.rc-unlock{
+  width:118px; height:100px; padding:6px; box-sizing:border-box;
+  flex-direction:row; flex-wrap:wrap; justify-content:center; align-content:center;
+  column-gap:4px; row-gap:0;
+  background:linear-gradient(#f7f3f4,#e9e2e4);
+  border:3px solid #8b8587; border-radius:6px;
+  box-shadow:inset 0 0 0 2px #fff, 0 2px 0 #0002;
+  font-family:var(--rc-font);
+}
+.rc-unlock::before{
+  content:''; flex:0 0 100%; height:46px; margin-bottom:2px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 56'%3E%3Cpath d='M12 26V17a12 12 0 0124 0v9' fill='none' stroke='%23777' stroke-width='6' stroke-linecap='round'/%3E%3Crect x='5' y='24' width='38' height='28' rx='6' fill='%23e0b53a' stroke='%238a6a12' stroke-width='3'/%3E%3Crect x='9' y='28' width='30' height='8' rx='4' fill='%23f6d96b' opacity='.7'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.rc-unlock-ico{ display:none; }
+.rc-unlock-t{ flex:0 0 100%; font-size:17px; line-height:1.05; text-shadow:var(--rc-stroke); }
+.rc-unlock-s,.rc-unlock-n{ font-size:17px; line-height:1.05; opacity:1; font-style:normal; text-shadow:var(--rc-stroke); }
+
+/* ---------- tombol kontrol (zoom dll) ---------- */
+#ctl{
+  right:14px; bottom:auto; top:50%; transform:translateY(-50%); z-index:21;
+  flex-direction:column; flex-wrap:nowrap; align-items:flex-end; gap:6px;
+}
+#ctl button{
+  background:linear-gradient(#a98c6d,#7b5f43); color:#fff;
+  border:2px solid #4a3822; border-radius:8px; padding:6px 10px;
+  font:400 14px/1 var(--rc-font); letter-spacing:.02em; text-shadow:0 1px 0 #3b2a1e;
+  backdrop-filter:none; box-shadow:inset 0 1px 0 #ffffff44, 0 2px 0 #0003;
+}
+#ctl button:hover{ border-color:#ffe39a; color:#fff; box-shadow:inset 0 1px 0 #ffffff55, 0 2px 0 #0003, 0 0 10px #ffe39a88; }
+#ctl button.off{ opacity:.55; }
+#tip{
+  background:#fff7e0; color:#3b2a1e; border:2px solid #6b4a2f; border-radius:8px;
+  font:400 13px/1.2 var(--rc-font); letter-spacing:.02em;
+}
+
+/* ---------- angka melayang & popup level up ---------- */
+.rc-gain{ font:400 24px/1 var(--rc-font); color:#fff; text-shadow:var(--rc-stroke); }
+#rc-levelup{ background:radial-gradient(60% 50% at 50% 45%,#0000008a,transparent 72%); }
+.rc-lvlup-card{
+  background:linear-gradient(#fff9ea,#f2e3bd);
+  border:4px solid #6b4a2f; border-radius:20px;
+  box-shadow:0 0 0 3px #f3b13a, 0 18px 40px #0007;
+  font-family:var(--rc-font);
+}
+.rc-lvlup-kicker{ font:400 15px/1 var(--rc-font); letter-spacing:.12em; color:#c0600a; opacity:1; }
+#rc-levelup-title{ font:400 40px/1 var(--rc-font); color:#fff; text-shadow:var(--rc-stroke); letter-spacing:0; }
+#rc-levelup-sub{ font:400 15px/1.3 var(--rc-font); color:#6b4a2f; }
+#rc-levelup-rewards li{
+  background:#fffdf5; border:2px solid #d9c394; color:#4a3822;
+  font:400 15px/1.2 var(--rc-font);
+}
+#rc-levelup-rewards li span{ color:#8a7455; font-weight:400; }
+#rc-levelup-rewards li b{ color:#c0600a; font-weight:400; }
+#rc-levelup-close{
+  background:linear-gradient(#ffbe55,#f08a10); border:3px solid #6b4a2f; border-radius:12px;
+  color:#fff; font:400 19px/1 var(--rc-font); letter-spacing:.04em; text-shadow:0 2px 0 #3b2a1e;
+  box-shadow:0 3px 0 #6b4a2f;
+}
+#rc-levelup-close:hover{ box-shadow:0 4px 0 #6b4a2f; }
+
+/* ---------- ikon sistem kiri-atas ---------- */
+#rc-sys{
+  position:fixed; left:14px; top:66px; z-index:22;
+  display:flex; flex-direction:column; gap:6px;
+  pointer-events:none;
+}
+.rc-sys-btn{
+  pointer-events:auto; cursor:pointer; padding:3px; box-sizing:border-box;
+  width:34px; height:34px; border-radius:6px;
+  background:linear-gradient(#f7f3f4,#e0d8db);
+  border:2px solid #8b8587; box-shadow:inset 0 0 0 1px #fff, 0 2px 0 #0003;
+}
+.rc-sys-btn svg{ display:block; width:100%; height:100%; }
+.rc-sys-btn:hover{ border-color:#f3b13a; }
+.rc-sys-btn:active{ transform:translateY(1px); }
+.rc-sys-btn.off{ opacity:.5; }
+
+/* ---------- ikon kiri-tengah ---------- */
+#rc-side{
+  position:fixed; left:14px; top:40%; z-index:22;
+  display:flex; flex-direction:column; gap:10px;
+  pointer-events:none;
+}
+.rc-side-btn{
+  pointer-events:auto; cursor:pointer; padding:0; border:0; background:none;
+  width:58px; height:58px; filter:drop-shadow(0 2px 0 #3b2a1e);
+  transition:transform .12s ease;
+}
+.rc-side-btn svg{ display:block; width:100%; height:100%; }
+.rc-side-btn:hover{ transform:scale(1.08) rotate(-3deg); }
+
+/* ---------- toolbar di atas panel bawah ---------- */
+#rc-toolbar{
+  position:fixed; left:18px; right:18px; bottom:134px; height:64px; z-index:23;
+  display:flex; align-items:flex-end; gap:22px;
+  pointer-events:none;
+}
+.rc-tb{
+  position:relative; pointer-events:auto; cursor:pointer;
+  width:64px; height:64px; padding:0; border:0; background:none;
+  filter:drop-shadow(0 2px 0 #3b2a1e);
+  transition:transform .12s ease;
+}
+.rc-tb svg{ display:block; width:100%; height:100%; }
+.rc-tb:hover{ transform:translateY(-3px) scale(1.06); }
+.rc-tb:active{ transform:translateY(0) scale(.97); }
+.rc-tb-spacer{ flex:1 1 auto; }
+.rc-tb-sale svg{ width:52px; height:52px; margin:0 auto; }
+.rc-tb-cap{
+  position:absolute; left:50%; bottom:-6px; transform:translateX(-50%) rotate(-6deg);
+  font:400 20px/1 var(--rc-font); color:#e8453c; white-space:nowrap;
+  text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 2px 0 #3b2a1e;
+}
+.rc-tb-badge{
+  position:absolute; right:-2px; bottom:2px; min-width:22px; padding:0 4px; box-sizing:border-box;
+  font:400 20px/1 var(--rc-font); color:#3b2a1e; text-align:right;
+  text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff;
+}
+
+/* ---------- slot staf di panel bawah ---------- */
+#rc-staff{
+  position:fixed; left:28px; right:430px; bottom:20px; height:100px; z-index:22;
+  display:flex; align-items:stretch; gap:8px; pointer-events:none;
+  font-family:var(--rc-font);
+}
+#rc-staff[data-count="0"] .rc-staff-track{ visibility:hidden; }
+.rc-staff-track{ flex:1 1 auto; display:flex; gap:14px; min-width:0; overflow:hidden; }
+.rc-staff-prev,.rc-staff-next{
+  pointer-events:auto; cursor:pointer; flex:0 0 30px; align-self:center; height:56px; padding:0;
+  font:400 16px/1 var(--rc-font); color:#fff; text-shadow:0 1px 0 #3b2a1e;
+  background:linear-gradient(#b9b4b6,#8f8a8c); border:3px solid #6f6a6c; border-radius:5px;
+  box-shadow:inset 0 1px 0 #fff8, 0 2px 0 #0003;
+}
+.rc-staff-next{ background:linear-gradient(#ffe36a,#f3b800); border-color:#8a6a12; color:#fff; }
+.rc-staff-prev:disabled,.rc-staff-next:disabled{ opacity:.4; cursor:default; }
+.rc-staff-card{
+  position:relative; flex:0 0 118px; height:100px; box-sizing:border-box; overflow:hidden;
+  background:linear-gradient(#f1d9e3,#d9b3c6); border:3px solid #a9899a; border-radius:6px;
+  box-shadow:inset 0 0 0 2px #fff8, 0 2px 0 #0002;
+}
+.rc-staff-photo{
+  position:absolute; left:50%; top:3px; width:62px; height:50px; margin-left:-31px; box-sizing:border-box;
+  background:#e9f3f6; border:3px solid #f6ead0; box-shadow:0 0 0 2px #3b2a1e; border-radius:3px; overflow:hidden;
+}
+.rc-staff-photo canvas{ display:block; width:100%; height:100%; }
+.rc-staff-clock{
+  position:absolute; left:2px; top:26px; z-index:2; display:flex; align-items:center; gap:2px;
+}
+.rc-staff-clock i{
+  width:22px; height:22px; border-radius:50%; box-sizing:border-box; flex:none;
+  background:radial-gradient(circle,#fff 55%,#e0508a 58%); border:2px solid #b93a72; box-shadow:0 0 0 1px #3b2a1e;
+}
+.rc-staff-clock b{ font:400 15px/1 var(--rc-font); color:#fff; text-shadow:var(--rc-stroke); }
+.rc-staff-body{ position:absolute; left:50%; bottom:2px; width:52px; height:52px; margin-left:-26px; }
+.rc-staff-body canvas{ display:block; width:100%; height:100%; }
+.rc-staff-name{
+  position:absolute; left:2px; right:2px; bottom:0; text-align:center; font:400 11px/1.1 var(--rc-font);
+  color:#4a3822; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+
+/* ---------- slider zoom vertikal (kanan) ---------- */
+#ctl{ display:none !important; }
+#rc-zoom{
+  position:fixed; right:14px; top:50%; transform:translateY(-50%); z-index:22;
+  width:34px; padding:4px 0; box-sizing:border-box;
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  background:linear-gradient(#e9e3e6,#cfc7cb); border:3px solid #8b8587; border-radius:6px;
+  box-shadow:inset 0 0 0 2px #fff, 0 2px 0 #0003;
+}
+#rc-zoom button{
+  width:26px; height:26px; padding:0; cursor:pointer;
+  font:400 24px/22px var(--rc-font); color:#fff; text-align:center;
+  background:linear-gradient(#a98c6d,#7b5f43); border:2px solid #4a3822; border-radius:4px;
+  text-shadow:0 1px 0 #3b2a1e;
+}
+#rc-zoom button:hover{ border-color:#ffe39a; }
+#rc-zoom-track{
+  position:relative; width:10px; height:120px; border-radius:5px;
+  background:#5a4a3a; border:2px solid #3b2a1e; box-shadow:inset 0 2px 3px #0008;
+  cursor:pointer;
+}
+#rc-zoom-knob{
+  position:absolute; left:50%; top:50%; width:24px; height:12px; margin:-6px 0 0 -12px;
+  background:linear-gradient(#5aa9e6,#2b72b8); border:2px solid #cfeeff; border-radius:3px;
+  box-shadow:0 0 0 2px #3b2a1e;
+}
+
+/* ---------- layar sempit ---------- */
+@media (max-width:720px){
+  #rc-wallet{ top:8px; bottom:auto; left:8px; right:auto; flex-direction:row; align-items:center; gap:8px; }
+  .rc-pill b{ font-size:18px; }
+  .rc-pill svg{ width:26px; height:26px; }
+  #rc-cash-pill svg{ width:16px; height:16px; }
+  #rc-pop-pill{ top:8px; right:8px; }
+  #rc-pop-pill::before{ width:28px; height:28px; }
+  #rc-hud{ top:52px; left:8px; right:auto; width:calc(100vw - 16px); }
+  #rc-status{ top:96px; right:8px; min-width:100px; font-size:18px; padding:6px 12px; }
+  #rc-dock{ height:100px; }
+  #rc-unlocks{ right:16px; bottom:16px; gap:8px; }
+  .rc-unlock{ width:88px; height:84px; }
+  .rc-unlock::before{ height:34px; }
+  .rc-unlock-t,.rc-unlock-s,.rc-unlock-n{ font-size:14px; }
+}

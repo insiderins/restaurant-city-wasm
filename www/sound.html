@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>RC Lite — Uji Suara</title>
+<style>
+  :root{ --ink:#efe6da; --dim:#9a8d7e; --ok:#7fe0a6; --bad:#ff6b8a; --amber:#ffb454; }
+  html,body{margin:0;background:#0b0a09;color:var(--ink);font:13px/1.6 ui-monospace,Menlo,monospace}
+  main{max-width:920px;margin:0 auto;padding:32px 20px 64px}
+  h1{font-size:15px;letter-spacing:.28em;text-transform:uppercase;color:var(--amber);font-weight:600;margin:0 0 4px}
+  p.sub{margin:0 0 24px;color:var(--dim)}
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+  button{background:#12100e;color:#d9cec1;border:1px solid #ffffff1f;border-radius:999px;padding:7px 14px;
+    font:inherit;font-size:12px;letter-spacing:.05em;cursor:pointer}
+  button:hover{border-color:#59e3ff;color:#fff}
+  button.stop{border-color:#ff6b8a55;color:#ff9db2}
+  #gate{color:var(--dim)}
+  #gate.on{color:var(--ok)}
+  section{margin-top:22px}
+  h2{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);font-weight:600;
+    margin:0 0 8px;border-bottom:1px solid #ffffff14;padding-bottom:6px}
+  .row{display:grid;grid-template-columns:1fr auto 96px;gap:10px;align-items:center;padding:5px 0}
+  .name{color:#d9cec1}
+  .st{font-size:11px;letter-spacing:.06em;text-align:right;color:var(--dim)}
+  .st[data-s="decoded"]{color:var(--ok)}
+  .st[data-s="fallback"]{color:var(--amber)}
+  .st[data-s="failed"]{color:var(--bad)}
+  .st[data-s="loading"]{color:var(--dim)}
+  code{color:#8d8175;font-size:11px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Uji Suara</h1>
+  <p class="sub">18 trek asli dari <code>sound_asset.swf</code> — <code>www/assets/sound/</code></p>
+  <div class="bar">
+    <button id="unlock">Aktifkan Audio</button>
+    <button id="music">Putar Musik (Restaurant)</button>
+    <button id="stop" class="stop">Stop Musik</button>
+    <span id="gate">audio: belum aktif</span>
+  </div>
+  <section>
+    <h2>SFX</h2>
+    <div id="sfx"></div>
+  </section>
+  <section>
+    <h2>Musik</h2>
+    <div id="mus"></div>
+  </section>
+</main>
+<script src="audio.js"></script>
+<script>
+  const A = window.RC_AUDIO;
+  const rows = {};
+
+  function row(name, host) {
+    const d = document.createElement('div');
+    d.className = 'row';
+    const n = document.createElement('span');
+    n.className = 'name';
+    n.textContent = name;
+    const b = document.createElement('button');
+    b.textContent = 'Play';
+    b.dataset.sound = name;
+    b.addEventListener('click', () => A.play(name, { volume: 0.6 }));
+    const s = document.createElement('span');
+    s.className = 'st';
+    s.dataset.s = 'loading';
+    s.textContent = '…';
+    d.append(n, b, s);
+    host.appendChild(d);
+    rows[name] = s;
+    return d;
+  }
+
+  const sfx = A.names.filter(n => n.startsWith('Sfx'));
+  const mus = A.names.filter(n => n.startsWith('Music'));
+  sfx.forEach(n => row(n, document.getElementById('sfx')));
+  mus.forEach(n => {
+    const s = row(n, document.getElementById('mus'));
+    s.querySelector('button').addEventListener('click', () => A.music(n));
+  });
+
+  // decodeAll mengisi cache; tandai status per nama
+  A.decodeAll().then(st => {
+    let decoded = 0;
+    for (const n of A.names) {
+      const el = rows[n];
+      if (!el) continue;
+      if (st.failed.includes(n)) { el.dataset.s = 'failed'; el.textContent = 'GAGAL'; }
+      else {
+        decoded++;
+        const fb = st.fallback.includes(n);
+        el.dataset.s = fb ? 'fallback' : 'decoded';
+        el.textContent = fb ? 'decoded*' : 'decoded';
+      }
+    }
+    document.body.dataset.ready = '1';
+    document.body.dataset.decoded = String(decoded);
+  });
+
+  document.getElementById('unlock').addEventListener('click', async () => {
+    const ok = await A.unlock();
+    const g = document.getElementById('gate');
+    g.textContent = ok ? 'audio: aktif' : 'audio: gagal';
+    g.classList.toggle('on', !!ok);
+  });
+  document.getElementById('music').addEventListener('click', () => A.music('MusicRestaurant'));
+  document.getElementById('stop').addEventListener('click', () => A.stopMusic());
+
+  window.RC_SOUND_PAGE = { play: n => A.play(n, { volume: 0.6 }), music: n => A.music(n), status: () => A.status() };
+</script>
+</body>
+</html>

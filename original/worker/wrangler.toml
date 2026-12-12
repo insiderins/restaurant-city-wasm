@@ -1,0 +1,12 @@
+name = "rc-capture"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+account_id = "fbe9f54e1d0f4cfe62390f98d968801d"
+
+[[kv_namespaces]]
+binding = "RC"
+id = "a4362bc65fba4fbcbf8d5f5aa09cdb47"
+
+[[routes]]
+pattern = "rc.vaanhub.net"
+custom_domain = true

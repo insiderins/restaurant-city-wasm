@@ -1,0 +1,66 @@
+(function () {
+    'use strict';
+
+    var PATTERN = /^(.+?) is looking for (.+) in Restaurant City$/;
+    var TEXTS = {
+        es: {
+            message: 'Busco {name} para tradear · Looking for {name} to trade',
+            sent: 'Tu pedido de {name} salió al chat.',
+            failed: 'No se pudo enviar el pedido al chat.'
+        },
+        en: {
+            message: 'Looking for {name} to trade · Busco {name} para tradear',
+            sent: 'Your request for {name} was posted in the chat.',
+            failed: 'Could not post the request to the chat.'
+        }
+    };
+    var lastAt = 0;
+
+    function copy() {
+        var lang = String(document.documentElement.lang || '').toLowerCase();
+        return lang.indexOf('es') === 0 ? TEXTS.es : TEXTS.en;
+    }
+
+    function fill(template, name) {
+        return template.replace(/\{name\}/g, name);
+    }
+
+    function streamName(args) {
+        var stream = args && args[0] && args[0][0];
+        var attachment = stream && stream[1];
+        if (typeof attachment !== 'string') return '';
+        try {
+            return String(JSON.parse(attachment).name || '');
+        } catch (error) {
+            var hit = /"name"\s*:\s*"([^"]*)"/.exec(attachment);
+            return hit ? hit[1] : '';
+        }
+    }
+
+    function post(name) {
+        var chat = window.GameChat;
+        var dock = chat && chat.dock;
+        if (!dock || !dock.api) return;
+        var texts = copy();
+        var channel = dock.view === 'chat' && dock.ch && dock.ch[dock.active] ? dock.active : 'global';
+        dock.api.post('/send', { message: fill(texts.message, name), channel: channel }).then(function (reply) {
+            if (reply && reply.message && typeof dock._ingest === 'function') dock._ingest(reply.message, { mine: true });
+            dock.toast('success', fill(texts.sent, name));
+            if (typeof chat.open === 'function') chat.open();
+        }).catch(function () {
+            dock.toast('warning', texts.failed);
+        });
+    }
+
+    window.addEventListener('restaurantcity:host', function (event) {
+        var detail = event && event.detail;
+        if (!detail || detail.name !== 'addStream') return;
+        var hit = PATTERN.exec(streamName(detail.args));
+        if (!hit) return;
+        var now = Date.now();
+        if (now - lastAt < 3000) return;
+        lastAt = now;
+        var name = hit[2].replace(/[\u0000-\u001f<>]/g, '').slice(0, 40).trim();
+        if (name) post(name);
+    });
+})();

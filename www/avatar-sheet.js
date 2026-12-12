@@ -1,0 +1,244 @@
+// RC_AVATAR — sprite avatar 3D (mesh COLLADA asli) untuk renderer wasm.
+//
+// Lapisan tipis di atas AvatarComposer: render sekali per (role, seed) ke canvas
+// 128x128, cache, lalu renderer tinggal drawImage. Sengaja bukan engine animasi;
+// animasi jalan/duduk belum dipetakan di docs/AVATAR.md.
+//
+// Pakai:
+//   <script type="module" src="avatar-sheet.js"></script>
+//   const cv = RC_AVATAR.sprite('cook', 0);         // null kalau aset belum siap
+//   RC_AVATAR.draw(ctx, 'waiter', x, y, 0.6);       // kaki avatar di (x, y)
+//   await RC_AVATAR.ready;                           // composer siap (atau null)
+
+import { AvatarComposer, CHEF_AVATAR, WAITER_AVATAR, DEFAULT_AVATAR, MESH_GROUPS } from './avatar.js';
+import { build as buildAtlas } from './avatar-atlas.js';
+
+export const SIZE = 128;
+const SPACE = 256;                 // ruang avatar asli; render di 256 lalu di-scale
+const TOP = 8, BOTTOM = 244;       // batas vertikal avatar di ruang 256
+const FOOT_Y = BOTTOM / SPACE;     // y kaki (z = z0) di sprite, fraksi tinggi
+const FOOT_X = 0.5;
+
+const ROLES = Object.freeze({
+  // CHEF_AVATAR memakai hat04 (dua cuping kelinci); hat06 = topi putih chef.
+  cook: { ...CHEF_AVATAR, meshes: CHEF_AVATAR.meshes.map(m => m === 'hat04' ? 'hat06' : m) },
+  waiter: WAITER_AVATAR,
+  customer: DEFAULT_AVATAR,
+});
+
+// Warna per mesh, fallback per material (hair/shirt/pants semuanya material "texture").
+const BASE_COLORS = {
+  shirt01: '#39a9d6', armleft: '#39a9d6', armright: '#39a9d6',
+  pants01: '#3b3b6b', dress: '#d0608f',
+  tray: '#e8e8e8', bucket: '#c9d4de', brush: '#d9b36c', repair: '#8a8a8a',
+  // topi: semua material "texture" (abu-abu default), jadi diberi warna kain sendiri
+  hat01: '#f4f4ef', hat02: '#f4f4ef', hat03: '#f4f4ef', hat04: '#f4f4ef', hat05: '#f4f4ef',
+  hat06: '#f4f4ef', hat07: '#f4f4ef', hat08: '#f4f4ef', hat09: '#f4f4ef', hat10: '#f4f4ef',
+};
+
+const cache = new Map();
+let composer = null;
+// Atlas tekstur item dirakit dari shape avatar_asset asli lewat wasm; mesh yang
+// materialnya "texture" disampel ke atlas, sisanya warna solid.
+//
+// Urutan mengikuti constructTextureBitmapData() engine asli: kuad base kulit
+// 256x256 -> alis -> mata -> mulut -> baju -> celana. Rambut TIDAK ikut: di
+// avatar-items.json grup Hair/HairColour ber-`texture=None` (warna solid).
+// --- variasi per-avatar -----------------------------------------------------
+// Nama di bawah ini adalah kelas tekstur ASLI di avatar_asset/library.json,
+// diambil dari grup Eyes/Mouth/Eyebrows/Shirt/Pants di avatar-items.json.
+// Satu outfit dipilih deterministik dari hash(seed), jadi tiap NPC punya
+// wajah + pakaian berbeda tanpa membangun atlas baru setiap render.
+const OUTFITS = [
+  { brow: 'EyeBrow01', eyes: 'Eyes',    mouth: 'Mouth',   shirt: 'Shirt',    pants: 'PantsClassic' },
+  { brow: 'EyeBrow06', eyes: 'Eyes5',   mouth: 'Mouth7',  shirt: 'Shirt3',   pants: 'Pants8' },
+  // Tiga outfit bergaun: mesh `dress` menutupi torso+c kaki, dan UV-nya jatuh di
+  // kuadran Pants (u 0,35..0,99 / v 0,42..0,53), jadi hanya kelas Pants yang
+  // coverage-nya 100% terhadap UV itu yang dipakai (terukur: Pants19/26/34).
+  { brow: 'EyeBrow02', eyes: 'Eyes4',   mouth: 'Mouth3',  shirt: null,       pants: 'Pants19', dress: true },
+  { brow: 'EyeBrow03', eyes: 'Eyes2',   mouth: 'Mouth1',  shirt: 'Shirt6',   pants: 'Pants4' },
+  { brow: 'EyeBrow09', eyes: 'Eyes1',   mouth: 'Mouth8',  shirt: 'Shirt12',  pants: 'Pants7' },
+  { brow: 'EyeBrow04', eyes: 'Eyes6',   mouth: 'Mouth2',  shirt: null,       pants: 'Pants26', dress: true },
+  { brow: 'EyeBrow05', eyes: 'Eyes3',   mouth: 'Mouth5',  shirt: 'Shirt4',   pants: 'Pants12' },
+  { brow: 'EyeBrow08', eyes: 'Eyes7',   mouth: 'Mouth6',  shirt: null,       pants: 'Pants34', dress: true },
+];
+// Topi: mesh -> kelas tekstur topi pada atlas yang sama (bounds-nya sudah di
+// kuadran kanan-atas ruang 256, UV mesh-nya juga di sana — terbukti u>=0,46).
+const HAT_TEX = {
+  hat01: 'Hat101', hat03: 'Hat301', hat04: 'Hat401', hat05: 'Hat201',
+  hat06: 'Hat101',   // preset cook memakai mesh hat06; Chef Hat tetap cocok di kuadran ini
+  hat08: 'Hat801',
+  hat02: 'Hat501',   // terukur 100% coverage UV (mesh hat02 -> Hat501)
+  hat09: 'Hat901',   // ditto (hat09 -> Hat901/Hat902)
+  hat10: 'Hat601',   // ditto (hat10 -> Hat601/Hat602)
+};
+
+// Topi yang boleh dipakai NPC acak. Diambil dari uji coverage UV tiap mesh topi
+// terhadap tiap kelas Hat* di library asli: hat07 DIBUANG karena UV-nya tidak
+// tercakup kelas mana pun (maks 70%, topi akan bolong/transparan). Sisanya 100%.
+const HAT_ROTATION = ['hat01', 'hat02', 'hat03', 'hat05', 'hat08', 'hat09', 'hat10'];
+const TEX_MESHES = new Set(['face0', 'shirt01', 'armleft', 'armright', 'pants01', 'dress']);
+// Atlas bergantung pada (warna kulit + outfit + topi), jadi disimpan per kunci.
+const atlases = new Map();
+const primaryAtlas = new Map();      // skin -> kunci atlas pertama (aksesor lama)
+const atlasPending = new Set();
+
+const outfitKey = (o, hatMesh) => [o.brow, o.eyes, o.mouth, o.shirt, o.pants, hatMesh ? HAT_TEX[hatMesh] || hatMesh : ''].join(',');
+const atlasKey = (skin, o, hatMesh) => skin + '|' + outfitKey(o, hatMesh);
+const texList = (o, hatMesh) => [o.brow, o.eyes, o.mouth, o.shirt, o.pants,
+  hatMesh && HAT_TEX[hatMesh]].filter(Boolean);
+const texMeshesFor = (hatMesh) => {
+  const set = new Set(TEX_MESHES);
+  if (hatMesh && HAT_TEX[hatMesh]) set.add(hatMesh);
+  return set;
+};
+
+function ensureAtlas(skin = (ROLES.cook || DEFAULT_AVATAR).skin, outfit, hatMesh = null) {
+  const o = outfit || OUTFITS[0];
+  const key = atlasKey(skin, o, hatMesh);
+  if (!primaryAtlas.has(skin)) primaryAtlas.set(skin, key);
+  if (!atlases.has(key) && !atlasPending.has(key)) {
+    atlasPending.add(key);
+    buildAtlas(texList(o, hatMesh), { base: skin })
+      .then(a => { atlases.set(key, a); cache.clear(); })   // sprite warna solid dibuang
+      .catch(e => console.warn('atlas avatar belum siap:', e.message))
+      .finally(() => atlasPending.delete(key));
+  }
+  return atlases.get(key) || null;
+}
+
+// Bangun semua outfit untuk tiap warna kulit preset di awal (biar tak ada NPC
+// yang sempat tampil solid saat atlas outfit-nya belum selesai).
+function prewarm() {
+  // Iterasi ROLES (bukan preset mentah) supaya remap mesh seperti cook
+  // hat04->hat06 ikut terpakai, dan dedupe lewat atlasPending di ensureAtlas.
+  // Pelanggan bisa memakai topi mana pun di HAT_ROTATION, jadi atlasnya dibangun
+  // untuk semua kombinasi; staf tetap memakai topi preset masing-masing.
+  for (const [role, preset] of Object.entries(ROLES)) {
+    const hats = role === 'customer' ? HAT_ROTATION : [hatOf(preset.meshes)];
+    for (const o of OUTFITS) for (const hm of hats) ensureAtlas(preset.skin, o, hm);
+  }
+}
+
+const hatOf = (meshes) => meshes.find(m => m.startsWith('hat')) || null;
+
+export const ready = AvatarComposer.load('')
+  .then(a => { composer = a; prewarm(); return a; })
+  .catch(e => { console.warn('avatar 3D gagal:', e.message); return null; });
+
+function hash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+// seed -> variasi rambut + yaw, deterministik supaya cache stabil.
+function variant(preset, seed) {
+  const h = hash(String(seed));
+  let meshes = preset.meshes.slice();
+  if (seed) {   // seed 0 = preset apa adanya; seed lain variasi rambut (pelanggan acak)
+    const hair = MESH_GROUPS.hair[h % MESH_GROUPS.hair.length];
+    const i = meshes.findIndex(m => m.startsWith('hair'));
+    if (i >= 0 && !meshes.includes(hair)) meshes[i] = hair;
+  }
+  // seed 0 memakai outfit 0 supaya cook/waiter tetap seperti semula.
+  const outfit = OUTFITS[(seed ? (h >>> 16) : 0) % OUTFITS.length];
+  if (seed) {
+    // Topi: ganti bentuk topi bawaan preset, atau beri topi bila preset belum
+    // punya. Semua kandidat ada di HAT_ROTATION (kelas teksturnya sudah 100%).
+    const hat = HAT_ROTATION[(h >>> 12) % HAT_ROTATION.length];
+    const i = meshes.findIndex(m => m.startsWith('hat'));
+    if (i >= 0) meshes[i] = hat; else meshes.push(hat);
+  }
+  if (outfit.dress) {   // gaun menggantikan baju + celana
+    meshes = meshes.filter(m => m !== 'shirt01' && m !== 'pants01');
+    meshes.push('dress');
+  }
+  return { meshes, yaw: 0.3 + ((h >>> 8) % 100) / 100 * 0.4, outfit, hatMesh: hatOf(meshes) };
+}
+
+function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false) {
+  if (!composer) return null;
+  const preset = ROLES[role] || DEFAULT_AVATAR;
+  const { meshes, yaw, outfit, hatMesh } = variant(preset, seed);
+  const skinKey = (colors && colors.face0) || preset.skin;
+  const atlas = ensureAtlas(skinKey, outfit, hatMesh);
+  const key = role + '|' + seed + '|' + (atlas ? 'T:' + skinKey + '|' + outfitKey(outfit, hatMesh) : 'C')
+    + '|' + (colors ? JSON.stringify(colors) : '') + '|' + poseKey;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  if (lazy) { if (spent >= 2) return null; spent++; }   // anggaran build per frame layar
+  // composer.extent() hanya dari mesh inti; topi/held lebih tinggi, jadi hitung
+  // span sendiri lalu turunkan fit + cy supaya avatar utuh dalam 0..256.
+  const e = composer.extent();
+  let zTop = e.z1;
+  for (const n of meshes) {
+    const g = composer.mesh.meshes[n];
+    if (!g) continue;
+    for (const v of g.v) if (v[2] > zTop) zTop = v[2];
+  }
+  const span = Math.max(zTop - e.z0, 1);
+  const fit = ((BOTTOM - TOP) / span) * e.h;
+  const cy = BOTTOM - fit / 2;     // project(): kaki = cy + fit/2
+  const col = {
+    ...BASE_COLORS,
+    hair: preset.hair,
+    face0: preset.skin,
+    ...colors,
+  };
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = SIZE;
+  const c = cv.getContext('2d');
+  c.scale(SIZE / SPACE, SIZE / SPACE);
+  composer.render(c, meshes, { yaw, fit, cx: 128, cy, colors: col, atlas, texMeshes: texMeshesFor(hatMesh), pose });
+  cache.set(key, cv);
+  return cv;
+}
+
+// ---- animasi berpose ------------------------------------------------------
+// Kaki (pants01 dibelah kiri/kanan) dan lengan diayun dari pivot pinggul/bahu di
+// avatar.js. Positif = ayun maju ke arah kamera. Frame dirender lazy + di-cache.
+let spent = 0;
+requestAnimationFrame(function reset() { spent = 0; requestAnimationFrame(reset); });
+
+const FRAMES = { walk: 8, work: 6, eat: 4 };
+const AMP = 0.62;
+function poseFor(mode, i) {
+  const n = FRAMES[mode], p = (i % n) / n, s = Math.sin(p * Math.PI * 2);
+  if (mode === 'walk') return { legL: AMP * s, legR: -AMP * s, armL: -0.8 * AMP * s, armR: 0.8 * AMP * s };
+  if (mode === 'work') return { legL: 0, legR: 0, armL: 0.35 + 0.15 * s, armR: 0.9 + 0.35 * Math.sin(p * Math.PI * 4) };
+  return { legL: 0, legR: 0, armL: 0.1, armR: 1.25 + 0.22 * s };   // eat
+}
+// phase 0..1 = posisi dalam siklus; kembali ke sprite statis bila frame belum siap.
+function posed(role, seed = 0, mode = 'walk', phase = 0) {
+  const n = FRAMES[mode];
+  if (!n || !composer) return sprite(role, seed);
+  const i = Math.floor((((phase % 1) + 1) % 1) * n) % n;
+  return sprite(role, seed, undefined, poseFor(mode, i), mode + i, true) || sprite(role, seed);
+}
+
+// Kaki avatar mendarat di (x, y); scale 1 = tinggi sprite 128 px (skala kanvas).
+function draw(ctx, role, x, y, scale = 1, seed = 0) {
+  const cv = sprite(role, seed);
+  if (!cv) return false;
+  const w = cv.width * scale, h = cv.height * scale;
+  ctx.drawImage(cv, x - w * FOOT_X, y - h * FOOT_Y, w, h);
+  return true;
+}
+
+window.RC_AVATAR = {
+  ready,
+  sprite,
+  draw,
+  posed,
+  FRAMES,
+  roles: Object.keys(ROLES),
+  presets: ROLES,
+  SIZE,
+  ensureAtlas,
+  atlas: (skin) => atlases.get(primaryAtlas.get(skin || (ROLES.cook || DEFAULT_AVATAR).skin)) || null,
+  atlases,
+  outfits: OUTFITS,
+  outfitOf: (role, seed = 0) => variant(ROLES[role] || DEFAULT_AVATAR, seed),
+  get composer() { return composer; },
+};

@@ -1,0 +1,777 @@
+[
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/play",
+    "status": 200,
+    "ct": "text/html; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/ui/css/rc-web.css?v=7427584950",
+    "status": 200,
+    "ct": "text/css; charset=utf-8; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/css/loader.css?v=8672d798df",
+    "status": 200,
+    "ct": "text/css; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/ui/css/rc-play.css?v=69b60cd5e8",
+    "status": 200,
+    "ct": "text/css; charset=utf-8; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/js/dist/bundle.js?v=1e7b48cf45",
+    "status": 200,
+    "ct": "text/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/19_Fontdinerdotcom%20Huggable.ttf",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/js/dist/reflection.json.bin?v=8dbb43a647",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/framescripts.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game.swf/framescripts.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game.swf/library.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/avatar_asset.swf/framescripts.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/framescripts.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/outdoor_asset.swf/framescripts.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/perk_asset.swf/library.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/outdoor_asset.swf/library.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/avatar_asset.swf/library.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/perk_asset.swf/framescripts.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/library.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/ingredient_asset.swf/framescripts.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/ingredient.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/library.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/framescripts.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/library.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/ingredient_asset.swf/library.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/model.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/quiz.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/perk.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/challenge.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/avatar.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/appointment.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/css/rc_panel.css?v=17f3420785",
+    "status": 200,
+    "ct": "text/css; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/css/rc_cash.css?v=378eae6427",
+    "status": 200,
+    "ct": "text/css; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/avatar_asset.swf/shapes.pack.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/chat/gamechat.css?v=115df04141",
+    "status": 200,
+    "ct": "text/css; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/perk_asset.swf/shapes.pack.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/shapes.pack.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/ingredient_asset.swf/shapes.pack.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/shapes.pack.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/outdoor_asset.swf/shapes.pack.json.bin?v=8ec1532b0a",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/resconfig.xml?v=8ec1532b0a",
+    "status": 200,
+    "ct": "text/xml; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/js/loader.js?v=87634a83a6",
+    "status": 200,
+    "ct": "text/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js",
+    "status": 200,
+    "ct": "application/javascript"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/ui/img/brand/logo.svg",
+    "status": 200,
+    "ct": "image/svg+xml; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/_fb/aviso.js?v=eb4a0495b1",
+    "status": 200,
+    "ct": "application/javascript"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/ui/js/rc-shell.js?v=2866b53773",
+    "status": 200,
+    "ct": "text/javascript; charset=utf-8; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/js/rc_panel.js?v=2988c06187",
+    "status": 200,
+    "ct": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/js/rc_cash_shop.js?v=d910edd0a2",
+    "status": 200,
+    "ct": "text/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/js/rc_donar.js?v=5ab4b0e095",
+    "status": 200,
+    "ct": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/js/rc_megafono.js?v=156f4b9cab",
+    "status": 200,
+    "ct": "text/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/js/rc_friends.js?v=304aa1c0e5",
+    "status": 200,
+    "ct": "text/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/chat/gamechat.js?v=eb7ffd7d6c",
+    "status": 200,
+    "ct": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/g/cara/1237.png",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/_fb/estado.json?t=1796867549264",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/api/soporte/resumen",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/api/soporte/resumen",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/js/dist/bundle.js?v=1e7b48cf45",
+    "status": 200,
+    "ct": "text/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/g/rpc/cooking",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/recipe.bin",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/lang_en.bin",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/lang_fr.bin",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/front.bin",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/ui/img/brand/icon-64.png",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/newsletter.xml",
+    "status": 200,
+    "ct": "text/xml; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/g/rpc/cooking",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/restaurant.bin",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/2_MusicEditor_MusicEditor.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/3_MusicIrish_MusicIrish.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/1_MusicClassical_MusicClassical.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/4_MusicMexican_MusicMexican.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/6_MusicRestaurant_MusicRestaurant.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/5_MusicOriental_MusicOriental.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/216.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/213.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/220.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/218.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/228.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/222.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/224.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/226.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/231.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/233.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/235.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/276.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/288.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/296.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/238.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/avatar_asset.swf/images/571.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/avatar_asset.swf/images/574.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/avatar_asset.swf/images/577.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/avatar_asset.swf/images/580.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2920_CaveFishBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2921_CaveBackgroundBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2924_BgBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2923_SnakeBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2922_CaveSparkleBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2925_NumberBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2928_BorderBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2927_InsertCoinBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2919_CaveTitleBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2926_ReadyBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2929_CaveNumbersBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2930_CaveForegroundBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2931_SnakeSplashBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2932_GameOverBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2933_CaveFoodBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2935_CaveGameOverBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2936_CaveBubblesBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2934_CaveFarBackgroundFish.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2937_CaveClickScreenBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2938_CaveSmallTrophyBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/indoor_asset.swf/images/2939_FoodBitmap.png?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/248_Arial.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/19_Fontdinerdotcom%20Huggable.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/9_Fontdinerdotcom%20Huggable.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/outdoor_asset.swf/fonts/523_Fontdinerdotcom%20Huggable.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/images/1890.jpg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/jpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/outdoor_asset.swf/texts/524.svg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/svg+xml; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/outdoor_asset.swf/fonts/537_Arial.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/561_Myriad%20Pro.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/543_Myriad%20Pro.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/672_arial.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/672_arial.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/texts/309.svg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/svg+xml; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/texts/2141.svg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/svg+xml; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/2105_%2344%20Font%20Expanded.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/2278_Arial.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/texts/1916.svg?v=8ec1532b0a",
+    "status": 200,
+    "ct": "image/svg+xml; charset=utf-8"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/game_asset.swf/fonts/2278_Arial.ttf?v=8ec1532b0a",
+    "status": 200,
+    "ct": "font/ttf"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/7_MusicStreet_MusicStreet.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/8_SfxCamera_SfxCamera.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/9_SfxCash_SfxCash.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/10_SfxCoinDrop_SfxCoinDrop.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/11_SfxCoinPickUp_SfxCoinPickUp.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/g/cara/193.png?v=1795622892",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/g/cara/351.png?v=1794681698",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/12_SfxCooking_SfxCooking.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/api/chat/state",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/7_MusicStreet_MusicStreet.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/13_SfxEating_SfxEating.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/14_SfxGift_SfxGift.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/15_SfxLevelUp_SfxLevelUp.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/16_SfxMessage_SfxMessage.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/g/rpc/cooking",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/g/rpc/cooking",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/g/rpc/cooking",
+    "status": 200,
+    "ct": "application/octet-stream"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/api/rendimiento",
+    "status": 204,
+    "ct": ""
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/17_SfxPlaceItem_SfxPlaceItem.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/swflib/sound_asset.swf/sounds/18_SfxWatering_SfxWatering.mp3?v=8ec1532b0a",
+    "status": 200,
+    "ct": "audio/mpeg"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/g/cara/344.png?v=1794669948",
+    "status": 200,
+    "ct": "image/png"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/api/chat/mutes",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/api/chat/announcements?limit=20&lang=es",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/api/chat/pm/conversations?limit=50",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/api/chat/messages?channel=global&limit=100",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/api/chat/messages?channel=lang-es&limit=100",
+    "status": 200,
+    "ct": "application/json"
+  },
+  {
+    "url": "https://restaurantcity.fbgamesweb.com/api/chat/poll?channels=global%3A4455%2Clang-es%3A4159&mention_after=0&rx_rev=0&del_rev=0&lang=es",
+    "status": 200,
+    "ct": "application/json"
+  }
+]

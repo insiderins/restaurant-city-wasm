@@ -1,0 +1,513 @@
+(function () {
+    var loader = document.getElementById("rc-loader");
+    var fill = document.getElementById("rc-fill");
+    var stageEl = document.getElementById("rc-stage");
+    var pctEl = document.getElementById("rc-pct");
+    var errorText = document.getElementById("rc-error-text");
+    var started = performance.now();
+    var value = 0;
+    var finished = false;
+    var failed = false;
+    var waiting = false;
+    var marks = [];
+    var errors = [];
+    var STAGES = { Reflection: "preparing", Player: "engine" };
+    var FALLBACK = { loading: "Cargando", preparing: "Preparando el juego", engine: "Iniciando el motor", restaurant: "Preparando tu restaurante", saved: "Partida guardada.", again: "Volver a jugar", leave: "Salir", enlarge: "Ampliar", reduce: "Reducir", enlarge_title: "Ver el restaurante a pantalla ancha dentro de la ventana", retry: "Reintentar", failed: "No se pudo iniciar el juego.", stalled: "La carga se ha detenido. Revisa tu conexión y vuelve a intentarlo." };
+    var texts = null;
+    var currentStage = "loading";
+    var RATIO_W = 19;
+    var RATIO_H = 15;
+    var CHAT_ROOM = 60;
+    var WAIT_LIMIT = 480000;
+    var wide = false;
+    var wideTimer = 0;
+    var wideButton = null;
+    var frame = document.getElementById("rc-frame");
+    var view = document.getElementById("rc-view");
+    var actions = document.getElementById("rc-actions");
+
+    function T(key) {
+        if (texts === null) {
+            var node = document.getElementById("rc-shell-cfg");
+            if (!node) return FALLBACK[key];
+            try { texts = JSON.parse(node.textContent || "{}").textos || {}; } catch (e) { texts = {}; }
+        }
+        return texts[key] || FALLBACK[key];
+    }
+
+    function applyTexts() {
+        stageEl.textContent = T(currentStage);
+        var retry = document.getElementById("rc-retry");
+        if (retry) retry.textContent = T("retry");
+        if (wideButton) {
+            wideButton.textContent = T(wide ? "reduce" : "enlarge");
+            wideButton.title = T("enlarge_title");
+        }
+        var ended = document.getElementById("rc-ended");
+        if (ended) {
+            ended.firstChild.textContent = T("saved");
+            ended.childNodes[1].textContent = T("again");
+            ended.childNodes[2].textContent = T("leave");
+        }
+    }
+
+    function mark(name) {
+        marks.push({ name: name, t: Math.round(performance.now() - started) });
+    }
+
+    function sendPerf(phase, extra) {
+        try {
+            var link = navigator.connection || {};
+            var timings = {};
+            for (var i = 0; i < marks.length; i++) timings[marks[i].name] = marks[i].t;
+            var data = {
+                f: phase,
+                v: (boot.manifest && boot.manifest.version) || "",
+                total: Math.round(performance.now() - started),
+                dpr: window.devicePixelRatio || 1,
+                w: window.innerWidth || 0,
+                h: window.innerHeight || 0,
+                mem: navigator.deviceMemory || 0,
+                net: link.effectiveType || "",
+                rtt: link.rtt || 0,
+                down: link.downlink || 0,
+                m: timings
+            };
+            if (extra) for (var key in extra) data[key] = extra[key];
+            var body = JSON.stringify(data);
+            if (navigator.sendBeacon) navigator.sendBeacon("/api/rendimiento", new Blob([body], { type: "text/plain" }));
+            else if (window.fetch) fetch("/api/rendimiento", { method: "POST", body: body, keepalive: true, credentials: "same-origin" }).catch(function () {});
+        } catch (e) {}
+    }
+
+    function watchPlayable() {
+        var timer = window.setInterval(function () {
+            var world = currentWorld();
+            if (world && world.constructor && world.constructor.name === "WorldRestaurantPlay") {
+                window.clearInterval(timer);
+                mark("jugable");
+                sendPerf("jugable");
+                watchFrames();
+            } else if (performance.now() - started > 180000) {
+                window.clearInterval(timer);
+            }
+        }, 300);
+    }
+
+    function watchFrames() {
+        window.setTimeout(function () {
+            if (document.visibilityState === "hidden" || !window.requestAnimationFrame) return;
+            var gaps = [];
+            var last = 0;
+            var begin = performance.now();
+            function frame(now) {
+                if (last) gaps.push(now - last);
+                last = now;
+                if (now - begin < 6000 && document.visibilityState !== "hidden") {
+                    window.requestAnimationFrame(frame);
+                    return;
+                }
+                if (gaps.length < 10 || document.visibilityState === "hidden") return;
+                var sorted = gaps.slice().sort(function (a, b) { return a - b; });
+                var span = last - begin;
+                var slow = 0;
+                for (var i = 0; i < gaps.length; i++) if (gaps[i] > 50) slow++;
+                sendPerf("fps", { fps: Math.round((gaps.length / span) * 10000) / 10, p95: Math.round(sorted[Math.floor(sorted.length * 0.95)]), largos: slow, cuadros: gaps.length + 1 });
+            }
+            window.requestAnimationFrame(frame);
+        }, 10000);
+    }
+
+    function render() {
+        var pct = Math.min(100, Math.round(value * 100));
+        fill.style.width = pct + "%";
+        if (!waiting) pctEl.textContent = pct + "%";
+    }
+
+    function stallLimit() {
+        try {
+            var configured = Number(window.localStorage.getItem("rc_stall_ms"));
+            if (configured >= 1000) return configured;
+        } catch (e) {}
+        return 30000;
+    }
+
+    function lastActivity() {
+        var runtime = window.RestaurantCityRuntime;
+        if (runtime && typeof runtime.lastNetworkActivity === "function") {
+            try {
+                return Number(runtime.lastNetworkActivity()) || 0;
+            } catch (e) {}
+        }
+        return 0;
+    }
+
+    function reveal() {
+        if (finished || failed) return;
+        finished = true;
+        mark("done");
+        sendPerf("listo");
+        watchPlayable();
+        loader.classList.add("rc-hidden");
+        window.setTimeout(function () {
+            if (loader.parentNode) loader.parentNode.removeChild(loader);
+        }, 400);
+        watchSession();
+        installWideButton();
+    }
+
+    function currentWorld() {
+        var runtime = window.RestaurantCityRuntime;
+        if (!runtime) return undefined;
+        try {
+            return runtime.getDefinitionByName("com.playfish.games.cooking.Engine").curWorld;
+        } catch (e) {
+            return undefined;
+        }
+    }
+
+    function watchSession() {
+        var emptySince = 0;
+        window.setInterval(function () {
+            var world = currentWorld();
+            if (world === undefined || world) {
+                emptySince = 0;
+                return;
+            }
+            if (!emptySince) {
+                emptySince = Date.now();
+            } else if (Date.now() - emptySince > 3000) {
+                showEnded();
+            }
+        }, 500);
+    }
+
+    function showEnded() {
+        if (document.getElementById("rc-ended")) return;
+        var box = document.createElement("div");
+        box.id = "rc-ended";
+        var text = document.createElement("span");
+        text.textContent = T("saved");
+        var again = document.createElement("button");
+        again.type = "button";
+        again.textContent = T("again");
+        again.addEventListener("click", function () {
+            window.location.reload();
+        });
+        var home = document.createElement("a");
+        home.href = "/";
+        home.textContent = T("leave");
+        box.appendChild(text);
+        box.appendChild(again);
+        box.appendChild(home);
+        frame.appendChild(box);
+    }
+
+    var boot = {
+        marks: marks,
+        errors: errors,
+        mark: mark,
+        manifest: null,
+        get value() { return value; },
+        get finished() { return finished; },
+        get failed() { return failed; },
+        stage: function (text) {
+            currentStage = STAGES[text] || text;
+            stageEl.textContent = T(currentStage) || text;
+        },
+        progress: function (next) {
+            if (next > value) {
+                value = Math.min(1, next);
+                render();
+            }
+        },
+        done: function () {
+            if (finished || failed || waiting) return;
+            waiting = true;
+            mark("player-ready");
+            currentStage = "restaurant";
+            stageEl.textContent = T("restaurant");
+            fill.classList.add("rc-wait");
+            pctEl.textContent = "";
+            var since = Date.now();
+            var idleLimit = stallLimit() * 2 + 15000;
+            var timer = window.setInterval(function () {
+                if (failed) {
+                    window.clearInterval(timer);
+                    return;
+                }
+                if (currentWorld()) {
+                    window.clearInterval(timer);
+                    reveal();
+                    return;
+                }
+                var now = Date.now();
+                var idle = now - Math.max(since, lastActivity());
+                if (idle >= idleLimit || now - since >= WAIT_LIMIT) {
+                    window.clearInterval(timer);
+                    boot.report("stall", { message: "sin mundo tras " + Math.round((now - since) / 1000) + " s, " + Math.round(idle / 1000) + " s sin red" });
+                    boot.fail(T("stalled"));
+                }
+            }, 200);
+        },
+        gameFailed: function (detail) {
+            if (finished || failed) return;
+            boot.report("game", { message: detail });
+            boot.fail(T("failed"), detail);
+        },
+        fail: function (message, detail) {
+            if (failed) return;
+            failed = true;
+            mark("failed");
+            sendPerf("fallo", { d: message + (detail ? " " + detail : "") });
+            loader.classList.add("rc-failed");
+            errorText.textContent = message + (detail ? " (" + detail + ")" : "");
+        },
+        report: function (kind, info) {
+            errors.push({ kind: kind, message: info && info.message, where: info && info.where, stack: info && info.stack, t: Math.round(performance.now() - started) });
+        }
+    };
+    window.RestaurantCityBoot = boot;
+
+    function layoutFrame() {
+        var availW = view.clientWidth;
+        var availH = view.clientHeight;
+        if (availW < 2 || availH < 2) return;
+        if (wide) {
+            frame.style.width = availW + "px";
+            frame.style.height = availH + "px";
+            placeChat(0, 0);
+            scheduleWideSync();
+            return;
+        }
+        var margin = availW > 700 && availH > 500 ? 10 : 0;
+        var unit = Math.max(1, Math.floor(Math.min((availW - margin * 2) / RATIO_W, (availH - margin * 2) / RATIO_H)));
+        frame.style.width = unit * RATIO_W + "px";
+        frame.style.height = unit * RATIO_H + "px";
+        placeChat(availW - unit * RATIO_W, availH - unit * RATIO_H);
+    }
+
+    function placeChat(spareW, spareH) {
+        var root = document.documentElement.style;
+        if (spareW / 2 >= CHAT_ROOM) {
+            root.setProperty("--gc-x", "8px");
+            root.setProperty("--gc-y", "8px");
+        } else if (spareH / 2 >= CHAT_ROOM) {
+            root.setProperty("--gc-x", "8px");
+            root.setProperty("--gc-y", Math.max(4, Math.round((spareH / 2 - 44) / 2)) + "px");
+        }
+    }
+
+    function wideSupported() {
+        var player = window.flashPlayer;
+        return !!(player && player.layout && "regionWidth" in player.layout && window.RestaurantCityRuntime);
+    }
+
+    function scheduleWideSync() {
+        if (wideTimer) window.clearTimeout(wideTimer);
+        wideTimer = window.setTimeout(function () {
+            wideTimer = 0;
+            syncWide();
+        }, 120);
+    }
+
+    function syncWide() {
+        var runtime = window.RestaurantCityRuntime;
+        if (!runtime) return;
+        var stage = runtime.player.stage;
+        var engine = runtime.getDefinitionByName("com.playfish.games.cooking.Engine");
+        var event = runtime.getDefinitionByName("flash.events.FullScreenEvent");
+        var Rectangle = runtime.getDefinitionByName("flash.geom.Rectangle");
+        if (wide) {
+            var width = frame.clientWidth;
+            var height = frame.clientHeight;
+            var offsetX = engine.instance.gameOffsetX;
+            var offsetY = engine.instance.gameOffsetY;
+            var sourceWidth = 760;
+            var sourceHeight = 600;
+            if (760 / 600 < width / height) {
+                sourceWidth = (width * 600) / height;
+            } else {
+                sourceHeight = (height * 760) / width;
+            }
+            stage.fullScreenSourceRect = new Rectangle((760 - sourceWidth) / 2 + offsetX, (600 - sourceHeight) / 2 + offsetY, sourceWidth, sourceHeight);
+            stage._applyDisplayState("fullScreen");
+        } else {
+            stage._applyDisplayState("normal");
+        }
+        runtime.player.updateLayout(true);
+        stage.dispatchEvent(new event("fullScreen", false, false, wide, wide));
+    }
+
+    function setWide(on) {
+        if (!wideSupported()) return;
+        wide = on;
+        window.localStorage.setItem("rc_wide", on ? "1" : "0");
+        frame.classList.toggle("rc-wide", on);
+        wideButton.textContent = T(on ? "reduce" : "enlarge");
+        wideButton.setAttribute("aria-pressed", on ? "true" : "false");
+        layoutFrame();
+        syncWide();
+    }
+
+    function installWideButton() {
+        if (wideButton || !wideSupported()) return;
+        wideButton = document.createElement("button");
+        wideButton.type = "button";
+        wideButton.id = "rc-wide-btn";
+        wideButton.textContent = T("enlarge");
+        wideButton.title = T("enlarge_title");
+        wideButton.addEventListener("click", function () {
+            setWide(!wide);
+        });
+        actions.insertBefore(wideButton, actions.firstChild);
+        if (window.localStorage.getItem("rc_wide") === "1") setWide(true);
+    }
+
+    layoutFrame();
+    window.addEventListener("resize", layoutFrame);
+    if (window.ResizeObserver) new ResizeObserver(layoutFrame).observe(view);
+    document.addEventListener("DOMContentLoaded", applyTexts);
+
+    window.addEventListener("error", function (event) {
+        boot.report("window", { message: event.message, where: event.filename + ":" + event.lineno, stack: event.error && event.error.stack });
+    });
+    window.addEventListener("unhandledrejection", function (event) {
+        var reason = event.reason;
+        boot.report("promise", { message: reason && reason.message ? reason.message : String(reason), stack: reason && reason.stack });
+    });
+    document.getElementById("rc-retry").addEventListener("click", function () {
+        window.location.reload();
+    });
+
+    function watched(url, limit, consume) {
+        var controller = window.AbortController ? new AbortController() : null;
+        var timer = 0;
+        var stalled = false;
+        function arm() {
+            if (!controller) return;
+            if (timer) window.clearTimeout(timer);
+            timer = window.setTimeout(function () {
+                stalled = true;
+                controller.abort();
+            }, limit);
+        }
+        function stop() {
+            if (timer) window.clearTimeout(timer);
+            timer = 0;
+        }
+        arm();
+        return fetch(url, { credentials: "same-origin", signal: controller ? controller.signal : undefined })
+            .then(function (response) {
+                arm();
+                return consume(response, arm);
+            })
+            .then(function (value) {
+                stop();
+                return value;
+            }, function (error) {
+                stop();
+                if (stalled) {
+                    var stall = new Error("sin datos " + Math.round(limit / 1000) + " s " + url);
+                    stall.retryable = true;
+                    throw stall;
+                }
+                if (error && error.name === "TypeError") error.retryable = true;
+                throw error;
+            });
+    }
+
+    function withRetry(task) {
+        return task().catch(function (error) {
+            if (!error || !error.retryable) throw error;
+            return task();
+        });
+    }
+
+    function readManifest(response) {
+        if (!response.ok) throw new Error("manifest.json HTTP " + response.status);
+        return response.json();
+    }
+
+    function download(url, expected) {
+        return withRetry(function () {
+            return watched(url, stallLimit() * 2, function (response, arm) {
+                if (!response.ok) throw new Error("HTTP " + response.status + " " + url);
+                var total = Number(response.headers.get("X-Uncompressed-Length")) || expected || 0;
+                if (!response.body || !response.body.getReader || !total) return response.blob().then(function () { boot.progress(0.35); });
+                var reader = response.body.getReader();
+                var loaded = 0;
+                function pump() {
+                    return reader.read().then(function (chunk) {
+                        if (chunk.done) return;
+                        arm();
+                        loaded += chunk.value.length;
+                        boot.progress(0.02 + 0.33 * Math.min(1, loaded / total));
+                        return pump();
+                    });
+                }
+                return pump();
+            });
+        });
+    }
+
+    function insertScript(url) {
+        return new Promise(function (resolve, reject) {
+            var script = document.createElement("script");
+            var timer = window.setTimeout(function () {
+                script.onload = null;
+                script.onerror = null;
+                reject(new Error("sin respuesta " + url));
+            }, stallLimit() * 4);
+            script.src = url;
+            script.onload = function () {
+                window.clearTimeout(timer);
+                resolve();
+            };
+            script.onerror = function () {
+                window.clearTimeout(timer);
+                reject(new Error("No se pudo ejecutar " + url));
+            };
+            document.head.appendChild(script);
+        });
+    }
+
+    function inlineManifest() {
+        var node = document.getElementById("rc-manifest");
+        if (!node || !node.textContent) return null;
+        try {
+            var data = JSON.parse(node.textContent);
+            return data && data.bundle && data.bundle.url ? data : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function start() {
+        boot.stage("loading");
+        mark("start");
+        var embedded = inlineManifest();
+        (embedded ? Promise.resolve(embedded) : withRetry(function () {
+            return watched("/js/dist/manifest.json", stallLimit(), readManifest);
+        }))
+            .then(function (manifest) {
+                boot.manifest = manifest;
+                boot.progress(0.01);
+                mark("manifest");
+                return download(manifest.bundle.url, manifest.bundle.bytes).then(function () {
+                    mark("bundle-downloaded");
+                    return insertScript(manifest.bundle.url);
+                });
+            })
+            .then(function () {
+                mark("bundle-executed");
+                return window.bootRestaurantCity({ container: "game", boot: boot });
+            })
+            .catch(function (error) {
+                boot.report("boot", { message: error && error.message, stack: error && error.stack });
+                boot.fail(T("failed"), error && error.message);
+            });
+    }
+
+    start();
+})();

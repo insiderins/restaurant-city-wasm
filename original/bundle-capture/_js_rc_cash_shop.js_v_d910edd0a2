@@ -1,0 +1,323 @@
+(function () {
+    'use strict';
+    if (window.RCCashShop) return;
+    var node = document.getElementById('rc-cash-cfg');
+    var cfg = {};
+    try { cfg = node ? JSON.parse(node.textContent || '{}') : {}; } catch (e) { cfg = {}; }
+    var texts = cfg.textos || {};
+    var API = '/api/cash';
+    var ERR = { amount_min: 'err_amount', amount_max: 'err_amount', amount_invalid: 'err_amount', rate_limited: 'err_rate', user_blocked: 'err_blocked',
+        user_unknown: 'err_blocked', declined: 'err_declined', not_approved: 'err_not_approved', order_expired: 'err_expired', order_unknown: 'err_expired' };
+    var ui = { dialog: null, body: null, title: null, shop: null, packId: '', amount: '', busy: false, fallback: null, cards: [], pay: null, status: null, summary: null, custom: null };
+
+    function t(key, vars) {
+        var text = texts[key];
+        if (text === undefined) return key;
+        return text.replace(/\{(\w+)\}/g, function (all, name) { return vars && vars[name] !== undefined ? String(vars[name]) : all; });
+    }
+
+    function el(tag, className, text) {
+        var item = document.createElement(tag);
+        if (className) item.className = className;
+        if (text !== undefined) item.textContent = text;
+        return item;
+    }
+
+    function usd(value) {
+        var number = Number(value);
+        return Number.isFinite(number) ? (Number.isInteger(number) ? String(number) : number.toFixed(2)) : String(value);
+    }
+
+    function api(method, path, body) {
+        var headers = { Accept: 'application/json', 'X-CSRF-Token': cfg.csrf || '' };
+        var init = { method: method, headers: headers, credentials: 'same-origin', cache: 'no-store' };
+        if (body !== undefined) {
+            headers['Content-Type'] = 'application/json';
+            init.body = JSON.stringify(body);
+        }
+        return fetch(API + path, init).then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (data) {
+                if (!response.ok || data.success === false) {
+                    var error = new Error(data.code || 'http_' + response.status);
+                    error.code = data.code || 'http_' + response.status;
+                    throw error;
+                }
+                return data;
+            });
+        }, function () {
+            var error = new Error('offline');
+            error.code = 'offline';
+            throw error;
+        });
+    }
+
+    function errorText(code) {
+        var key = ERR[code];
+        if (key === 'err_amount') return t(key, { min: ui.shop ? usd(ui.shop.min) : '3', max: ui.shop ? usd(ui.shop.max) : '10000' });
+        return t(key || 'err_server');
+    }
+
+    function setStatus(text, kind) {
+        if (!ui.status) return;
+        ui.status.textContent = text || '';
+        ui.status.className = 'rcc-status' + (kind ? ' ' + kind : '');
+    }
+
+    function build() {
+        if (ui.dialog) return;
+        var dialog = el('dialog', 'rcc-dialog');
+        dialog.setAttribute('aria-labelledby', 'rcc-title');
+        var inner = el('div', 'rcc-in');
+        var bar = el('div', 'rcc-bar');
+        ui.title = el('h2', '', t('title'));
+        ui.title.id = 'rcc-title';
+        var close = el('button', 'rcc-x', t('close'));
+        close.type = 'button';
+        close.addEventListener('click', function () { if (dialog.open) dialog.close(); });
+        bar.appendChild(ui.title);
+        bar.appendChild(close);
+        ui.body = el('div', 'rcc-body');
+        inner.appendChild(bar);
+        inner.appendChild(ui.body);
+        dialog.appendChild(inner);
+        dialog.addEventListener('mousedown', function (event) { if (event.target === dialog) dialog.close(); });
+        ['keydown', 'keyup', 'keypress'].forEach(function (type) { dialog.addEventListener(type, function (event) { event.stopPropagation(); }); });
+        document.body.appendChild(dialog);
+        ui.dialog = dialog;
+    }
+
+    function show() {
+        build();
+        if (!ui.dialog.open) ui.dialog.showModal();
+    }
+
+    function giftFor(amount) {
+        var value = Number(amount);
+        var chosen = null;
+        ((ui.shop && ui.shop.custom_gifts) || []).forEach(function (gift) {
+            if (Number.isFinite(value) && value + 1e-9 >= Number(gift.min_usd)) chosen = gift;
+        });
+        return chosen;
+    }
+
+    function selectedPack() {
+        return ui.shop && ui.packId ? ui.shop.packs.filter(function (p) { return p.id === ui.packId; })[0] || null : null;
+    }
+
+    function validAmount() {
+        var value = Number(ui.amount);
+        if (!/^\d{1,6}(\.\d{1,2})?$/.test(String(ui.amount)) || !Number.isFinite(value)) return '';
+        if (value < Number(ui.shop.min) || value > Number(ui.shop.max)) return '';
+        return value.toFixed(2);
+    }
+
+    function whatText(amount, pack, cash, coins) {
+        if (pack) {
+            var count = pack.items.reduce(function (sum, item) { return sum + (item.n || 1); }, 0);
+            return t('what_pack', { pack: pack.name, cash: pack.cash, coins: pack.coins, items: count });
+        }
+        var gift = giftFor(amount);
+        if (!gift) return t('what_cash', { cash: cash, coins: coins });
+        return t('what_cash_gift', { cash: cash, coins: coins, unit: (gift.n > 1 ? gift.n + ' x ' : '') + gift.name });
+    }
+
+    function summaryText() {
+        var amount = validAmount();
+        if (!amount) return t('choose');
+        var pack = selectedPack();
+        var cash = Math.floor(Number(amount) * (ui.shop.cash_per_usd || 0) + 1e-9);
+        var coins = Math.floor(Number(amount) * (ui.shop.coins_per_usd || 0) + 1e-9);
+        return t('summary', { usd: usd(amount), what: whatText(amount, pack, cash, coins) });
+    }
+
+    function refresh() {
+        ui.cards.forEach(function (card) { card.setAttribute('aria-pressed', card.getAttribute('data-pack') === ui.packId ? 'true' : 'false'); });
+        ui.summary.textContent = summaryText();
+        ui.pay.disabled = !validAmount() || ui.busy;
+    }
+
+    function pick(pack) {
+        ui.packId = pack.id;
+        ui.amount = String(Number(pack.usd));
+        ui.custom.value = '';
+        setStatus('');
+        refresh();
+    }
+
+    function openTicket() {
+        if (ui.dialog && ui.dialog.open) ui.dialog.close();
+        if (ui.fallback) ui.fallback();
+    }
+
+    function render() {
+        var shop = ui.shop;
+        ui.cards = [];
+        var user = el('div', 'rcc-user');
+        user.appendChild(el('strong', '', t('account', { user: shop.user })));
+        user.appendChild(el('small', '', t('account_hint')));
+        var grid = el('div', 'rcc-packs');
+        shop.packs.forEach(function (pack) {
+            var card = el('button', 'rcc-pack');
+            card.type = 'button';
+            card.setAttribute('data-pack', pack.id);
+            card.setAttribute('aria-pressed', 'false');
+            card.appendChild(el('span', 'name', pack.name));
+            card.appendChild(el('span', 'price', t('price', { usd: usd(pack.usd) })));
+            card.appendChild(el('span', 'more', t('plus_cash', { cash: pack.cash })));
+            if (pack.coins) card.appendChild(el('span', 'more', t('plus_coins', { coins: pack.coins })));
+            var count = pack.items.reduce(function (sum, item) { return sum + (item.n || 1); }, 0);
+            if (count) card.appendChild(el('span', 'more', count === 1 ? t('items_one') : t('items', { n: count })));
+            card.addEventListener('click', function () { pick(pack); });
+            ui.cards.push(card);
+            grid.appendChild(card);
+        });
+        var custom = el('div', 'rcc-custom');
+        var label = el('label', '', t('custom'));
+        label.setAttribute('for', 'rcc-custom');
+        ui.custom = el('input');
+        ui.custom.id = 'rcc-custom';
+        ui.custom.type = 'number';
+        ui.custom.setAttribute('inputmode', 'decimal');
+        ui.custom.min = shop.min;
+        ui.custom.max = shop.max;
+        ui.custom.step = '0.01';
+        ui.custom.addEventListener('input', function () {
+            ui.packId = '';
+            ui.amount = ui.custom.value.trim();
+            var match = ui.shop.packs.filter(function (p) { return Number(p.usd) === Number(ui.amount); })[0];
+            if (match) ui.packId = match.id;
+            setStatus('');
+            refresh();
+        });
+        custom.appendChild(label);
+        custom.appendChild(ui.custom);
+        custom.appendChild(el('small', '', t('custom_hint', { min: usd(shop.min), max: usd(shop.max), rate: shop.cash_per_usd })));
+        ui.summary = el('p', 'rcc-summary');
+        ui.summary.setAttribute('aria-live', 'polite');
+        ui.status = el('p', 'rcc-status');
+        ui.status.setAttribute('role', 'status');
+        ui.pay = el('button', 'rcc-btn', t('pay_btn'));
+        ui.pay.type = 'button';
+        ui.pay.addEventListener('click', startCheckout);
+        var ticket = el('button', 'rcc-btn alt', t('ticket_btn'));
+        ticket.type = 'button';
+        ticket.addEventListener('click', openTicket);
+        var actions = el('div', 'rcc-actions');
+        actions.appendChild(ui.pay);
+        actions.appendChild(ticket);
+        ui.body.replaceChildren(el('h3', '', t('packs_title')), user, grid, custom, ui.summary, ui.status, actions, el('p', 'rcc-ref', t('ticket_note')));
+        var first = shop.packs.filter(function (p) { return p.id === ui.packId; })[0] || shop.packs[1] || shop.packs[0];
+        if (first) pick(first); else refresh();
+    }
+
+    function startCheckout() {
+        var amount = validAmount();
+        if (!amount) { setStatus(t('choose'), 'error'); return; }
+        ui.busy = true;
+        ui.pay.disabled = true;
+        setStatus(t('redirecting'));
+        api('POST', '/checkout', { amount: amount }).then(function (data) {
+            window.location.assign(data.approve_url);
+        }, function (error) {
+            ui.busy = false;
+            ui.pay.disabled = false;
+            setStatus(errorText(error.code), 'error');
+        });
+    }
+
+    function done(receipt) {
+        var shop = ui.shop;
+        var pack = shop ? shop.packs.filter(function (p) { return p.id === receipt.pack_id; })[0] : null;
+        var cash = Number(receipt.cash || 0);
+        var coins = receipt.amount && shop ? Math.floor(Number(receipt.amount) * (shop.coins_per_usd || 0) + 1e-9) : 0;
+        var what = whatText(receipt.amount, pack, cash, coins);
+        var again = el('button', 'rcc-btn', t('again'));
+        again.type = 'button';
+        again.addEventListener('click', function () { if (ui.shop) render(); });
+        var close = el('button', 'rcc-btn alt', t('close'));
+        close.type = 'button';
+        close.addEventListener('click', function () { ui.dialog.close(); });
+        var box = el('div', 'rcc-done');
+        box.appendChild(el('h3', '', t('done_title')));
+        var text = el('p', '', receipt.delivered ? t('done_text', { what: what }) : t('pending_text'));
+        box.appendChild(text);
+        if (receipt.reference) box.appendChild(el('p', 'rcc-ref', t('reference', { ref: receipt.reference })));
+        var actions = el('div', 'rcc-actions');
+        actions.appendChild(again);
+        actions.appendChild(close);
+        ui.body.replaceChildren(box, actions);
+        if (!receipt.delivered && receipt.reference) poll(receipt, text, what, 0);
+    }
+
+    function poll(receipt, text, what, attempt) {
+        if (attempt >= 20 || !ui.dialog.open) return;
+        window.setTimeout(function () {
+            api('GET', '/orden/' + encodeURIComponent(receipt.order) + '/estado?ref=' + encodeURIComponent(receipt.reference)).then(function (data) {
+                if (data.delivered) text.textContent = t('done_text', { what: what });
+                else poll(receipt, text, what, attempt + 1);
+            }, function () {});
+        }, 2000);
+    }
+
+    function capture(orderId) {
+        setStatus(t('confirming'));
+        return api('POST', '/orden/' + encodeURIComponent(orderId) + '/captura').then(function (data) {
+            data.order = orderId;
+            done(data);
+        }, function (error) {
+            var known = ['declined', 'not_approved', 'order_expired', 'order_unknown'].indexOf(error.code) !== -1;
+            setStatus(known ? errorText(error.code) : t('err_capture'), 'error');
+        });
+    }
+
+    function loadShop() {
+        if (ui.shop) return Promise.resolve(ui.shop);
+        return api('GET', '/tienda').then(function (data) {
+            if (!data.packs || !data.packs.length) throw new Error('empty');
+            ui.shop = data;
+            return data;
+        });
+    }
+
+    function open(fallback) {
+        if (typeof fallback === 'function') ui.fallback = fallback;
+        if (!cfg.tienda) {
+            if (ui.fallback) ui.fallback();
+            return Promise.resolve(false);
+        }
+        show();
+        ui.title.textContent = t('title');
+        var status = el('p', 'rcc-status', t('loading'));
+        ui.body.replaceChildren(status);
+        ui.status = status;
+        return loadShop().then(function () {
+            render();
+            return true;
+        }, function () {
+            ui.dialog.close();
+            if (ui.fallback) ui.fallback();
+            return false;
+        });
+    }
+
+    function resume() {
+        var params;
+        try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+        var flag = params.get('pago');
+        var wantsShop = params.get('tienda') === '1';
+        if (flag !== 'ok' && flag !== 'cancelado' && !wantsShop) return;
+        var token = params.get('token') || '';
+        ['pago', 'token', 'PayerID', 'tienda'].forEach(function (key) { params.delete(key); });
+        var query = params.toString();
+        window.history.replaceState({}, document.title, window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+        open(function () { if (window.RCDonar) window.RCDonar.openTicket(); }).then(function (ok) {
+            if (!ok) return;
+            if (flag === 'ok' && /^[A-Za-z0-9]{8,40}$/.test(token)) capture(token);
+            else if (flag === 'cancelado') setStatus(t('cancelled'));
+        });
+    }
+
+    window.RCCashShop = { open: open, resume: resume };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resume);
+    else resume();
+})();

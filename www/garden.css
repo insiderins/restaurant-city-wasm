@@ -1,0 +1,65 @@
+/* garden.css — gaya mode "Taman & Kebun" (tab dock, toast, mode malam). */
+
+/* tab di panel bawah krem; #rc-dock punya pointer-events:none, jadi
+ * tombolnya wajib mengaktifkan pointer-events sendiri. */
+.rc-garden-tabs{
+  position:absolute; left:50%; top:14px; transform:translateX(-50%);
+  display:flex; align-items:center; gap:10px;
+  pointer-events:auto; white-space:nowrap;
+}
+.rc-gtab{
+  pointer-events:auto;
+  padding:9px 18px; border-radius:999px; cursor:pointer;
+  border:3px solid #6b4a2f;
+  background:linear-gradient(#fff9ea,#f0e2c4);
+  color:#5a3b22; font:400 15px/1 var(--rc-font, system-ui, sans-serif);
+  letter-spacing:.02em;
+  box-shadow:inset 0 2px 0 #fff9, 0 3px 0 #b98d5a;
+  transition:transform .08s ease, box-shadow .08s ease, background .15s ease;
+}
+.rc-gtab:hover{ background:linear-gradient(#fffdf4,#f7ecd2); }
+.rc-gtab:active{ transform:translateY(2px); box-shadow:inset 0 2px 0 #fff9, 0 1px 0 #b98d5a; }
+.rc-gtab.on{
+  background:linear-gradient(#ffd97a,#f3b13a); color:#4a2f17;
+  box-shadow:inset 0 2px 0 #ffeaa8, 0 3px 0 #a8752a, 0 0 0 3px #ffffff5c;
+}
+.rc-gstats{
+  padding:7px 14px; border-radius:999px;
+  background:#00000014; border:2px solid #b9a98e;
+  color:#5a3b22; font:400 13px/1 var(--rc-font, system-ui, sans-serif);
+  letter-spacing:.02em;
+}
+
+/* toast hasil aksi (tanam/siram/panen/info objek) */
+#garden-toast{
+  position:fixed; left:50%; bottom:150px; transform:translate(-50%, 12px);
+  z-index:40; pointer-events:none;
+  max-width:min(560px, 86vw); padding:10px 18px;
+  border-radius:14px; border:3px solid #6b4a2f;
+  background:linear-gradient(#fff9ea,#f2e3bd); color:#4a2f17;
+  font:400 14px/1.35 var(--rc-font, system-ui, sans-serif); text-align:center;
+  box-shadow:0 8px 22px #0006, inset 0 2px 0 #fff9;
+  opacity:0; transition:opacity .16s ease, transform .16s ease;
+}
+#garden-toast.on{ opacity:1; transform:translate(-50%, 0); }
+
+/* mode malam: lapisan indigo tipis di atas scene (di bawah HUD) */
+#garden-night{
+  position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0;
+  transition:opacity .5s ease;
+  background:
+    radial-gradient(70% 60% at 50% 46%, #0d1b3a00 34%, #0b1530b8 100%),
+    linear-gradient(#101a3a5c, #060c22a6);
+  mix-blend-mode:multiply;
+}
+body.garden-night #garden-night{ opacity:1; }
+
+/* aktor & avatar hanya relevan di dalam restoran */
+body.mode-outdoor #actors{ display:none; }
+
+@media (max-width:700px){
+  .rc-garden-tabs{ top:8px; gap:6px; }
+  .rc-gtab{ padding:7px 12px; font-size:13px; border-width:2px; }
+  .rc-gstats{ font-size:11px; padding:5px 10px; }
+  #garden-toast{ bottom:118px; font-size:13px; }
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cave Lab — prototipe minigame</title>
+<style>
+  :root {
+    --bg: #07131b;
+    --panel: #0e2230;
+    --line: #1d3b4d;
+    --ink: #dff1fb;
+    --dim: #7fa7bd;
+    --acc: #57d0c9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(1200px 600px at 20% -10%, #123044 0%, var(--bg) 60%);
+    color: var(--ink);
+    font: 13px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; min-height: 100%;
+  }
+  header {
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 14px 18px 8px;
+  }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .02em; }
+  header .tag {
+    font-size: 11px; color: var(--acc); border: 1px solid var(--acc);
+    border-radius: 999px; padding: 1px 8px;
+  }
+  header .sub { color: var(--dim); font-size: 11px; margin-left: auto; }
+  main {
+    flex: 1; display: grid; gap: 14px;
+    grid-template-columns: minmax(320px, 1fr) 300px;
+    padding: 0 18px 18px; align-items: start;
+  }
+  @media (max-width: 780px) { main { grid-template-columns: 1fr; } }
+  #cave-host {
+    position: relative; width: 100%; aspect-ratio: 400 / 240;
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--line);
+    background: #06121c;
+    box-shadow: 0 18px 40px -22px #000;
+  }
+  aside {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); margin: 0 0 8px; }
+  .row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed #17303f; }
+  .row:last-child { border-bottom: 0; }
+  .row b { font-variant-numeric: tabular-nums; color: #fff; }
+  .ok { color: var(--acc); }
+  .warn { color: #ffd479; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  button {
+    background: #123244; color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+  button:hover { border-color: var(--acc); color: #fff; }
+  #log {
+    margin-top: 10px; max-height: 120px; overflow: auto;
+    font: 11px/1.4 ui-monospace, Menlo, monospace; color: var(--dim);
+    background: #0a1a24; border: 1px solid #16303f; border-radius: 8px; padding: 8px;
+  }
+  footer { padding: 0 18px 16px; color: var(--dim); font-size: 11px; }
+  code { color: #b8e6f7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cave Lab</h1>
+  <span class="tag">prototipe playable</span>
+  <span class="sub">minigame-cave.js · canvas 2D · 400×240 world</span>
+</header>
+
+<main>
+  <div id="cave-host"></div>
+
+  <aside>
+    <h2>Metrik</h2>
+    <div class="row"><span>mode</span><b id="m-mode">-</b></div>
+    <div class="row"><span>score</span><b id="m-score">0</b></div>
+    <div class="row"><span>food</span><b id="m-food">0</b></div>
+    <div class="row"><span>alive</span><b id="m-alive">false</b></div>
+    <div class="row"><span>t (detik)</span><b id="m-t">0.00</b></div>
+    <div class="row"><span>best</span><b id="m-best">0</b></div>
+    <div class="row"><span>fps</span><b id="m-fps">-</b></div>
+    <div class="row"><span>assert</span><b id="m-assert">menunggu</b></div>
+
+    <div class="controls">
+      <button id="btn-start">Start / Naik</button>
+      <button id="btn-reset">Reset</button>
+      <button id="btn-assist">Assist: off</button>
+    </div>
+    <div id="log"></div>
+  </aside>
+</main>
+
+<footer>
+  Kendali: <code>Space</code>/<code>↑</code>/klik untuk naik · <code>R</code> restart.
+  Mekanik direkonstruksi dari bundle asli (CaveMap2 strip 20px, MIN_GAP_HEIGHT 80, HANG_TIME 60).
+</footer>
+
+<script src="minigame-cave.js"></script>
+<script>
+(function () {
+  var api = window.__rcCave;
+  var host = document.getElementById('cave-host');
+  var el = {
+    mode: document.getElementById('m-mode'),
+    score: document.getElementById('m-score'),
+    food: document.getElementById('m-food'),
+    alive: document.getElementById('m-alive'),
+    t: document.getElementById('m-t'),
+    best: document.getElementById('m-best'),
+    fps: document.getElementById('m-fps'),
+    assert: document.getElementById('m-assert'),
+    log: document.getElementById('log')
+  };
+  var startScore = null, startFood = null, peak = 0;
+
+  function log(msg) {
+    var d = document.createElement('div');
+    d.textContent = msg;
+    el.log.appendChild(d);
+    el.log.scrollTop = el.log.scrollHeight;
+  }
+
+  function paint() {
+    var s = api.state;
+    el.mode.textContent = s.mode;
+    el.score.textContent = s.score;
+    el.food.textContent = s.food;
+    el.alive.textContent = String(s.alive);
+    el.alive.className = s.alive ? 'ok' : '';
+    el.t.textContent = s.t.toFixed(2);
+    el.best.textContent = s.best;
+    el.fps.textContent = s.fps.toFixed(0);
+
+    if (s.mode === 'play' && startScore === null) {
+      startScore = s.score; startFood = s.food;
+      log('play dimulai @ score ' + s.score);
+    }
+    if (s.mode === 'gameover' && startScore !== null) {
+      log('gameover: score ' + s.score + ', food ' + s.food + ', score+=' + (s.score - startScore));
+      startScore = null;
+    }
+    peak = Math.max(peak, s.score);
+
+    var ok = (s.mode === 'play' || s.mode === 'gameover') && peak > 0;
+    el.assert.textContent = ok ? 'OK · score naik' : 'menunggu';
+    el.assert.className = ok ? 'ok' : 'warn';
+    requestAnimationFrame(paint);
+  }
+
+  api.mount(host);
+  log('mount: canvas ' + (api.game.canvas ? api.game.canvas.width + 'x' + api.game.canvas.height : '-'));
+
+  document.getElementById('btn-start').addEventListener('click', function () { api.press(); });
+  document.getElementById('btn-reset').addEventListener('click', function () { api.reset(); peak = 0; startScore = null; log('reset'); });
+  document.getElementById('btn-assist').addEventListener('click', function (e) {
+    var on = !api.state.assist;
+    api.setAssist(on);
+    e.target.textContent = 'Assist: ' + (on ? 'on' : 'off');
+    log('assist ' + (on ? 'on' : 'off'));
+  });
+
+  requestAnimationFrame(paint);
+
+  // hook uji headless
+  window.__caveLab = {
+    start: function () { api.press(); },
+    assist: function (v) { api.setAssist(v); },
+    metrics: function () { return JSON.parse(JSON.stringify(api.state)); }
+  };
+})();
+</script>
+</body>
+</html>

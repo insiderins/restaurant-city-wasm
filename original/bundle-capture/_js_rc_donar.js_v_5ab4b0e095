@@ -1,0 +1,45 @@
+(function () {
+    'use strict';
+    if (window.RCDonar) return;
+    var node = document.getElementById('rc-cash-cfg');
+    var cfg = {};
+    try { cfg = node ? JSON.parse(node.textContent || '{}') : {}; } catch (e) { cfg = {}; }
+    var texts = cfg.textos || {};
+    var PURCHASE = /^addPurchaseIFrame/;
+
+    function openTicketPanel() {
+        var url = '/donar?panel=1';
+        if (window.RCPanel && typeof window.RCPanel.open === 'function') {
+            window.RCPanel.open(url, texts.panel_title || 'Donar');
+            return;
+        }
+        window.open('/donar', '_blank', 'noopener');
+    }
+
+    function handle() {
+        if (cfg.tienda && window.RCCashShop && typeof window.RCCashShop.open === 'function') {
+            window.RCCashShop.open(openTicketPanel);
+            return;
+        }
+        openTicketPanel();
+    }
+
+    window.addEventListener('restaurantcity:host', function (event) {
+        var name = event && event.detail && event.detail.name ? String(event.detail.name) : '';
+        if (PURCHASE.test(name) || name === 'submitFacebookOrder') handle();
+    });
+
+    function mountButton() {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.id = 'rc-donar-btn';
+        button.className = 'rcc-donar-btn';
+        button.textContent = texts.donar_btn || texts.panel_title || 'Donar';
+        button.addEventListener('click', handle);
+        document.body.appendChild(button);
+    }
+
+    window.RCDonar = { open: handle, openTicket: openTicketPanel };
+    if (document.body) mountButton();
+    else document.addEventListener('DOMContentLoaded', mountButton);
+})();

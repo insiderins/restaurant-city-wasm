@@ -1,0 +1,11 @@
+.rcp-btn{position:fixed;right:12px;bottom:12px;z-index:2147483000;display:flex;align-items:center;gap:6px;padding:7px 13px;border:0;border-radius:18px;background:#f08a24;color:#fff;font:600 13px/1 system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;opacity:.82;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.rcp-btn:hover,.rcp-btn:focus{opacity:1;outline:2px solid #fff}
+.rcp-badge{display:none;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#b5382c;color:#fff;font-size:11px;line-height:17px;text-align:center}
+.rcp-badge.on{display:inline-block}
+.rcp-overlay{position:fixed;inset:0;z-index:2147483600;display:none;align-items:center;justify-content:center;background:rgba(10,25,38,.62)}
+.rcp-overlay.on{display:flex}
+.rcp-box{display:flex;flex-direction:column;width:min(760px,94vw);height:min(86vh,720px);background:#f3f6f9;border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.rcp-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#143f5c;color:#fff;font:600 15px/1.2 system-ui,-apple-system,Segoe UI,sans-serif}
+.rcp-close{border:0;border-radius:6px;background:#5c7388;color:#fff;padding:5px 11px;font:600 13px/1 system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer}
+.rcp-close:hover,.rcp-close:focus{background:#6f8aa3;outline:2px solid #fff}
+.rcp-frame{flex:1;width:100%;border:0;background:#f3f6f9}

@@ -1,0 +1,138 @@
+/* Preloader rc-lite — rekonstruksi layar loading Restaurant City (preloader_asset.swf)
+   Geometri & warna diambil dari SWF asli:
+     sprite 13 "wave": shape 11 = #35c0e9 (belakang), shape 12 = #00c1eb (depan)
+     tile 1000 x 125.6 px, geser 17.25 px/frame @ 25 fps = 431.25 px/s -> 2.3188 s / 1000 px
+   Font wordmark: Fontdinerdotcom Huggable (font asli RC, diekstrak dari game_asset.swf). */
+
+@font-face{
+  font-family:"RC Huggable";
+  src:url("fontdinerdotcom-huggable.ttf") format("truetype");
+  font-weight:400; font-style:normal; font-display:swap;
+}
+
+#rc-preloader{
+  position:fixed; inset:0; z-index:9999;
+  background:#ffffff;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-family:Arial,Helvetica,"Helvetica Neue",sans-serif;
+  color:#0e2b36;
+  transition:opacity .6s ease;
+  -webkit-font-smoothing:antialiased;
+}
+#rc-preloader.rc-out{opacity:0; pointer-events:none}
+#rc-preloader[hidden]{display:none}
+
+/* ---------- panggung tengah ---------- */
+#rc-preloader .rc-stage{
+  position:relative; z-index:2;
+  display:flex; flex-direction:column; align-items:center;
+  transform:translateY(-4vh);
+  padding:0 24px;
+}
+
+#rc-preloader .rc-logo{
+  font-family:"RC Huggable",Georgia,"Times New Roman",serif;
+  font-size:clamp(30px,5.4vw,58px);
+  line-height:1.12;
+  color:#35c0e9;
+  letter-spacing:.01em;
+  text-align:center;
+  text-shadow:
+    0 1px 0 #ffffff,
+    0 2px 0 #d9f4fc,
+    0 3px 0 #bfeaf6,
+    0 5px 12px rgba(0,148,190,.18);
+}
+
+#rc-preloader .rc-sub{
+  margin-top:8px;
+  font-size:11px; letter-spacing:.34em; text-transform:uppercase;
+  color:#9dc4d1;
+}
+
+/* ---------- bar progres ---------- */
+#rc-preloader .rc-bar{
+  --w:min(330px,64vw);
+  width:var(--w); height:10px;
+  margin-top:26px;
+  background:#eff9fc;
+  border:1px solid #d5eff7;
+  border-radius:999px;
+  overflow:hidden;
+  box-shadow:inset 0 1px 2px rgba(0,116,148,.10);
+}
+#rc-preloader .rc-fill{
+  display:block; height:100%; width:var(--p,0%);
+  background:linear-gradient(90deg,#00c1eb 0%,#35c0e9 100%);
+  border-radius:999px;
+  box-shadow:0 0 10px rgba(0,193,235,.55);
+  transition:width .28s ease-out;
+}
+#rc-preloader .rc-meta{
+  width:min(330px,64vw);
+  margin-top:9px;
+  display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+  font-size:11px; letter-spacing:.08em;
+  color:#8fb6c4;
+}
+#rc-preloader .rc-pct{ font-variant-numeric:tabular-nums; color:#3f9cb8; font-weight:700 }
+#rc-preloader .rc-note{
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  max-width:70%; text-align:right;
+}
+
+/* ---------- gelombang bawah ---------- */
+#rc-preloader .rc-waves{
+  position:absolute; left:0; right:0; bottom:0; z-index:1;
+  height:126px; overflow:hidden; pointer-events:none;
+}
+#rc-preloader .rc-w{
+  position:absolute; left:0; bottom:-2px; width:100%; height:126px;
+  background-repeat:repeat-x;
+  background-size:1000px 126px;
+  will-change:background-position;
+  animation:rc-wave 2.3188s linear infinite;
+}
+#rc-preloader .rc-w-back{
+  background-image:url("wave-back.svg");
+  background-position-x:0px;
+  opacity:.95;
+}
+#rc-preloader .rc-w-front{
+  background-image:url("wave-front.svg");
+  background-position-x:-420px;
+  animation-delay:-1.03s;
+}
+@keyframes rc-wave{
+  from{background-position-x:0px}
+  to{background-position-x:1000px}
+}
+@media (prefers-reduced-motion:reduce){
+  #rc-preloader .rc-w{animation:none}
+}
+
+/* ---------- footer tip asli ---------- */
+#rc-preloader .rc-foot{
+  position:absolute; left:0; right:0; bottom:calc(126px + 18px); z-index:2;
+  text-align:center;
+  font-size:13px; color:#35c0e9;
+  font-family:"RC Huggable",Georgia,serif;
+  letter-spacing:.01em;
+}
+
+/* ---------- state gagal ---------- */
+#rc-preloader.rc-err .rc-bar{background:#fff1f1; border-color:#f3c9c9}
+#rc-preloader.rc-err .rc-fill{width:100%; background:#ef7b7b; box-shadow:none}
+#rc-preloader.rc-err .rc-pct{color:#d25454}
+#rc-preloader.rc-err .rc-note{
+  display:block; max-width:none; white-space:normal; text-align:center;
+  color:#c0392b; letter-spacing:0; font-size:12px; line-height:1.5;
+}
+#rc-preloader.rc-err .rc-meta{flex-direction:column; align-items:center; gap:6px}
+
+/* layar sempit: pipa gelombang diperkecil vertikal (scaleY) supaya period 1000px tetap utuh
+   dan animasi tidak "patah" — jangan ubah background-size, itu memutus tile 1000px. */
+@media (max-width:560px){
+  #rc-preloader .rc-waves{transform:scaleY(.76); transform-origin:bottom center}
+  #rc-preloader .rc-foot{bottom:calc(126px * .76 + 14px); font-size:11px}
+}
