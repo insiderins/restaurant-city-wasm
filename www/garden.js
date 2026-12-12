@@ -475,14 +475,18 @@
   }
 
   /* ---------- dock HUD ---------- */
+  function setTabsReady(on) {
+    document.querySelectorAll('#rc-dock .rc-gtab').forEach(b => { b.disabled = !on; });
+  }
+
   function buildDock() {
     const dock = document.getElementById('rc-dock');
     if (!dock) return;
     const wrap = document.createElement('div');
     wrap.className = 'rc-garden-tabs';
     wrap.innerHTML =
-      '<button type="button" class="rc-gtab" data-mode="indoor">Restoran</button>' +
-      '<button type="button" class="rc-gtab" data-mode="outdoor">Taman &amp; Kebun</button>' +
+      '<button type="button" class="rc-gtab" data-mode="indoor" disabled>Restoran</button>' +
+      '<button type="button" class="rc-gtab" data-mode="outdoor" disabled>Taman &amp; Kebun</button>' +
       '<span id="rc-gstats" class="rc-gstats"></span>';
     dock.appendChild(wrap);
     wrap.querySelectorAll('.rc-gtab').forEach(b => {
@@ -525,6 +529,7 @@
       return false;
     }
     booted = true;
+    setTabsReady(true);
     /* panaskan ukuran kelas yang dipakai supaya klik pertama tidak nge-lag */
     ['Ground02', 'Ground85', 'FloorTile46', 'FloorTile44', 'GardenPlot', 'Seed',
       'WaterFountain', 'Bench', 'GardenPond', 'Sign01', 'Sunflowers'].forEach(c => bounds(c));

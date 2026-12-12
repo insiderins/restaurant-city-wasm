@@ -18,6 +18,11 @@
   transition:transform .08s ease, box-shadow .08s ease, background .15s ease;
 }
 .rc-gtab:hover{ background:linear-gradient(#fffdf4,#f7ecd2); }
+.rc-gtab[disabled]{
+  opacity:.55; cursor:default; filter:grayscale(.35);
+  box-shadow:inset 0 2px 0 #fff6;
+}
+.rc-gtab[disabled]:hover{ background:linear-gradient(#fff9ea,#f0e2c4); }
 .rc-gtab:active{ transform:translateY(2px); box-shadow:inset 0 2px 0 #fff9, 0 1px 0 #b98d5a; }
 .rc-gtab.on{
   background:linear-gradient(#ffd97a,#f3b13a); color:#4a2f17;
