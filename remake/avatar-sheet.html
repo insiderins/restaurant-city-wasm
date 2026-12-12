@@ -1,0 +1,21 @@
+<!doctype html><html><meta charset="utf-8"><title>avatar classes</title>
+<style>body{background:#222;color:#eee;font:12px system-ui;margin:0;padding:8px;display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.t{background:#e6d4ad;color:#402;border-radius:6px;padding:2px;text-align:center;font-size:10px}.t canvas{display:block;width:100%;height:96px}</style>
+<div id="g" style="display:contents"></div>
+<script type="module">
+import {AssetEngine} from './src/assets.js';
+const E = new AssetEngine(); await E.init();
+const lib = await E.library('avatar_asset');
+const names = Object.keys(lib.classes).sort();
+const g = document.getElementById('g'); const out = [];
+for (const n of names) {
+  let s; try { s = await E.sprite('avatar_asset', n, 0); } catch(e) { out.push({n, err: e.message}); continue; }
+  const d = document.createElement('div'); d.className='t';
+  const c = document.createElement('canvas'); c.width=110; c.height=100;
+  const k = Math.min(100/s.w, 92/s.h, 3);
+  c.getContext('2d').drawImage(s.canvas, (110-s.w*k)/2, (100-s.h*k)/2, s.w*k, s.h*k);
+  const l = document.createElement('div'); l.textContent = n;
+  d.append(c, l); g.append(d);
+  out.push({n, w:+s.w.toFixed(1), h:+s.h.toFixed(1), x:s.x, y:s.y});
+}
+window.__groups = out; window.__done = true;
+</script></html>

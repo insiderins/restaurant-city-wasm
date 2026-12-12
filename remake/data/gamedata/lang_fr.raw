@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+You can also replace part of the text with another one defined here:
+e.g.
+<text id="ProfessorName">
+		Einstein
+</text>
+<text id="Intro1">
+		Dr. %ProfessorName% will make you very comfortable.
+</text>
+-->
+
+<contents>
+
+	<content lang="fr" name="FRENCH">
+		<text id="LevelUp">
+			<![CDATA[Level <FONT COLOR="#2F9AC8">%RestaurantLevel%</FONT>!]]>
+		</text>
+		
+		<text id="LevelUpFirst">
+			The restaurant is now fully functional.
+		</text>
+		
+		<text id="LevelUpBiggerRestaurant">
+			You now have a bigger restaurant!
+		</text>
+		
+		<text id="LevelUpMoreEmployee">
+			<![CDATA[You can now hire <FONT COLOR="#2F9AC8">%NumberOfEmployees%</FONT> Employees!]]>
+		</text>
+		
+		<text id="SellItem">
+			<![CDATA[Sell <FONT COLOR="#2F9AC8">%ItemName%</FONT> for <FONT COLOR="#2F9AC8">%ItemSellPrice%</FONT>?]]>
+		</text>
+		
+		<text id="BuyGiftItem">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%ItemName%</FONT> for <FONT COLOR="#2F9AC8">%ItemSellPrice%</FONT>?]]>
+		</text>
+		
+		<text id="TrophyAwarded">
+			<![CDATA[You have been awarded the <FONT COLOR="#2F9AC8">%AwardName%</FONT> trophy!]]>
+		</text>
+		
+		<text id="NoSlotsToHireEmployees">
+			You don't have any open slots to hire this employee. Try getting to a higher level or sack one of your current employees first.
+		</text>
+		
+		<text id="IngredientTradeRarityMismatch">
+			You can only trade ingredients of the same or less rarity values.
+		</text>
+		
+		<text id="NotEnoughCoin">
+			You don't have enough coins to buy this.
+		</text>
+		
+		<text id="BuyItem">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%ItemName%</FONT>]]>
+		</text>
+		
+		<text id="AwardVisitText">
+			<![CDATA[french Visit <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> friends]]>
+		</text>
+		
+		<text id="AwardRemoveTrashText">
+			<![CDATA[Clear <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> pieces of trash]]>
+		</text>
+		
+		<text id="AwardGiftText">
+			<![CDATA[Gift <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> items]]>
+		</text>
+		
+		<text id="AwardTradeText">
+			<![CDATA[Trade <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> ingredients]]>
+		</text>
+		
+		<text id="AwardSpendCoinsText">
+			<![CDATA[Spend <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> coins]]>
+		</text>
+		
+		<text id="AwardBuyIndoorItemText">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> indoor items]]>
+		</text>
+		
+		<text id="AwardBuyOutdoorItemText">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> outdoor items]]>
+		</text>
+		
+		<text id="AwardBuyAvatarItemText">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> avatar items]]>
+		</text>
+		
+		<text id="AwardRecipeLevel10Text">
+			<![CDATA[Get <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> dish to level 10]]>
+		</text>
+		
+		<text id="AwardRateCountText">
+			<![CDATA[Rate <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> restaurants]]>
+		</text>
+
+		<text id="Rating1">
+			Okay
+		</text>
+		
+		<text id="Rating2">
+			Average
+		</text>
+		
+		<text id="Rating3">
+			Good
+		</text>
+		
+		<text id="Rating4">
+			Excellent
+		</text>
+		
+		<text id="Rating5">
+			Outstanding
+		</text>
+		
+		<text id="TradeText">
+			<![CDATA[Trade <FONT COLOR="#2F9AC8">%ingredient1%</FONT> for <FONT COLOR="#2F9AC8">%ingredient2%</FONT> ?]]>
+		</text>
+		
+		<text id="TradeAcceptedText">
+			<![CDATA[You have traded <FONT COLOR="#2F9AC8">%ingredient1%</FONT> for <FONT COLOR="#2F9AC8">%ingredient2%</FONT>]]>
+		</text>
+
+		<text id="BillingSupportText">
+			<![CDATA[Your additional credits will be available once the payment has completed. Open a support ticket if you have any billing questions.]]>
+		</text>
+		
+		<text id="TrialPaySupportText">
+			<![CDATA[Your additional credits will be available once the TrialPay process has completed. Open a support ticket if you have any billing questions.]]>
+		</text>
+		
+		<text id="CoinBagText">
+			<![CDATA[Hello %PlayerName%!\nPlease find enclosed the <FONT COLOR="#2F9AC8">%Coins%</FONT> coins which you requested.\nHappy shopping!]]>
+		</text>
+		
+		<text id="YourCurrentIngredients">
+			Your current ingredients
+		</text>
+		
+		<text id="SomeonesCurrentIngredients">
+			%name%'s current ingredients
+		</text>
+		
+		<text id="Recipes">
+			Recipes
+		</text>
+	</content>
+
+</contents>

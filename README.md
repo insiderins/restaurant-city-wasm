@@ -124,6 +124,16 @@ asli (`bundle.js` 5,1 MB, library `_swflib_*.swf` beserta shapes pack, font, gam
 sound) plus hasil ekstraksi SWF. Remake ini membaca pack dari sana, bukan menggambar
 ulang dari nol.
 
+## Remake awal (Canvas 2D)
+
+Folder [`remake/`](remake/) adalah versi lokal sebelumnya: satu halaman HTML dengan
+`<canvas>` isometrik 912×720, modul `remake/src/` (`main.js`, `assets.js`, `avatar.js`,
+`simulation.mjs`), plus `remake/data/gamedata/` berisi 13 file data asli (`model.raw`,
+`restaurant.raw`, `recipe.raw`, `avatar.raw`/`avatar.xml`, `lang_*.raw`, dst) dan
+`remake/assets/` berisi pack shape asli per kategori. Versi yang dipakai sekarang adalah
+yang WASM di `www/` + `src/`; folder ini dipertahankan sebagai acuan data dan pembanding
+layout.
+
 ## Taman & Kebun
 
 Mode outdoor (`www/garden.js`) memakai 350 kelas library `outdoor_asset` asli: rumput

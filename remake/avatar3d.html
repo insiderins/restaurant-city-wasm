@@ -1,0 +1,26 @@
+<!doctype html><html><meta charset="utf-8"><title>avatar 3d</title>
+<style>body{margin:0;background:#222;color:#ddd;font:12px system-ui;padding:10px}
+#g{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+figure{margin:0;text-align:center}canvas{background:#cfe3b8;border-radius:8px;width:100%}figcaption{padding:4px}</style>
+<div id="g"></div>
+<script type="module">
+const { AvatarComposer, DEFAULT_AVATAR, CHEF_AVATAR, WAITER_AVATAR } = await import('./src/avatar.js?v=' + Date.now());
+const A = await AvatarComposer.load('./');
+const views = [
+  ['default yaw0', DEFAULT_AVATAR, {yaw:0}],
+  ['default yaw45', DEFAULT_AVATAR, {yaw:Math.PI/4}],
+  ['chef yaw0', CHEF_AVATAR, {yaw:0}],
+  ['waiter yaw-30', WAITER_AVATAR, {yaw:-Math.PI/6}],
+];
+const g=document.getElementById('g');
+for (const [label, preset, v] of views){
+  const fig=document.createElement('figure');
+  const cv=document.createElement('canvas'); cv.width=cv.height=512;
+  const ctx=cv.getContext('2d');
+  ctx.scale(2,2);
+  A.render(ctx, preset.meshes, {...v, colors:{face:'#f6d0a6', hair:preset.hair, texture:'#39a9d6', tray:'#ddd', cleaner:'#fff', repair:'#fff'}});
+  const cap=document.createElement('figcaption'); cap.textContent=label;
+  fig.append(cv,cap); g.append(fig);
+}
+window.__ok=true;
+</script></html>

@@ -1,0 +1,2440 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+You can also replace part of the text with another one defined here:
+e.g.
+<text id="ProfessorName">
+		Einstein
+</text>
+<text id="Intro1">
+		Dr. %ProfessorName% will make you very comfortable.
+</text>
+-->
+
+<contents>
+
+	<content lang="en" name="ENGLISH">
+	
+		<text id="LangaugeSelect">
+			Language select:
+		</text>
+		
+		<text id="Lang_en">
+			English
+		</text>
+		
+		<text id="Lang_fr">
+			Français
+		</text>
+		
+		<text id="Lang_de">
+			Deutsch
+		</text>
+		
+		<text id="Lang_it">
+			Italiano
+		</text>
+		
+		<text id="Lang_es">
+			Español
+		</text>
+		
+		<text id="LevelUp">
+			<![CDATA[Level <FONT COLOR="#2F9AC8">%RestaurantLevel%</FONT> !]]>
+		</text>
+		
+		<text id="LevelUpFirst">
+			The restaurant is now fully functional.
+		</text>
+		
+		<text id="LevelUpBiggerRestaurant">
+			You now have a bigger restaurant!
+		</text>
+		
+		<text id="LevelUpMoreEmployee">
+			<![CDATA[You can now hire <FONT COLOR="#2F9AC8">%NumberOfEmployees%</FONT> Employees!]]>
+		</text>
+		
+		<text id="LevelUpMoreDishes">
+			<![CDATA[You can now serve <FONT COLOR="#2F9AC8">%NumberOfDishes%</FONT> dishes per course!]]>
+		</text>
+		
+		<text id="LevelUpMoreGardenPlots">
+			You have unlocked a new plot!
+		</text>
+		
+		<text id="LevelUpLearnAndServeDrinks">
+			You can now learn and serve drinks!
+		</text>
+		
+		<text id="LevelUpMoreLayouts">
+			You have unlocked a new layout to decorate!
+		</text>
+		
+		<text id="LevelUpGeneric">
+			You have levelled up!
+		</text>
+		
+		<text id="LevelUpCashBonus">
+			Coins Bonus
+		</text>
+		
+		<text id="ShareFeed">
+			Share
+		</text>
+		
+		<text id="ButtonContinueText">
+			Continue
+		</text>
+		
+		<text id="ButtonShareText">
+			Share
+		</text>
+		
+		<text id="ButtonCancelText">
+			Cancel
+		</text>
+		
+		<text id="ButtonSkipText">
+			Skip
+		</text>
+		
+		<text id="ButtonOkayText">
+			Okay
+		</text>
+		
+		<text id="ButtonLevelUpText">
+			Level Up
+		</text>
+		
+		<text id="ButtonLearnText">
+			LEARN
+		</text>
+		
+		<text id="GourmetPoints">
+			Gourmet Points
+		</text>
+		
+		<text id="NextLevelAt">
+			Next Level At:
+		</text>
+		
+		<text id="NextUpgrade">
+			Next Upgrade:
+		</text>
+		
+		<text id="SellItem">
+			<![CDATA[Sell <FONT COLOR="#2F9AC8">%ItemName%</FONT> for <FONT COLOR="#2F9AC8">%ItemSellPrice%</FONT> coins?]]>
+		</text>
+		
+		<text id="BuyGiftItemWithCoins">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%ItemName%</FONT> for <FONT COLOR="#2F9AC8">%ItemSellPrice%</FONT> coins?]]>
+		</text>
+		
+		<text id="BuyItemWithPlayfishCash">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%ItemName%</FONT> for <FONT COLOR="#2F9AC8">%ItemPrice%</FONT> Playfish Cash?]]>
+		</text>
+		
+		<text id="TrophyAwarded">
+			<![CDATA[You have been awarded the <FONT COLOR="#2F9AC8">%AwardName%</FONT> trophy!]]>
+		</text>
+		
+		<text id="Congratulations">
+			Congratulations!
+		</text>
+		
+		<text id="NoSlotsToHireEmployees">
+			You don't have any open slots to hire this employee. Try getting to a higher level or sack one of your current employees first.
+		</text>
+		
+		<text id="IngredientTradeRarityMismatch">
+			You can only trade ingredients of the same or less rarity values.
+		</text>
+		
+		<text id="NotEnoughCoin">
+			You don't have enough coins to buy this.
+		</text>
+		
+		<text id="NeedMusicPlayer">
+			You need to own a music player device before you can access the music player.\nThey are available in the shop under the "functional" category.
+		</text>
+		
+		<text id="BuyItem">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%ItemName%</FONT>]]>
+		</text>
+		
+		<text id="BuyHeader">
+			Buy:
+		</text>
+		
+		<text id="GiftItemInstruction">
+			Please drag an item here to gift it to a friend.
+		</text>
+		
+		<text id="SellItemInstruction">
+			Please drag an item here to sell it.
+		</text>
+		
+		<text id="ItemCanNotBeGifted">
+			This item can not be gifted.
+		</text>
+		
+		<text id="Awards">
+			Awards
+		</text>
+		
+		<text id="AwardVisitText">
+			<![CDATA[Visit <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> friends]]>
+		</text>
+		
+		<text id="AwardRemoveTrashText">
+			<![CDATA[Clear <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> pieces of trash]]>
+		</text>
+		
+		<text id="AwardGiftText">
+			<![CDATA[Gift <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> items]]>
+		</text>
+		
+		<text id="AwardTradeText">
+			<![CDATA[Trade <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> ingredients]]>
+		</text>
+		
+		<text id="AwardSpendCoinsText">
+			<![CDATA[Spend <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> coins]]>
+		</text>
+		
+		<text id="AwardBuyIndoorItemText">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> indoor items]]>
+		</text>
+		
+		<text id="AwardBuyOutdoorItemText">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> outdoor items]]>
+		</text>
+		
+		<text id="AwardBuyAvatarItemText">
+			<![CDATA[Buy <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> avatar items]]>
+		</text>
+		
+		<text id="AwardRecipeLevel10Text">
+			<![CDATA[Get <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> dish to level 10]]>
+		</text>
+		
+		<text id="AwardRateCountText">
+			<![CDATA[Rate <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> restaurants]]>
+		</text>
+		
+		<text id="AwardHarvestText">
+			<![CDATA[Harvest <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> plants]]>
+		</text>
+		
+		<text id="AwardClearPlateText">
+			<![CDATA[Clear <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> plates manually]]>
+		</text>
+		
+		<text id="AwardFixToiletText">
+			<![CDATA[Fix <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> toilets manually]]>
+		</text>
+		
+		<text id="AwardRepairItemText">
+			<![CDATA[Repair <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> items manually]]>
+		</text>
+		
+		<text id="AwardHelpFriendText">
+			<![CDATA[Help <FONT COLOR="#2F9AC8">%AwardTarget%</FONT> friends' restaurants]]>
+		</text>
+		
+		<text id="TodaysFreshIngredients">
+			These are today's fresh ingredients:
+		</text>
+		
+		<text id="OnSaleCashIngredientText">
+			We want to help you learn those holiday recipes before they are gone, so we have cut prices for cash ingredients by 25% until Jan 4th 2010!
+		</text>
+		
+		<text id="SelectACD">
+			Please select a CD:
+		</text>
+		
+		<text id="RecentEarning">
+			Recent Earnings
+		</text>
+		
+		<text id="GourmetPointsEarned">
+			Gourmet Points Earned
+		</text>
+		
+		<text id="FirstFriendVisitBonus">
+			First friend visit bonus
+		</text>
+		
+		<text id="IngredientBonus">
+			Ingredient:
+		</text>
+		
+		<text id="TodaysFreeIngredient">
+			Today's free ingredient
+		</text>
+		
+		<text id="BonusIngredientsTitle">
+			Daily Ingredient Giveaway
+		</text>	
+		
+		<text id="BonusIngredientsText">
+			<![CDATA[You have logged in <font color="#64A5E4">%consecutionCount%</font> in a row!]]>
+		</text>		
+		
+		<text id="BonusIngredientsInstruction">
+			1 extra ingredient for each consecutive day!
+		</text>
+
+		<text id="AssignRatingToRestaurant">
+			Please assign a rating to this restaurant
+		</text>
+		
+		<text id="Rating1">
+			Okay
+		</text>
+		
+		<text id="Rating2">
+			Average
+		</text>
+		
+		<text id="Rating3">
+			Good
+		</text>
+		
+		<text id="Rating4">
+			Excellent
+		</text>
+		
+		<text id="Rating5">
+			Outstanding
+		</text>
+		
+		<text id="TradeText">
+			<![CDATA[Trade <FONT COLOR="#2F9AC8">%ingredient1%</FONT> for <FONT COLOR="#2F9AC8">%ingredient2%</FONT> ?]]>
+		</text>
+		
+		<text id="TradeAcceptedText">
+			<![CDATA[You have traded <FONT COLOR="#2F9AC8">%ingredient1%</FONT> for <FONT COLOR="#2F9AC8">%ingredient2%</FONT>]]>
+		</text>
+
+		<!-- billing related -->
+		<text id="AddCoins">
+			Add Coins!
+		</text>
+		
+		<text id="AddPfCash">
+			Add PF Cash!
+		</text>
+		
+		<text id="ConvertPlayfishCashToCoinsTitle">
+			Convert Playfish Cash to Coins
+		</text>
+		
+		<text id="ConvertPlayfishCashToCoins">
+			Convert %PlayfishCash% Playfish Cash into %Coins% coins?
+		</text>
+		
+		<text id="AddCoinsWith">
+			Add coins with %PaymentProvider%
+		</text>
+		
+		<text id="AddPlayfishCashWith">
+			Add Playfish Cash with %PaymentProvider%
+		</text>
+		
+		<text id="BuyCoinsDirectly">
+			Buy coins directly
+		</text>
+		
+		<text id="AddPlayfishCash">
+			Add Playfish Cash
+		</text>
+		
+		<text id="NeedMoreCoinsToBuyThisItem">
+			You need more coins to buy this item
+		</text>
+		
+		<text id="NeedMorePlayfishCashToBuyThisItem">
+			You need more Playfish Cash to buy this item
+		</text>
+		
+		<text id="BillingSupportText">
+			<![CDATA[Your additional credits will be available once the payment has completed. Open a support ticket if you have any billing questions.]]>
+		</text>
+		
+		<text id="TrialPaySupportText">
+			<![CDATA[Your additional credits will be available once the TrialPay process has completed. Open a support ticket if you have any billing questions.]]>
+		</text>
+		
+		<text id="SuperRewardsText"><![CDATA[Your additional credits will be available once the payment has completed. Open a support ticket if you have any billing questions.]]></text>
+		
+		<text id="CoinBagText">
+			<![CDATA[Hello %PlayerName%!\n\nPlease find enclosed your <b><FONT COLOR="#FFD86C">%Coins%</FONT></b> coins as requested.\n\nHappy shopping!]]>
+		</text>
+		
+		<text id="BillingTOS">
+			<![CDATA[I have read and accept EA’s Digital Services Agreement for use, expiration and limitations of Playfish coins and cash.]]>
+		</text>
+		
+		<text id="TrialPayCoinsByCompletingASurvey">
+			%coins% coins by completing a survey!
+		</text>
+		
+		<text id="TrialPayEarnCoinsByTryingOrBuyingAnOffer">
+			Earn %coins% coins by trying or buying an offer!
+		</text>
+		
+		<text id="TrialPayPlayfishCashByCompletingASurvey">
+			%coins% Playfish Cash by completing a survey!
+		</text>
+		
+		<text id="TrialPayEarnPlayfishCashByTryingOrBuyingAnOffer">
+			Earn %coins% Playfish Cash by trying or buying an offer!
+		</text>
+		
+		<text id="CoinsWithUltimateGamerCard">
+			%coins% for %cash% %currency% with Ultimate Gamer Card
+		</text>
+		
+		<text id="CoinsWithCash">
+			%coins% for %cash% %currency%
+		</text>
+		
+		<text id="NumberOfCoins">
+			%coins% coins
+		</text>
+		
+		<text id="NumberOfPlayfishCash">
+			%coins% Playfish Cash
+		</text>
+		
+		<text id="CreditDelivery">
+			Credit Delivery
+		</text>
+		
+		<text id="DailyFoodQuiz">
+			Daily Food Quiz
+		</text>
+		
+		<text id="SecureTradeRequest">
+			Secure Trade Request
+		</text>
+		
+		<text id="SecureTradeAccepted">
+			Secure Trade Accepted
+		</text>
+		
+		<text id="WriteMessage">
+			Write a message
+		</text>
+		
+		<text id="SendAGift">
+			Send a gift
+		</text>
+		
+		<text id="PleaseChooseAFriend">
+			Please choose a friend:
+		</text>
+		
+		<text id="ItemAddedToYourInventory">
+			Item has been added to your inventory
+		</text>
+		
+		<text id="EmployeeOutfit">
+			Employee Outfit
+		</text>
+		
+		<text id="EmployeeShop">
+			Employee Shop:
+		</text>
+		
+		<text id="SkinColour">
+			Skin Colour
+		</text>
+		
+		<text id="HairColour">
+			Hair Colour
+		</text>
+		
+		<text id="NeedJob">
+			Need Job
+		</text>
+		
+		<text id="NeedFoodOrRest">
+			Need Food Or Rest
+		</text>
+		
+		<text id="NeedStove">
+			Need Stove
+		</text>
+		
+		<text id="JobWaiter">
+			Waiter
+		</text>
+		
+		<text id="JobChef">
+			Chef
+		</text>
+		
+		<text id="JobCleaner">
+			Janitor
+		</text>
+		
+		<text id="RestEmployee">
+			Rest
+		</text>
+		
+		<text id="SackEmployee">
+			Sack
+		</text>
+		
+		<text id="YourCurrentIngredients">
+			Your current ingredients
+		</text>
+		
+		<text id="SomeonesCurrentIngredients">
+			%name%'s current ingredients
+		</text>
+		
+		<text id="YourCurrentIngredientsClickToLockAndDisableTrading">
+			Your current Ingredients - Click to lock and disable trading for the item.
+		</text>
+		
+		<text id="Select1DishPerCategoryToServe">
+			select 1 Dish per category to serve
+		</text>
+		
+		<text id="DishesSelected">
+			%DishCount% dishes selected
+		</text>
+		
+		<text id="NeedToDeselectDishFirst">
+			Before you can select any more dish you need to deselect a dish first by clicking on a selected one. You can also increase the number of selectable dishes by leveling up in the game.
+		</text>
+		
+		<text id="LimitedDishCountDown">
+			Limited Dish\n%days% Days %hours% Hours
+		</text>
+		
+		<text id="Recipes">
+			Recipes
+		</text>
+		
+		<text id="StarterDish">
+			Starter
+		</text>
+		
+		<text id="MainDish">
+			Main
+		</text>
+		
+		<text id="DessertDish">
+			Dessert
+		</text>
+		
+		<text id="DrinkDish">
+			Drink
+		</text>
+		
+		<text id="DrinksUnlockAtLevel">
+			Drinks unlock at level %Level%
+		</text>
+		
+		<text id="LevelUpLargerRestaurant">
+			Larger restaurant!
+		</text>
+		
+		<text id="LevelUpOneMoreEmployee">
+			One more employee!
+		</text>
+		
+		<text id="LevelUpServeMoreDishes">
+			Serve more dishes!
+		</text>
+		
+		<text id="LevelUpDrinksUnlocked">
+			Drinks unlocked!
+		</text>
+		
+		<text id="LevelUpPlotUnlocked">
+			Plot unlocked!
+		</text>
+		
+		<text id="LevelUpLayoutUnlocked">
+			Save a new restaurant layout!
+		</text>
+		
+		<text id="LevelUpMaximumLevelReached">
+			Maximum level reached!
+		</text>
+		
+		<text id="LevelUpHint1_1">
+			Quick tip, the number below your employee's smile is their energy level, the lower it gets the slower they work. If it reaches zero your employee will pass out, exhausted. Give them food or rest to replenish their energy. You can provide both by clicking on an employee or using the menu below.
+		</text>
+		
+		<text id="LevelUpHint2">
+			Wow that was quick! You can now hire another friend, may I suggest you buy another stove and make your new employee a chef. You should also look into getting some more tables and seating for your customers.
+		</text>
+		
+		<text id="LevelUpHint3_1">
+			Did you know that your restaurant runs while you are offline? It's true, if you make sure your employees are fully fed before you leave they will keep the place running for you.
+		</text>
+		
+		<text id="LevelUpHintToilet">
+			According to City law restaurants as big as yours need bathrooms! You should install some toilets to keep your customers happy.
+		</text>
+		
+		<text id="LevelUpHintDrinks">
+			Great! Your waiters can now make drinks for your customers. You should buy a drink dispenser and place it in your restaurant if you haven't already.
+		</text>
+		
+		<text id="ItemCostFree">
+			Free
+		</text>
+		
+		<text id="DoYouWantToSaveAndQuit">
+			Do you want to save and quit?
+		</text>
+		
+		<text id="GameSaved">
+			The Game has been saved.
+		</text>
+		
+		<text id="GameSavedStaffNeedsWork">
+			<![CDATA[Be sure to return in <font color="#64A5E4">%hoursLeft% hours and %minutesLeft% mins</font> to put %friendName% to work!]]>
+		</text>
+		
+		<text id="GameSavedStaffFriendNeedsFeeding">
+			<![CDATA[Remember to return in <b><font color="#64A5E4">%hoursLeft% hours and %minutesLeft% mins</font></b> to feed <b><font color="#64A5E4">%friendName%</font></b>! ]]>
+		</text>
+		
+		<text id="GameSavedCrossPromotion1"></text>
+		
+		<text id="GameSavedCrossPromotion2"></text>
+		
+		<text id="GameSavedCrossPromotion3"></text>
+		
+		<!--
+		<text id="GameSavedCrossPromotion1"></text>
+		
+		<text id="GameSavedCrossPromotion2"></text>
+		
+		<text id="GameSavedCrossPromotion3"></text>
+		-->
+		<text id="JoinGourmetClubText">
+			Would you like to join the Restaurant City Rating Guide?\n\nBy joining the guide, your restaurant will start to appear in random streets. Other restaurant city players will be able to visit and rate your restaurant!\n\nYou can always opt out later if you change your mind.
+		</text>
+		
+		<text id="Yes">
+			Yes
+		</text>
+		
+		<text id="No">
+			No
+		</text>
+		
+		<text id="PleaseWait">
+			Please Wait
+		</text>
+		
+		<!-- mail client related -->
+		<text id="InboxMailCount">
+			Inbox (%MailCount%)
+		</text>
+		
+		<text id="NumberOfDaysLeft">
+			%days% days
+		</text>
+		
+		<text id="MailFoodQuiz">
+			Food Quiz
+		</text>
+		
+		<text id="MailCoins">
+			Coins
+		</text>
+		
+		<text id="Newsletter">
+			Newsletter
+		</text>
+		
+		<!-- read mail related -->
+		<text id="GiftFromSomeone">
+			Gift from
+		</text>
+		
+		<text id="MessageFromSomeone">
+			Message from
+		</text>
+		
+		<text id="FromPlayfish">
+			From Playfish
+		</text>
+		
+		<!-- playfish special day present mail related -->
+		<!-- the prefix (CHRISTMAS in this case) should match the present type string from the server -->
+		
+		<!-- Special Day Item : CHRISTMAS -->
+		<text id="CHRISTMASPresentTitle">
+			Happy Holidays!
+		</text>
+		
+		<text id="CHRISTMASPresentMessage">
+			Hope you like this gift from Santa and the Playfish team!\n\nYou can find it in the decoration category in your inventory.\n\nHappy Holidays!
+		</text>
+		
+		<text id="CHRISTMASPresentStreamTitle">
+			Some festive good cheer for your friends?
+		</text>
+		
+		<text id="CHRISTMASPresentStreamInformation">
+			%PlayerName% just claimed a special present from Santa!
+		</text>
+		
+		<text id="CHRISTMASPresentStreamCaption">
+			Santa has visited Restaurant City and all the citizens have received gifts
+		</text>
+		
+		<text id="CHRISTMASPresentStreamDescription">
+			That might include you!
+		</text>
+		
+		<text id="CHRISTMASPresentStreamLinkText">
+			Claim your gift!
+		</text>
+		
+		<text id="CHRISTMASPresentStreamLinkRef">
+			pf_ref=fp_rc_s_xmasgift
+		</text>
+		
+		<text id="CHRISTMASPresentStreamDashboardText">
+			%PlayerName% just received a gift from Santa!
+		</text>
+		
+		<!-- Special Day Item : VALENTINES -->
+		<text id="VALENTINESPresentTitle">
+			Be My Valentine!
+		</text>
+		
+		<text id="VALENTINESPresentMessage">
+			Hope you like this Valentine's Day gift from the Playfish team!\n\nYou can find it in the decoration category in your inventory.\n\n
+		</text>
+		
+		<text id="VALENTINESPresentStreamTitle">
+			Wish your friends a Happy Valentine's Day!
+		</text>
+		
+		<text id="VALENTINESPresentStreamInformation">
+			%PlayerName% found these cute, loving cats in Restaurant City!
+		</text>
+		
+		<text id="VALENTINESPresentStreamCaption">
+			They spread love wherever they go.
+		</text>
+		
+		<text id="VALENTINESPresentStreamDescription">
+			For a limited time, you will find some of your own in Restaurant City.
+		</text>
+		
+		<text id="VALENTINESPresentStreamLinkText">
+			Claim your gift!
+		</text>
+		
+		<text id="VALENTINESPresentStreamLinkRef">
+			pf_ref=fp_rc_s_vdaygift
+		</text>
+		
+		<text id="VALENTINESPresentStreamDashboardText">
+			%PlayerName% just received a Valentine's Day gift
+		</text>
+		
+		<!-- Special Day Item : CHINESE_NEW_YEAR -->
+		<text id="CHINESE_NEW_YEARPresentTitle">
+			Gong Xi Fa Cai
+		</text>
+		
+		<text id="CHINESE_NEW_YEARPresentMessage">
+			<![CDATA[Congratulations! Here is a lucky Red Packet from Restaurant City to celebrate the Year of the Tiger! We filled it with <b><FONT COLOR="#FFD86C">888</FONT></b> coins all for you.\n\n<b>Play tomorrow and you might get another one!</b>]]>
+		</text>
+		
+		<text id="CHINESE_NEW_YEARPresentStreamTitle">
+			Wish your friends a great Year of the Tiger!
+		</text>
+		
+		<text id="CHINESE_NEW_YEARPresentStreamInformation">
+			%PlayerName% received a lucky Red Packet!
+		</text>
+		
+		<text id="CHINESE_NEW_YEARPresentStreamCaption">
+			Restaurant City is celebrating the Year of the Tiger by giving you a Red Packet full of coins!
+		</text>
+		
+		<text id="CHINESE_NEW_YEARPresentStreamDescription">
+			There's a new gift every day!
+		</text>
+		
+		<text id="CHINESE_NEW_YEARPresentStreamLinkText">
+			Claim your gift!
+		</text>
+		
+		<text id="CHINESE_NEW_YEARPresentStreamLinkRef">
+			pf_ref=fp_rc_s_cnygift
+		</text>
+		
+		<text id="CHINESE_NEW_YEARPresentStreamDashboardText">
+			%PlayerName% just received a Chinese New Year gift!
+		</text>
+		
+		
+		<!-- Game start message. Set these texts to bring up the game start message pop up. Leave bank to disable the pop up -->
+		<text id="3MillionFanGameStartMessageTitle">
+			3 Million Fans!
+		</text>
+		
+		<text id="3MillionFanGameStartMessageBody">
+			<![CDATA[Restaurant City now has over 3 million fans - thank you for your support! We're giving all fans an exclusive free gift to celebrate. It's so cool that it will make your restaurant more popular...\n\nPlus, there's a crazy sale on - expand your restaurant for half-price!]]>
+		</text>
+		
+		<!-- permission requesting related text -->
+		<text id="EmailPermissionRequest">
+			You can get FREE gifts, news and offers by signing up for Restaurant City emails here!\n\nWe respect your privacy, so we will not send you unwanted messages and we won't share your email address. You can unsubscribe at any time.
+		</text>
+		
+		<!-- dish related -->
+		<text id="DishLevelSimple">
+			Simple
+		</text>
+		<text id="DishLevelStandard">
+			Standard
+		</text>
+		<text id="DishLevelClassic">
+			Classic
+		</text>
+		<text id="DishLevelTasty">
+			Tasty
+		</text>
+		<text id="DishLevelDelicious">
+			Delicious
+		</text>
+		<text id="DishLevelLuxurious">
+			Luxurious
+		</text>
+		<text id="DishLevelGourmet">
+			Gourmet
+		</text>
+		<text id="DishLevelSensational">
+			Sensational
+		</text>
+		<text id="DishLevelUltimate">
+			Ultimate
+		</text>
+		<text id="DishLevelRoyal">
+			Royal
+		</text>
+		<text id="PurchaseMissingIngredients">
+			Buy missing ingredients?
+		</text>
+		
+		<!-- trade related -->
+		<text id="FriendsIngredient">
+			%friend%'s ingredient
+		</text>
+		
+		<text id="TradeAnyLockedIngredients">
+			Trade any locked ingredients
+		</text>
+		
+		<text id="TradeFailed">
+			The ingredients failed to trade. It could be that one or both of the ingredients don't exist anymore.
+		</text>
+		
+		<text id="TradedIngredientNoLongerAvailable">
+			Oops, it appears this ingredient is no longer available. Why don't you see if any other friends want to trade?
+		</text>
+		
+		<text id="TradedMissingIngredient">
+			Oops seems like the someone has already traded away your ingredient for this dish!
+		</text>
+		
+		<text id="TradedLockedIngredient">
+			That ingredient is locked and is not available for trading.
+		</text>
+		
+		<text id="SecureTradeSent">
+			A trade request has been sent to your friend. The ingredients will be swapped once your friend agrees to the trade.
+		</text>
+		
+		<text id="SendTradeRequest">
+			Send trade request?
+		</text>
+		
+		<text id="SendTradeRequestBody">
+			The ingredients you want to trade is either locked or has a lower rarity rating than the ingredient you are giving away. The Trade will happen once your friend agrees to the request.
+		</text>
+		
+		<text id="IngredientTradeDirect">
+			Ingredient Trade: Direct
+		</text>
+		
+		<text id="IngredientTradeRequest">
+			Ingredient Trade: Request
+		</text>
+		
+		<text id="MaintenanceMessage">
+			The game is going into maintenance shortly, please remember to save and quit the game to avoid losing your progress.
+		</text>
+		
+		<text id="UserMaintenance">
+			This user's account is currently under maintenance, please try again later.
+		</text>
+		
+		<text id="NotEnoughPlayfishCashToBuyItem">
+			Not enough Playfish Cash to buy this item, please try again.
+		</text>
+		
+		<text id="ErrorBuyingPlayfishCashItem">
+			There is an error purchasing this item, please try again.
+		</text>
+		
+		<text id="PurchaseCashItemRetryText">
+			The game has lost connection to the server, please try again.
+		</text>
+		
+		<text id="AutoSaveRetryText">
+			The game has lost connection to the server. Do you want to retry? The game will quit if you cancel.
+		</text>
+		
+		<text id="ManualSaveRetryText">
+			The game failed to save. Do you want to retry? The game will quit if you cancel.
+		</text>
+		
+		<text id="TradingRetryText">
+			There is a problem trading the ingredients. Do you want to retry?
+		</text>
+		
+		<text id="QuizResultRetryText">
+			There's a problem sending your quiz result, do you want to retry?
+		</text>
+		
+		<text id="RateRestaurantRetryText">
+			Failed to rate the restaurant, retry?
+		</text>
+		
+		<text id="AddRecipeRetryText">
+			There's a problem adding this recipe, do you want to retry? The game will quit if you cancel.
+		</text>
+		
+		<text id="EnterStreetRetryText">
+			Failed to enter the street, retry?
+		</text>
+		
+		<text id="LoadRestaurantRetryText">
+			There's a problem loading the restaurant, do you want to retry?
+		</text>
+		
+		<text id="SendMailRetryText">
+			There's a problem sending your mail, do you want to retry? The game will quit if you cancel.
+		</text>
+		
+		<text id="SaveDecorationRetryText">
+			There's a problem saving the content, do you want to retry? The game will quit if you cancel.
+		</text>
+		
+		<!-- tool tip text -->
+		<text id="ToolTipChangeEmployeeOutfit">
+			Change employee outfit
+		</text>
+		
+		<text id="ToolTipFriendsRestaurant">
+			%friend%'s restaurant
+		</text>
+		
+		<text id="ToolTipSoundFX">
+			Toggle sound FX
+		</text>
+		
+		<text id="ToolTipMusic">
+			Toggle music
+		</text>
+		
+		<text id="ToolTipQuality">
+			Toggle quality
+		</text>
+		
+		<text id="ToolTipSaveGame">
+			Save game
+		</text>
+		
+		<text id="ToolTipFullScreen">
+			Toggle fullscreen
+		</text>
+		
+		<text id="ToolTipNewThisWeek">
+			New this week
+		</text>
+		
+		<text id="ToolTipShop">
+			Shop
+		</text>
+		
+		<text id="ToolTipCashShop">
+			Playfish Cash Shop
+		</text>
+		
+		<text id="ToolTipYourItems">
+			Your items
+		</text>
+		
+		<text id="ToolTipGiftFriend">
+			Gift Friend
+		</text>
+		
+		<text id="ToolTipSellAnItem">
+			Sell an Item
+		</text>
+		
+		<text id="ToolTipRemoveOutfit">
+			Remove outfit
+		</text>
+		
+		<text id="ToolTipNotEnoughCoins">
+			Not enough coins
+		</text>
+		
+		<text id="ToolTipNotEnoughPlayfishCash">
+			Not enough Playfish Cash
+		</text>
+		
+		<text id="ToolTipNotEnoughPlayfishCash">
+			Not enough Playfish Cash
+		</text>
+		
+		<text id="ToolTipStreet">
+			Street
+		</text>
+		
+		<text id="ToolTipMyRestaurant">
+			My Restaurant
+		</text>
+		
+		<text id="ToolTipBackToMyStreet">
+			Back To My Street
+		</text>
+		
+		<text id="ToolTipJoinGourmetClub">
+			Join Gourmet Club
+		</text>
+		
+		<text id="ToolTipDecorateTheBuilding">
+			Decorate The Building
+		</text>
+		
+		<text id="ToolTipGoToRandomStreet">
+			Go To Random Street
+		</text>
+		
+		<text id="ToolTipGourmetStreet">
+			Go To Gourmet Street
+		</text>
+		
+		<text id="ToolTipNotEnoughCoins">
+			Not enough coins
+		</text>
+		
+		<text id="ToolTipBackToRestaurant">
+			Back to Restaurant
+		</text>
+		
+		<text id="ToolTipNotEnoughIngredients">
+			Not enough ingredients
+		</text>
+		
+		<text id="ToolTipDressYourself">
+			Dress Yourself
+		</text>
+		
+		<text id="ToolTipRedecorate">
+			Redecorate
+		</text>
+		
+		<text id="ToolTipRestaurantMenu">
+			Menu
+		</text>
+		
+		<text id="ToolTipChangeMenu">
+			Change Menu
+		</text>
+		
+		<text id="ToolTipHireFriends">
+			Hire Friends
+		</text>
+		
+		<text id="ToolTipMailBox">
+			Mail Box
+		</text>
+		
+		<text id="ToolTipAwards">
+			Awards
+		</text>
+		
+		<text id="ToolTipIngredientMarket">
+			The Ingredient Market
+		</text>
+		
+		<text id="ToolTipPopularity">
+			Popularity - more popularity means more customers! Increase it by keeping your staff happy and designing your restaurant to serve customers quicker!
+		</text>
+		
+		<text id="ToolTipRestaurantClosed">
+			Your restaurant is now closed and no customers will come in until your staff gets back to work.
+		</text>
+		
+		<text id="ToolTipGourmetPointsAndLevel">
+			Gourmet Points and Level
+		</text>
+		
+		<text id="ToolTipRateThisRestaurant">
+			Rate This Restaurant
+		</text>
+		
+		<text id="ToolTipLeaveAMessage">
+			Leave a Message
+		</text>
+		
+		<text id="ToolTipTradeIngredients">
+			Trade Ingredients
+		</text>
+		
+		<text id="ToolTipTradeLockedIngredients">
+			Trade Locked Ingredients
+		</text>
+		
+		<text id="ToolTipMusicPlayer">
+			Music Player
+		</text>
+		
+		<text id="ToolTipPhoto">
+			Take a Photo
+		</text>
+		
+		<text id="ToolTipBookmark">
+			Bookmark the game!
+		</text>
+		
+		<text id="ToolTipFullRoomPhoto">
+			Full Room Photo
+		</text>
+		
+		<text id="ToolTipCurrentScreenPhoto">
+			Current Screen Photo
+		</text>
+		
+		<text id="ToolTipAskForIngredients">
+			Ask for Ingredients
+		</text>
+		
+		<text id="ToolTipSelectARating">
+			Select A Rating First
+		</text>
+		
+		<text id="ToolTipClickToPlantSeed">
+			Click to plant a seed
+		</text>
+		
+		<text id="ToolTipClickToHarvest">
+			Click to harvest
+		</text>
+
+		<text id="ToolTipPlayfishCash">
+			Playfish Cash
+		</text>
+		
+		<text id="ToolTipCoins">
+			Coins
+		</text>
+		
+		<text id="ToolTipGiftFreeFood">
+			Gift Free Food!
+		</text>
+		
+		<text id="ToolTipVotesAverageRating">
+			Votes: %votes%\nAverage rating: %rating%
+		</text>
+		
+		<text id="ToolTipSelectAFriendFirst">
+			Please select a friend first
+		</text>
+		
+		<text id="ToolTipDragItemIntoGame">
+			Please drag the item into the game
+		</text>
+		
+		<text id="ToolTipRemoveAllItems">
+			Remove all items
+		</text>
+		
+		<text id="ToolTipCannotRequestIngredient">
+			Please select an ingredient first
+		</text>
+		
+		<text id="ToolTipSelectFoodKingItem">
+			Please select an item first
+		</text>
+		
+		<text id="ToolTipPurchaseIngredientsLevelUp">
+			Click to buy the ingredients you need to level up this dish
+		</text>
+		
+		<text id="ToolTipPurchaseIngredientsLearn">
+			Click to buy the ingredients you need to learn this dish
+		</text>
+		
+		<text id="CashIngredients">
+			Cash Ingredients
+		</text>
+		
+		<text id="Edit">
+			Edit
+		</text>
+		
+		<!-- tutorial stuff -->
+		<text id="TutorialWelcome1">
+			Welcome to your restaurant!\n\nLet's make sure you look the part before we start!
+		</text>
+<!--		
+		<text id="TutorialWelcome2">
+			But first, if you're going to run a restaurant you really should look the part.
+		</text>
+-->
+		
+		<text id="Tutorial3_0">
+			Looking good! Now click your character to get to work!
+		</text>
+		
+		<text id="Tutorial3_1">
+			Your restaurant needs a waiter.\n\nLet's go and hire a friend!
+		</text>
+		
+		<!--
+		<text id="Tutorial3_3">
+			You know how hard it is to run anything bigger than a hotdog stand alone? You're going to need at least one cook and one waiter to get things moving. You can use the character you just made or your friends on the hire friends screen. Let's go there now.
+		</text>
+		
+		<text id="Tutorial4_Hire2People">
+			Hire 2 people!
+		</text>
+		
+		<text id="Tutorial4_Hire1More">
+			Hire 1 more!
+		</text>
+		-->
+		
+		<text id="Tutorial4_0">
+			Well done! Let's get back to your restaurant and put your friend to work.
+		</text>
+		
+		<text id="Tutorial5_0">
+			Your friend is ready for work, click on them to make them a waiter.
+		</text>
+		
+		<text id="Tutorial5_1">
+			Congratulations - your restaurant is ready for business!\n\nGood luck!
+		</text>
+<!--		
+		<text id="Tutorial5_0">
+			Your employees need something to do. Click them to ask them to do something.
+		</text>
+		
+		<text id="Tutorial5_1">
+			Nice going, we've got a chef! Now let's give the other person the waiter job.
+		</text>
+		
+		<text id="Tutorial5_2">
+			Now we're going places! We've got a waiter! Now let's make the other person into a chef.
+		</text>
+		
+		<text id="Tutorial5_3">
+			Nice job! You've got yourself your very own working restaurant!
+		</text>
+		
+		<text id="Tutorial5_ChooseAJob">
+			Choose a job
+		</text>
+		
+		<text id="Tutorial5_ChooseWaiterNow">
+			Choose a job
+		</text>
+		
+		<text id="Tutorial5_ChooseChefNow">
+			Choose a job
+		</text>
+-->
+		<text id="TutorialHappyCustomers">
+			Your first happy customer! Your restaurant is earning you coins and gourmet points. To earn faster keep your staff happy and improve your menu.
+		</text>
+		
+		<text id="TutorialMailClient">
+			This is your message box, here you can receive and send letters to your friends.
+		</text>
+		
+		<text id="TutorialQuiz1">
+			Your first food quiz, you get one question a day and if you answer correctly, you win an ingredient. Use your ingredients to improve your menu and help your restaurant earn faster.\n\nBe quick though - you only have 10 seconds to answer! Ready?
+		</text>
+		
+		<text id="TutorialRecipeMenu1">
+			<![CDATA[Seems like you have enough ingredients to learn the <FONT COLOR="#2F9AC8">Garden Salad</FONT> recipe. Give it a try by clicking on the <FONT COLOR="#2F9AC8">Learn</FONT> button.]]>
+		</text>
+		
+		<text id="TutorialRecipeMenu2">
+			You have unlocked 2 starter recipes. Click on the one you want to serve in your restaurant. Levelling up dishes earns you more Gourmet Points.
+		</text>
+		
+		<text id="TutorialRecipeMenu3">
+			You can view your recipes for other courses by clicking on the buttons above.
+		</text>
+		
+		<text id="TutorialStreet1">
+			Welcome to the street where your friends' restaurants are. Click on one to look inside, you can also trade ingredients or earn coins by helping them out.
+		</text>
+	
+<!--	
+		<text id="TutorialStreet2">
+			It's a good idea to revamp the front of your restaurant so it stands out from the others. A cool restaurant name always helps!
+		</text>
+		
+		<text id="TutorialStreet3">
+			Don't forget to check out your friends' restaurants - you can trade ingredients and you can earn coins by helping out.
+		</text>
+-->
+		<text id="TutorialGourmetStreet">
+			Oh hi there! Welcome to Gourmet Street, home to the highest rated restaurants in the whole city!
+		</text>
+		
+		<text id="TutorialTwoDishesPerCourse">
+			Remember that you can now select %NumberOfDishes% dishes from each category to serve in your restaurant!
+		</text>
+		
+		<text id="TutorialDrinks">
+			Remember that in order to serve drinks you will need to have a drink dispenser that can be accessed by your waiters. A drink dispenser can be purchased from the shop under the Drink tab.
+		</text>
+		
+		<text id="TutorialGardenPlot">
+			You have planted a seed successfully! Try watering the plot by clicking on it a few times, the seed will not grow if the plot runs dry, so remember to check back regularly!
+		</text>
+		
+		<!-- photo album stuff -->
+		<text id="PublishThePhoto">
+			Publish the photo
+		</text>
+		
+		<text id="PhotoCaption">
+			Caption:
+		</text>
+		
+		<text id="DoYouWantToAddAlbumCover">
+			Do you want to add a default cover to your new Restaurant city album ?
+		</text>
+		
+		<text id="AddCaptionLink">
+			Add caption link:
+		</text>
+		
+		<text id="PhotoCaptionLinkText">
+			Photo taken in Restaurant City.
+		</text>
+		
+		<text id="PhotoCaptionDefaulText">
+			just took a photo in Restaurant City.
+		</text>
+		
+		<text id="PhotoAllowPermissionText">
+			Photos will go into your special Restaurant City facebook album. Click OK to open a new window and allow the photos to be stored.
+		</text>
+		
+		<text id="PhotoAllowPermissionProceedText">
+			Click OK to proceed once you've allowed the photos to be stored.
+		</text>
+		
+		<text id="PhotoAllowPermissionSendPhotoText">
+			Click OK to send the photo now.
+		</text>
+		
+		<text id="FailedToUploadPhotoRetry">
+			Failed to upload the photo, retry?
+		</text>
+		
+		<text id="PhotoNeedToBeApprovedText">
+			You need to approve the photo you have just uploaded, do you want to do it now?
+		</text>
+		
+		<text id="TextLockedInFullscreen">
+			Text is locked in fullscreeen.\nTo edit text you must first exit fullscreen mode.
+		</text>
+		
+		<!-- feed stuff -->
+		<text id="IngredientStreamTitle">
+			What do you want to cook with these ingredients?
+		</text>
+		
+		<text id="IngredientStreamInformation">
+			%PlayerName% is looking for %IngredientName% in Restaurant City
+		</text>
+		
+		<text id="IngredientStreamCaption">
+			If only %PlayerName% could find someone to trade with...
+		</text>
+		
+		<text id="IngredientStreamDescription">
+			Trading ingredients for new recipes is one of the fun activities in Restaurant City!
+		</text>
+		
+		<text id="IngredientStreamLinkText">
+			Trade with %PlayerName%!
+		</text>
+		
+		<text id="IngredientStreamLinkRef">
+			pf_ref=fp_s_ingredient
+		</text>
+		
+		<text id="IngredientStreamDashboardText">
+			%PlayerName% wants to trade some %IngredientName% in Restaurant City!
+		</text>
+		
+		<text id="IngredientFeedTitle">
+			<![CDATA[is looking for '%IngredientName%' in <a href=%FeedFormGameLink%>Restaurant City</a>.]]>
+		</text>
+		
+		<text id="IngredientFeedBody">
+			Collecting and trading ingredients for new recipes is just one of the fun activities in Restaurant City!
+		</text>
+		
+		<text id="AwardStreamTitle">
+			How do you feel about your new trophy?
+		</text>
+		
+		<text id="AwardStreamInformation">
+			%PlayerName% just won the '%AwardName%' award in Restaurant City!
+		</text>
+		
+		<text id="AwardStreamCaption">
+			There's a shiny trophy in their restaurant!
+		</text>
+		
+		<text id="AwardStreamDescription">
+		</text>
+		
+		<text id="AwardStreamLinkText">
+			Eat at %PlayerName%'s!
+		</text>
+		
+		<text id="AwardStreamLinkRef">
+			pf_ref=fp_s_award
+		</text>
+		
+		<text id="AwardStreamDashboardText">
+			%PlayerName% just won the '%AwardName%' award in Restaurant City!
+		</text>
+		
+		<text id="AwardFeedTitle">
+			<![CDATA[ just got the '%AwardName%' award in <a href=%FeedFormGameLink%>Restaurant City</a>!]]>
+		</text>
+		
+		<text id="AwardFeedBody">
+			They won a shiny trophy!
+		</text>
+		
+		<text id="LevelUpStreamTitle">
+			What's your secret to success?
+		</text>
+		
+		<text id="LevelUpStreamInformation">
+			%PlayerName%'s restaurant is a hit!
+		</text>
+		
+		<text id="LevelUpStreamCaption">
+			They just reached Level %Level% in Restaurant City...
+		</text>
+		
+		<text id="LevelUpStreamDescription">
+			and with a little help from their friends' %PlayerName%'s restaurant will keep the customers' rolling in!
+		</text>
+		
+		<text id="LevelUpStreamLinkText">
+			Eat at %PlayerName%'s!
+		</text>
+		
+		<text id="LevelUpStreamLinkRef">
+			pf_ref=fp_s_levelup
+		</text>
+		
+		<text id="LevelUpStreamDashboardText">
+			%PlayerName% just reached Level %Level% in Restaurant City!
+		</text>
+		
+		<text id="LevelUpFeedTitle">
+			<![CDATA[ just achieved level %Level% in <a href=%FeedFormGameLink%>Restaurant City</a>!]]>
+		</text>
+		
+		<text id="LevelUpFeedBody">
+			%PlayerName% must have a lot of satisfied customers at their restaurant because they just levelled up!
+		</text>
+		
+		<text id="Level10DishStreamTitle">
+			How good is the %DishName% served in your restaurant?
+		</text>
+		
+		<text id="Level10DishStreamInformation">
+			%PlayerName%'s restaurant is fit for a King!
+		</text>
+		
+		<text id="Level10DishStreamCaption">
+			They just mastered the %DishName% dish in Restaurant City!
+		</text>
+		
+		<text id="Level10DishStreamDescription">
+			If you visit %PlayerName%'s restaurant you'll find their %DishName% dish is the best in town!
+		</text>
+		
+		<text id="Level10DishStreamLinkText">
+			Eat at %PlayerName%'s!
+		</text>
+		
+		<text id="Level10DishStreamLinkRef">
+			pf_ref=fp_rc_s_level10dish
+		</text>
+		
+		<text id="Level10DishStreamDashboardText">
+			%PlayerName% just mastered the %DishName% dish in Restaurant City!
+		</text>
+		
+		<text id="Level10DishFeedTitle">
+			<![CDATA[ just mastered the '%DishName%' dish in <a href=%FeedFormGameLink%>Restaurant City</a>!]]>
+		</text>
+
+		<text id="Level10DishFeedBody">
+			%PlayerName% just upgraded the '%DishName%' served in their restaurant to Royal status! So now %PlayerName%'s restaurant serves the best '%DishName%' in town!
+		</text>
+		
+		<text id="Level1StreamTitle">
+			What are you going to cook in your restaurant?
+		</text>
+		
+		<text id="Level1StreamInformation">
+			%PlayerName% just opened their own restaurant (with some help from their friends)!
+		</text>
+		
+		<text id="Level1StreamCaption">
+			Now %PlayerName% needs friends to visit their restaurant to get it off to a good start!
+		</text>
+		
+		<text id="Level1StreamDescription">
+		</text>
+		
+		<text id="Level1StreamLinkText">
+			Visit %PlayerName%'s Restaurant!
+		</text>
+		
+		<text id="Level1StreamLinkRef">
+			pf_ref=fp_rc_s_level1
+		</text>
+		
+		<text id="Level1StreamDashboardText">
+			%PlayerName% just opened their own restaurant!
+		</text>
+		
+		<text id="RedecorateStreamTitle">
+			What's new in your restaurant?
+		</text>
+		
+		<text id="RedecorateStreamInformation">
+			%PlayerName% is giving their restaurant a new look in Restaurant City!
+		</text>
+		
+		<text id="RedecorateStreamCaption">
+			%PlayerName% just bought a new %Item% for their restaurant!
+		</text>
+		
+		<text id="RedecorateStreamDescription">
+		</text>
+		
+		<text id="RedecorateStreamLinkText">
+			Visit %PlayerName%'s Restaurant!
+		</text>
+		
+		<text id="RedecorateStreamLinkRef">
+			pf_ref=fp_rc_s_redecorate
+		</text>
+		
+		<text id="FeedLinkText">
+			Play Restaurant City!
+		</text>
+		
+		<text id="IngredientFeedPopUpTitle">
+			Ask your friends for ingredients
+		</text>
+		
+		<text id="IngredientFeedSelectIngredients">
+			Ask your friends for an ingredient
+		</text>
+		
+		<text id="IngredientFeedAddRequestText">
+			Add any additional request text here:
+		</text>
+		
+		<text id="Uploading">
+			Uploading...
+		</text>
+		
+		<!-- garden stuff -->
+		<text id="HoursMinutes">
+			%hours% HRS. %minutes% MIN
+		</text>
+		
+		<text id="PlantASeed">
+			Plant a seed?
+		</text>
+		
+		<text id="HarvestPlantToReceive">
+			Harvest the plant to receive:
+		</text>
+		
+		<text id="UnlocksAtLevel">
+			Unlocks at level %level%
+		</text>
+		
+		<!-- gift invite stuff -->
+		<text id="SendFreeSnacksToYourFriends">
+			Send free snacks to your friends!
+		</text>
+		
+		<text id="SendFreeFoodToFriends">
+			Send free food to friends!
+		</text>
+		
+		<text id="HeresAGiftForYourEmployees">
+			Here's %itemName% for your employees!
+		</text>
+		
+		<text id="GiftItemWater">
+			a glass of water
+		</text>
+		
+		<text id="GiftItemApplePerk">
+			an apple
+		</text>
+		
+		<text id="GiftItemBananaPerk">
+			a banana
+		</text>
+		
+		<text id="GiftItemSandwich">
+			a sandwich
+		</text>
+		
+		<text id="GiftItemRubyJuice">
+			a glass of Ruby Juice
+		</text>
+		
+		<text id="GiftItemHeartLolly">
+			a Heart Lolly
+		</text>
+		
+		<text id="GiftItemSundae">
+			a Sundae
+		</text>
+		
+		<text id="GiftItemSweets">
+			a bunch of Sweets
+		</text>
+		
+		<!-- bookmark reminder pop up text -->
+		<text id="BookmarkReminderText">
+			Click the bookmark button on the top-right of the screen now to give you one-click, easy access to Restaurant City!
+		</text>
+		
+		<text id="IDidIt">
+			I did it
+		</text>
+		
+		<text id="RemindMeLater">
+			Remind me later
+		</text>
+		
+		<!-- arcade related text -->
+		<text id="ArcadePlayerScore">
+			My High Score: %PlayerScore%
+		</text>
+		
+		<text id="ArcadeFriendScore">
+			%FriendName%'s High Score: %FriendScore%
+		</text>
+		
+		<text id="ShareYourResult">
+			Share your result!
+		</text>
+		
+		<text id="PlayGame">
+			Play Game
+		</text>
+		
+		<text id="ClickToPlay">
+			Click to play!
+		</text>
+		
+		<!-- arcade feed text (the id of the feed need to correspond to the name of the arcade game)-->
+		<text id="ArcadeSnakeStreamTitle">
+			How did you do it?
+		</text>
+		
+		<text id="ArcadeSnakeStreamInformation">
+			%PlayerName% is mastering the arcades in Restaurant City!
+		</text>
+		
+		<text id="ArcadeSnakeStreamCaption">
+			They just got a new high score of %Score% on the Retro Arcade machine
+		</text>
+		
+		<text id="ArcadeSnakeStreamDescription">
+			You can play Gourmet Snake and other games on the arcades in Restaurant City!	
+		</text>
+		
+		<text id="ArcadeSnakeStreamLinkText">
+			Play Restaurant City!
+		</text>
+		
+		<text id="ArcadeSnakeStreamLinkRef">
+			pf_ref=fp_rc_s_snake
+		</text>
+		
+		<text id="ArcadeSnakeStreamDashboardText">
+			%PlayerName% just got a new high score of %Score% on the Retro Arcade machine in Restaurant City!
+		</text>
+		
+		<text id="ArcadeSnakeFeedTitle">
+			<![CDATA[ just got a new high score of %Score% in Gourmet Snake in <a href=%FeedFormGameLink%>Restaurant City</a>!]]>
+		</text>
+		
+		<text id="ArcadeSnakeFeedBody">
+			You can play the tasty Gourmet Snake on the arcade machines in Restaurant City!
+		</text>
+		
+		<text id="ArcadeCaveStreamTitle">
+			How did you do it?
+		</text>
+		
+		<text id="ArcadeCaveStreamInformation">
+			%PlayerName% is mastering the arcades in Restaurant City!
+		</text>
+		
+		<text id="ArcadeCaveStreamCaption">
+			They just got a new high score of %Score% on the Deep Sea Arcade machine	
+		</text>
+		
+		<text id="ArcadeCaveStreamDescription">
+			You can play Deep Sea Chow Down and other games on the arcades in Restaurant City!
+		</text>
+		
+		<text id="ArcadeCaveStreamLinkText">
+			Play Restaurant City!
+		</text>
+		
+		<text id="ArcadeCaveStreamLinkRef">
+			pf_ref=fp_rc_s_cave
+		</text>
+		
+		<text id="ArcadeCaveStreamDashboardText">
+			%PlayerName% just got a new high score of %Score% on the Deep Sea arcade machine in Restaurant City!
+		</text>
+		
+		<text id="ArcadeCaveFeedTitle">
+			<![CDATA[ just got a new high score of %Score% in Deep Sea - Chow Down in <a href=%FeedFormGameLink%>Restaurant City</a>!]]>
+		</text>
+		
+		<text id="ArcadeCaveFeedBody">
+			You can play the delicious Deep Sea - Chow Down arcade machines in Restaurant City!
+		</text>
+		
+		<!-- level 10 dish pop up text -->
+		<text id="YourDishIsNowLevel10">
+			Your dish is now level 10!
+		</text>
+		
+		<!-- outside area text -->
+		<text id="BuyOutsideAreaExpansion">
+			Buy expansion?
+		</text>
+		
+		<text id="BuyOutsideAreaExpansionSale">
+			Half price sale!\nWas %OldPrice%
+		</text>
+		
+		<text id="OutsideAreaExpansionNowPrice">
+			Now %NowPrice%
+		</text>
+		
+		<text id="ClickToBuyOutsideRestaurantExpansion">
+			Click to buy the outside restaurant expansion
+		</text>
+		
+		<!-- layout chooser text -->
+		<text id="SwitchToLayoutNumber">
+			Switch to layout number %LayoutIndex%
+		</text>
+		
+		<!-- invite related text -->
+		<text id="InviteHeader">
+			Invite Your Friends
+		</text>
+		
+		<text id="ClickToInviteMe">
+			Click to invite me!
+		</text>
+		
+		<!-- item info texts -->
+		<text id="ItemEffect">
+			Effect:
+		</text>
+		<text id="ItemDescriptionCoralReefMermaidStatue">
+			The legendary mermaid couldn't stand seeing rubbish on her beaches so she turned it into shells.
+		</text>
+		<text id="ItemFunctionCoralReefMermaidStatue">
+			Turns all trash into sea shells.
+		</text>
+		<text id="ItemDescriptionMonkeyStatue">
+			The monkey god which inhabits this statue sure does love bananas. Maybe a little too much.
+		</text>
+		<text id="ItemFunctionMonkeyStatue">
+			Turns all trash into banana peels.
+		</text>
+		<text id="ItemDescriptionBrainJar">
+			What do we want? "BRAINS!" When do we want them? "BRAINS!" Better start levelling those brain dishes.
+		</text>
+		<text id="ItemFunctionBrainJar">
+			Attracts zombies!
+		</text>
+		<text id="ItemDescriptionGiantCarrot">
+			Warning: wearing fake bunny ears may increase your attraction to giant carrots by up to 600%.
+		</text>
+		<text id="ItemFunctionGiantCarrot">
+			Attracts bunny people!
+		</text>
+		<text id="ItemDescriptionPoshStatue">
+			Forget celebrity chefs, commendations and stars. All the rich really want to see in a restaurant is a nice posh statue.
+		</text>
+		<text id="ItemFunctionPoshStatue">
+			Attracts posh gentlemen and ladies!
+		</text>
+		<text id="ItemDescriptionArcadeMachineSnake">
+			Official studies suggest that videogames are addictive. And you know what? That's a good thing. Because every time a waiting customer puts a coin in this arcade machine it goes straight in your pocket.
+		</text>
+		<text id="ItemFunctionArcadeMachineSnake">
+			Earn 1 coin for each use, breaks at around 6 uses. Can be fixed by janitors if broken down.
+		</text>
+		
+		<text id="ItemDescriptionSlotmachine">
+			<![CDATA[Who says gambling's a loser's game? Every coin that goes into this slot machine goes straight into the owner's pocket. Now those are pretty good odds!]]>
+		</text>
+		<text id="ItemFunctionSlotmachine">
+			Earn 1 coin for each use, breaks at around 10 uses. Can be fixed by janitors if broken down.
+		</text>
+		
+		<text id="ItemDescriptionAirGeyser">
+			1) Purchase bubble geyser. 2) Find a nice central spot. 3) Sit back and watch all those beautiful bubbles fly!
+		</text>
+		<text id="ItemFunctionAirGeyser">
+			Spawns bubbles inside your restaurant.
+		</text>
+		<text id="ItemDescriptionOutsideBubbleGeyser">
+			How do you entice players wandering by to come inside your restaurant and rate it for Gourmet Street? An external bubble geyser that's how!
+		</text>
+		<text id="ItemFunctionOutsideBubbleGeyser">
+			Spawns bubbles outside your restaurant.
+		</text>
+		<text id="ItemDescriptionClawMachine">
+			Every time your customers play this claw machine you get a coin.
+		</text>
+		<text id="ItemFunctionClawMachine">
+			Earn 1 coin for each use, breaks at around 10 uses. Can be fixed by janitors if broken down.
+		</text>
+		<text id="ItemDescriptionStackOfLeaves">
+			Bring the serene beauty of Autumn right inside your restaurant with leaves for your customers to trudge through.
+		</text>
+		<text id="ItemFunctionStackOfLeaves">
+			Spawns leaves underneath your customers' steps.
+		</text>
+		<text id="ItemDescriptionOutsideStackOfLeaves">
+			Give your restaurant front the welcoming feel of Fall all year round with leaves blowing in the breeze!
+		</text>
+		<text id="ItemFunctionOutsideStackOfLeaves">
+			Spawns falling leaves outside your restaurant.
+		</text>
+		<text id="ItemDescriptionGiantCrystal">
+			One man's trash may be another man's treasure, but with Floating Crystal everyone's trash becomes treasure! You even get an occasional bonus for clearing it.
+		</text>
+		<text id="ItemFunctionGiantCrystal">
+			Occasionally gives 2 coins for clearing trash.
+		</text>
+		<text id="ItemDescriptionGiantTV">
+			Do your customers queue around the block? Do you measure the waiting time for a table in years? Just add one giant TV for them to watch and they'll be a lot more patient!
+		</text>
+		<text id="ItemFunctionGiantTV">
+			+1 second to customer's waiting time. (Effect doesn't stack)
+		</text>
+		<text id="ItemDescriptionWishingWell">
+			Customers throw coins into the well and make a wish. You get the coin and they get to make their wish*. Everyone's happy!      *Wishes may or may not be granted.
+		</text>
+		<text id="ItemFunctionWishingWell">
+			Earn 1 coin for each use.
+		</text>
+		<text id="ItemDescriptionEgyptianObelisk">
+			The Egyptians knew a thing or two about restaurants if this obelisk is anything to go by. Just install one in your restaurant for a +2 bonus to your maximum popularity!
+		</text>
+		<text id="ItemFunctionEgyptianObelisk">
+			+2 bonus to maximum popularity. (Effect doesn't stack with same item)
+		</text>
+		<text id="ItemDescriptionPinballMachine">
+			Love pinball? Love Crazy Planets? Love earning coins in Restaurant City? If the answer to any of the above is yes you're gonna love this!
+		</text>
+		<text id="ItemFunctionPinballMachine">
+			Earn 1 coin for each use, breaks at around 10 uses. Can be fixed by janitors if broken down.
+		</text>
+		<text id="ItemDescriptionArcadeMachineBlue">
+			Just like Gourmet Snake you can play this game yourself -- or go play your friend's machine and beat their score!
+		</text>
+		<text id="ItemFunctionArcadeMachineBlue">
+			Earn 1 coin for each use, breaks at around 12 uses. Can be fixed by janitors if broken down.
+		</text>
+		
+		<text id="ItemDescriptionSnowman">
+			Give your customers the authentic winter experience of walking through crisp, white snow!\n\nLimited item - available until Jan 4th 2010 only!
+		</text>
+		<text id="ItemFunctionSnowman">
+			Customers leave snowy footprints on the floor
+		</text>
+		<text id="ItemToolTipSnowman">
+			Customers leave snowy footprints on the floor\n\nOnly available until Jan 4th 2010!
+		</text>
+		
+		<text id="ItemDescriptionOutsideSnowman">
+			Dreaming of snow this holiday season? Make your dreams a reality with 100% genuine imitation snow*!\n\n* Also 100% polyester.
+		</text>
+		<text id="ItemFunctionOutsideSnowman">
+			Makes it snow.
+		</text>
+		
+		<text id="ItemDescriptionStove11">
+			Don't keep the holiday crowds waiting for their meals, use this stove to cook 10% faster!\n\nLimited item - available until Jan 4th 2010 only
+		</text>
+		<text id="ItemFunctionStove11">
+			Cooks 10% faster.
+		</text>
+		<text id="ItemToolTipStove11">
+			Cooks 10% faster\nOnly available until Jan 4th 2010!
+		</text>
+		
+		<text id="ItemDescriptionFestiveDrinksFridge">
+			Big queues for drinks are bad for business; people need their winter warmers! Use this to serve drinks 10% faster!\n\nLimited Christmas item!
+		</text>
+		<text id="ItemFunctionFestiveDrinksFridge">
+			Serves drinks 10% faster.
+		</text>
+		<text id="ItemToolTipFestiveDrinksFridge">
+			Serves drinks 10% faster\nChristmas season only!
+		</text>
+		
+		<text id="ItemDescriptionToilet06">
+			Ahem. How to put this. Essentially it works twice as fast. We'll leave the details to your imagination.\n\nLimited Christmas item!
+		</text>
+		<text id="ItemFunctionToilet06">
+			Works twice as fast!
+		</text>
+		<text id="ItemToolTipToilet06">
+			Works twice as fast!\nChristmas season only!
+		</text>
+		
+		<text id="ItemDescriptionGingerbreadBed">
+			There's nothing better than a good night's sleep, and there's no better sleep than on a gingergread bed. So treat your staff to this Festive Bed and they will need half as much time to get fully rested!\n\nLimited item - available until Jan 4th 2010 only
+		</text>
+		<text id="ItemFunctionGingerbreadBed">
+			For each bed in your restaurant one staff member will rest twice as fast!
+		</text>
+		<text id="ItemToolTipGingerbreadBed">
+			For each bed one staff member rests twice as fast!\nOnly available until Jan 4th 2010!
+		</text>
+		
+		<text id="ItemDescriptionReindeer">
+			Give your restaurant a 2 point popularity boost with this lifelike Reindeer! Remember: the more popular your restaurant the more customers you get!\n\nLimited item - available until Jan 4th 2010 only!
+		</text>
+		<text id="ItemFunctionReindeer">
+			Increases maximum popularity by 2 (effect doesn't stack with same item)
+		</text>
+		<text id="ItemToolTipReindeer">
+			Boost max popularity by 2!\n\nOnly available until Jan 4th 2010!
+		</text>
+		
+		<text id="ItemDescriptionSantaStatue">
+			Put this in your restaurant and every department store santa and elf in town will come to you to eat.\n\nLimited item - available until Jan 4th 2010 only!
+		</text>
+		<text id="ItemFunctionSantaStatue">
+			Attracts people in santa and elf outfits!
+		</text>
+		<text id="ItemToolTipSantaStatue">
+			Turns customers into santas and elves!\n\nOnly available until Jan 4th 2010!
+		</text>
+		
+		<text id="ItemDescriptionSnowMachine">
+			Let it snow! Imagine the delight on your customers' faces when they see the beautiful imitation snow fall and the subsequent horror when it lands in their soup.
+		</text>
+		<text id="ItemFunctionSnowMachine">
+			Let it snow!
+		</text>
+		
+		<text id="ItemDescriptionBasicMattressBedRed">
+			Give your staff a more luxurious rest. They'll become rested 25% quicker and thank you for it!\n\nLimited Christmas item!
+		</text>
+		<text id="ItemFunctionBasicMattressBedRed">
+			For each bed one staff member rests 25% faster!
+		</text>
+		<text id="ItemToolTipBasicMattressBedRed">
+			For each bed one staff member rests 25% faster!\n\nChristmas season only!
+		</text>
+		
+		<text id="ItemDescriptionDrinksShelf">
+			In the Wild West you had to serve your drinks fast or you'd get a gun pulled on you pardner. That's why this'll serve your drinks all that much faster!
+		</text>
+		<text id="ItemFunctionDrinksShelf">
+			Serves drinks 5% faster!
+		</text>
+		<text id="ItemToolTipDrinksShelf">
+			Serves drinks 5% faster!
+		</text>
+		
+		<text id="ItemDescriptionStove13">
+			This 100% Authentic Wild West Saloon Grill will have those cowboys rootin' for your Tex Mex delights then tootin' for hours after!
+		</text>
+		<text id="ItemFunctionStove13">
+			Cooks 5% faster
+		</text>
+		<text id="ItemToolTipStove13">
+			Cooks 5% faster
+		</text>
+		
+		<text id="ItemDescriptionFanStatue">
+			<![CDATA[To celebrate hitting 3 million Restaurant City fans we've created this statue which sparkles with Playfish magic... +1 popularity style magic!]]>
+		</text>
+		<text id="ItemFunctionFanStatue">
+			Adds 1 to popularity. More popularity = more customers!
+		</text>
+		<text id="ItemToolTipFanStatue">
+			Adds 1 to popularity. More popularity = more customers!
+		</text>
+		
+		<text id="ItemDescriptionRomanticChocolateFountain">
+			What could be more romantic than a chocolate fountain? A chocolate fountain with a heart on top!
+		</text>
+		<text id="ItemFunctionRomanticChocolateFountain">
+			Fills your restaurant with floating hearts.
+		</text>
+		
+		<text id="ItemDescriptionMagicalCupidStatue">
+			Weather forecast: cloudy with a strong chance of hearts falling out of the sky!
+		</text>
+		<text id="ItemFunctionMagicalCupidStatue">
+			Makes hearts fall out of the sky outside your restaurant.
+		</text>
+		
+		<text id="ItemDescriptionStove14">
+			Limited edition I Heart Essentials (TM) Valentine Stove. Because less time cooking means more time for romance.
+		</text>
+		<text id="ItemFunctionStove14">
+			Cooks 8% faster
+		</text>
+		<text id="ItemToolTipStove14">
+			Cooks 8% faster
+		</text>
+		
+		<text id="ItemDescriptionDrinksFridgeVday">
+			Limited edition I Heart Essentials (TM) Valentine Fridge. Keeps drinks cool on even the hottest dates.
+		</text>
+		<text id="ItemFunctionDrinksFridgeVday">
+			Serves drinks 8% faster
+		</text>
+		<text id="ItemToolTipDrinksFridgeVday">
+			Serves drinks 8% faster
+		</text>
+		
+		<!-- tool tip text for food items -->
+		<text id="ItemToolTipWater">
+			Add 1 hours to work time!
+		</text>
+		<text id="ItemToolTipApplePerk">
+			Add 2 hours to work time!
+		</text>
+		<text id="ItemToolTipBananaPerk">
+			Add 3 hours to work time!
+		</text>
+		<text id="ItemToolTipSandwich">
+			Add 4 hours to work time!
+		</text>
+		<text id="ItemToolTipRubyJuice">
+			Add 1 hours to work time!
+		</text>
+		<text id="ItemToolTipHeartLolly">
+			Add 2 hours to work time!
+		</text>
+		<text id="ItemToolTipSundae">
+			Add 3 hours to work time!
+		</text>
+		<text id="ItemToolTipSweets">
+			Add 4 hours to work time!
+		</text>
+		
+		
+		<!-- Friend Activities -->
+        <text id="ActivityFire">
+			<![CDATA[<FONT COLOR="#D84A4A">Fire! Fire!</FONT> Can you help me put it out?]]>
+        </text>
+        <text id="ActivityWaterLeak">
+			<![CDATA[Help! Plug these <FONT COLOR="#D84A4A">LEAKS</FONT> before we're underwater!]]> 
+        </text>
+        <text id="ActivityMushroom">
+			<![CDATA[Help! <FONT COLOR="#D84A4A">MUSHROOMS</FONT> are taking over my garden!]]> 
+        </text>
+        <text id="ActivitySkunk">
+			<![CDATA[Help! The <FONT COLOR="#D84A4A">SKUNKS</FONT> are putting people off their food!]]>  
+        </text>
+        <text id="ActivityBear">
+			<![CDATA[Help! The <FONT COLOR="#D84A4A">SLEEPING BEAR</FONT> is scaring away customers!]]> 
+        </text>
+        <text id="ActivityPenguin">
+			<![CDATA[Help! These <FONT COLOR="#D84A4A">PENGUINS</FONT> are helping themselves to the fish!]]> 
+        </text>
+        <text id="ActivityThanks">
+			<![CDATA[You did it! Take <FONT COLOR="#F4AB02">%activityReward%</FONT> as thanks for your help!]]> 
+        </text>
+
+		<!-- food king popup -->
+        <!-- These are text strings associated with the POPUP when clicking on the food king -->
+        <text id="FoodKingPopUp">
+			Congratulations, %PlayerName%, you found me! Ahh... the rewards! Pick one and then post the feed message to share it with all your friends!
+        </text>	
+        
+        <!-- food king feed -->
+        <!-- These are text strings associated with the FEED which occurs after you have found the food king and clicked on an item to post on the wall -->
+		<!-- recipes/ingredients -->
+		<text id="FoodKingStreamTitle">
+			What are you sharing with your friends today?
+		</text>
+		
+		<text id="FoodKingStreamInformation">
+			%PlayerName% has shared a %ItemName% %ItemType% with you - how generous!
+		</text>
+		
+		<text id="FoodKingStreamCaption">
+			You can use this %ItemName% %ItemType% in your kitchen in Restaurant City!
+		</text>
+		
+		<text id="FoodKingStreamDescription">
+			But remember the food won't last long out here!
+		</text>
+		
+		<text id="FoodKingStreamLinkText">
+			Claim your free gift now!
+		</text>
+		
+		<text id="FoodKingStreamLinkRef">
+			pf_ref=fp_rc_s_foodking
+		</text>
+		
+		<text id="FoodKingStreamDashboardText">
+			%PlayerName% has shared some %ItemName% with you - how generous!
+		</text>
+		
+		<!-- items -->
+		<text id="FoodKingItemStreamTitle">
+			What are you sharing with your friends today?
+		</text>
+		
+		<text id="FoodKingItemStreamInformation">
+			%PlayerName% has shared a Valentine's gift with you!
+		</text>
+		
+		<text id="FoodKingItemStreamCaption">
+			The Food King gave them this beautiful %ItemName% to share with their friends!    
+		</text>
+		
+		<text id="FoodKingItemStreamDescription">
+			There are six to collect! 
+		</text>
+		
+		<text id="FoodKingItemStreamLinkText">
+			Claim your free gift now!
+		</text>
+		
+		<text id="FoodKingItemStreamLinkRef">
+			pf_ref=fp_rc_s_foodking
+		</text>
+		
+		<text id="FoodKingItemStreamDashboardText">
+			%PlayerName% has shared a Valentine's gift with you!
+		</text>
+		
+		<!-- deprecated feed stuff -->
+		<text id="FoodKingFeedTitle">
+			<![CDATA[found the Gourmet King in <a href=%FeedFormGameLink%>Restaurant City</a>.]]>
+        </text>
+        <text id="FoodKingFeedText">
+			%PlayerName% just found the Gourmet King! He loves to share food, and gave %PlayerName% this exclusive %ItemType% to share with friends!
+        </text>
+        <text id="FoodKingFeedLink">
+			Claim your %ItemType%!
+        </text>                   
+        
+        <!-- foodking/fanpage reward pop-up -->
+        <!-- These are text strings associated with the POPUP when claiming an ingredient/recipe from either a fan-page link or food-king link -->
+		<text id="FoodKingCongrats">
+			Congratulations! You've been given a new %ItemType% by the Gourmet King!
+        </text>
+        <text id="FanPageCongrats">
+            Congratulations! You've been given a new %ItemType%! Thank you for being a fan of Restaurant City!
+        </text>
+        <text id="MaxClickCountReachedFeedException">
+            Sorry, you've already claimed this item from me before.
+        </text>
+        <text id="SameUserProcessFeedException">
+            Sorry, you can't claim an item you found yourself.
+        </text>
+        <text id="ExpiredFeedException">
+            Sorry, but the time available to claim this item has expired.
+        </text>    
+        <text id="RecipeAlreadyObtainedFeedException">
+            Sorry, you already own this recipe!
+        </text>
+		<text id="UserReachedDailyClickCountFeedException">
+			Sorry, but you have claimed the maximum number of allowed gifts for today. 
+		</text>
+        <text id="InvalidFeedItemException">
+            Sorry, the item which you chose is invalid.
+        </text>
+		<text id="UserNotAFanFeedException"><![CDATA[This gift is not available.]]></text>
+        
+        <!-- food king ingredient reward feed -->
+        <!-- These are text strings associated with the FEED when after claiming an ingredient from a FOOD-KING LINK, and if a user chooses to share about the item they just got. -->
+		<text id="FoodKingIngredientRewardStreamTitle">
+		</text>
+		
+		<text id="FoodKingIngredientRewardStreamInformation">
+			%PlayerName% just claimed some fresh %ItemName% in Restaurant City!	
+		</text>
+		
+		<text id="FoodKingIngredientRewardStreamCaption">
+			Now they can improve the dishes served in their restaurant!
+		</text>
+		
+		<text id="FoodKingIngredientRewardStreamDescription">
+		</text>
+		
+		<text id="FoodKingIngredientRewardStreamLinkText">
+			Play Restaurant City!
+		</text>
+		
+		<text id="FoodKingIngredientRewardStreamLinkRef">
+			pf_ref=fp_rc_s_FKingredient
+		</text>
+		
+		<text id="FoodKingIngredientRewardStreamDashboardText">
+			%PlayerName% just claimed some fresh %ItemName% in Restaurant City!
+		</text>
+		
+        <text id="FoodKingRewardFeedTitle">
+           <![CDATA[just got a %ItemName% %ItemType% from the Gourmet King in <a href=%FeedFormGameLink%>Restaurant City</a>.]]>
+        </text>
+        <text id="FoodkingRewardFeedText">
+            %PlayerName% claimed the %ItemType% %ItemName% after a friend found the Gourmet King!
+        </text>
+        <text id="FoodKingRewardFeedLink">
+            Click to Play
+        </text>
+		
+		<!-- food king recipe reward feed -->
+        <!-- These are text strings associated with the FEED when after claiming an recipe from a FOOD-KING LINK, and if a user chooses to share about the item they just got. -->
+		<text id="FoodKingRecipeRewardStreamTitle">
+		</text>
+		
+		<text id="FoodKingRecipeRewardStreamInformation">
+			%PlayerName% just learned the %ItemName% recipe in Restaurant City!
+		</text>
+		
+		<text id="FoodKingRecipeRewardStreamCaption">
+			Visit %PlayerName%'s restaurant to try out their new dish!
+		</text>
+		
+		<text id="FoodKingRecipeRewardStreamDescription">
+		</text>
+		
+		<text id="FoodKingRecipeRewardStreamLinkText">
+			Eat at %PlayerName%'s!
+		</text>
+		
+		<text id="FoodKingRecipeRewardStreamLinkRef">
+			pf_ref=fp_rc_s_FKrecipe
+		</text>
+		
+		<text id="FoodKingRecipeRewardStreamDashboardText">
+			%PlayerName% just learned the %ItemName% recipe!
+		</text>
+		
+		<!-- food king item reward feed -->
+		<text id="FoodKingItemRewardStreamTitle">
+		</text>
+		
+		<text id="FoodKingItemRewardStreamInformation">
+			%PlayerName% just received a %ItemName% in Restaurant City!
+		</text>
+		
+		<text id="FoodKingItemRewardStreamCaption">
+			Visit %PlayerName%'s restaurant to see it!
+		</text>
+		
+		<text id="FoodKingItemRewardStreamDescription">
+		</text>
+		
+		<text id="FoodKingItemRewardStreamLinkText">
+			Visit %PlayerName%'s restaurant!
+		</text>
+		
+		<text id="FoodKingItemRewardStreamLinkRef">
+			pf_ref=fp_rc_s_FKrecipe
+		</text>
+		
+		<text id="FoodKingItemRewardStreamDashboardText">
+			%PlayerName% just received a %ItemName% in Restaurant City!
+		</text>		
+
+		
+        <!-- fan page ingredient reward feed -->
+        <!-- These are text strings associated with the FEED when after claiming an ingredient/recipe from a FAN-PAGE LINK, and if a user chooses to share about the item they just got. -->
+		<text id="FanPageIngredientRewardStreamTitle">
+			Share the good news!
+		</text>
+		
+		<text id="FanPageIngredientRewardStreamInformation">
+			%PlayerName% claimed a fan gift!
+		</text>
+		
+		<text id="FanPageIngredientRewardStreamCaption">
+			%PlayerName% claimed some %ItemName% to use in their restaurant!
+		</text>
+		
+		<text id="FanPageIngredientRewardStreamDescription">
+			Restaurant City fans get a free gift every week!	
+		</text>
+		
+		<text id="FanPageIngredientRewardStreamLinkText">
+			Claim your free gift!
+		</text>
+		
+		<text id="FanPageIngredientRewardStreamLinkRef">
+		</text>
+		
+		<text id="FanPageIngredientRewardStreamDashboardText">
+			%PlayerName% claimed a fan gift!
+		</text>
+		
+        <text id="FanPageRewardFeedTitle">
+            <![CDATA[just received the %ItemName% %ItemType% in <a href=%FeedFormGameLink%>Restaurant City</a>.]]> 
+        </text>
+        <text id="FanPageRewardFeedText">
+            %PlayerName% claimed the %ItemType% %ItemName% as a thank-you for being a fan of Restaurant City!
+        </text>
+        <text id="FanPageRewardFeedLink">
+            Click to Play
+        </text>
+		
+		<!-- fan page recipe reward feed -->
+		<text id="FanPageRecipeRewardStreamTitle">
+			Share the good news!
+		</text>
+		
+		<text id="FanPageRecipeRewardStreamInformation">
+			%PlayerName% claimed a fan gift!
+		</text>
+		
+		<text id="FanPageRecipeRewardStreamCaption">
+			%PlayerName% just learned the %ItemName% recipe!
+		</text>
+		
+		<text id="FanPageRecipeRewardStreamDescription">
+			Restaurant City fans get access to exclusvie recipes!
+		</text>
+		
+		<text id="FanPageRecipeRewardStreamLinkText">
+			Claim your free gift!
+		</text>
+		
+		<text id="FanPageRecipeRewardStreamLinkRef">
+		</text>
+		
+		<text id="FanPageRecipeRewardStreamDashboardText">
+			%PlayerName% claimed a fan gift!
+		</text>
+		
+		<!-- fan page item reward feed -->
+		<text id="FanPageItemRewardStreamTitle">
+			Share the good news!
+		</text>
+		
+		<text id="FanPageItemRewardStreamInformation">
+			%PlayerName% claimed a fan gift!
+		</text>
+		
+		<text id="FanPageItemRewardStreamCaption">
+			%PlayerName% just claimed %ItemName%!
+		</text>
+		
+		<text id="FanPageItemRewardStreamDescription">
+			Restaurant City fans get free gifts!
+		</text>
+		
+		<text id="FanPageItemRewardStreamLinkText">
+			Claim your free gift!
+		</text>
+		
+		<text id="FanPageItemRewardStreamLinkRef">
+		</text>
+		
+		<text id="FanPageItemRewardStreamDashboardText">
+			%PlayerName% claimed a fan gift!
+		</text>
+		
+		<!-- fan page 3mFanGift reward feed (3 million fan gift)-->
+		<text id="FanPage3mFanGiftRewardStreamTitle">
+			Share the good news!
+		</text>
+		
+		<text id="FanPage3mFanGiftRewardStreamInformation">
+			%PlayerName% claimed their free statue!
+		</text>
+		
+		<text id="FanPage3mFanGiftRewardStreamCaption">
+			Restaurant City is giving these away to its fans!
+		</text>
+		
+		<text id="FanPage3mFanGiftRewardStreamDescription">
+			You can claim one too!
+		</text>
+		
+		<text id="FanPage3mFanGiftRewardStreamLinkText">
+			Claim your free gift!
+		</text>
+		
+		<text id="FanPage3mFanGiftRewardStreamLinkRef">
+		</text>
+		
+		<text id="FanPage3mFanGiftRewardStreamDashboardText">
+			%PlayerName% claimed a fan gift!
+		</text>
+	</content>
+
+</contents>

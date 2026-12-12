@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<database xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="avatar.xsd">	
+	<group name="Pants">
+		<item cost="-1" hash="RA6vDH_x3upLHzGt0PGVIW" id="1000000" invisible="true" name="Placeholder Pants" object="pants01" texture="null"/>
+		<item cost="0" hash="l8gXfBSCB2vDnh6oROnK8a" iconName="PantsIcon" id="1000009" name="Classic Pants" object="pants01" texture="PantsClassic"/>
+		<item cost="400" hash="TSsb80.9dnm5RpM_TXkEGa" iconName="Pants2Icon" id="1000001" name="Classic Shorts" object="pants01" texture="Pants2"/>
+		<item cost="700" hash="BFcp8NTSYLUrWSlXB674GG" iconName="Pants4Icon" id="1000002" name="Elegant Jeans" object="pants01" texture="Pants4"/>
+		<item cost="250" hash="_JbWxezZcII_jZpfuuuEwq" iconName="Pants7Icon" id="1000003" name="Beige Pants" object="pants01" texture="Pants7"/>
+		<item cost="500" hash="mCeHgpcnP5TGFzzMV8q4TG" iconName="Pants8Icon" id="1000004" name="Barman Pants" object="pants01" texture="Pants8"/>
+		<item cost="400" hash="GX5lZgkOcibV625TTqlVAG" iconName="Pants12Icon" id="1000005" name="Torn Blue Shorts" object="pants01" texture="Pants12"/>
+		<item cost="400" hash="oa25e4QHQ0M0y595XYah_a" iconName="Pants15Icon" id="1000006" name="Black Pants" object="pants01" texture="Pants15"/>
+		<item cost="1200" hash="iOZdsjLd2vZIMDbUaUTgxW" iconName="Pants16Icon" id="1000007" name="Prison Pants" object="pants01" texture="Pants16"/>
+		<item cost="350" hash="2UECZoD03CATX3SvHChN1G" iconName="Pants17Icon" id="1000008" name="Green Baseball Pants" object="pants01" texture="Pants17"/>
+		<item cost="600" hash="YYJTaD4C2WvTUY_Ym3XmIq" iconName="Pants20Icon" id="1000010" name="Lucky Green Pants" object="pants01" texture="Pants20"/>
+		<item cost="1200" hash="yMgEqgz_uGSWdVoaUgfp3W" iconName="Pants22Icon" id="1000011" name="Black Ninja Pants" object="pants01" texture="Pants22"/>
+		<item cost="600" hash="RPlWsTyM50vvHDnCQJnsPq" iconName="Pants23Icon" id="1000012" name="Scout Shorts" object="pants01" texture="Pants23"/>
+		<item cost="450" hash="4b4AOWo4SRGKdeFkfNeBKq" iconName="Pants24Icon" id="1000013" name="Blue Tang Pants" object="pants01" texture="Pants24"/>
+		<item cost="500" hash="vfBGJW2ghcOS_AlUvnDcEG" iconName="Pants27Icon" id="1000014" name="Orange Shorts" object="pants01" texture="Pants27"/>
+		<item cost="600" hash="MsNLzukbuNBXBwT46aljea" iconName="Pants29Icon" id="1000015" name="Dark Pants" object="pants01" texture="Pants29"/>
+		<item cost="500" hash="0dyBL8VgxxpIuP0tRD7MuG" iconName="Pants31Icon" id="1000016" name="Blue Shorts and Boots" object="pants01" texture="Pants31"/>
+		<item cost="300" hash="WYAg0_zGk2.NTGe4CN3wTW" iconName="Pants33Icon" id="1000017" name="Sushi Chef Pants" object="pants01" texture="Pants33"/>
+		<item cost="450" hash="82bYNdXhPM7nw9hA1SvFqG" iconName="Pants37Icon" id="1000018" name="Elf Stockings" object="pants01" texture="Pants37"/>
+		<item cost="550" hash="f2ko00Pzh87sI3wRT13NRa" iconName="Pants38Icon" id="1000019" name="Festive Red Pants" object="pants01" texture="Pants38"/>
+		<item cost="300" hash="CcXPBBSWRJOkK3WwWiwTpG" iconName="Pants39Icon" id="1000020" name="Pirate Pants" object="pants01" texture="Pants39"/>
+	</group>
+	
+	<group name="Skirt" parent="Pants">
+		<item cost="0" hash="qP8g_knUw.QNXSZVnsawma" iconName="Pants19Icon" id="1010010" name="Classic Skirt" object="pants01, dress" texture="Pants19"/>
+		<item cost="100" hash="FPcyqQeaWpSLrzhz1jmiRG" iconName="Pants1Icon" id="1010000" name="Cute Blue Skirt" object="pants01, dress" texture="Pants1"/>
+		<item cost="200" hash="N3UqF1zJPxTFsEFg_Kb4GG" iconName="Pants3Icon" id="1010001" name="Elegant Skirt" object="pants01, dress" texture="Pants3"/>
+		<item cost="900" hash="1Su74Ooq.949FACFi2YRlW" iconName="Pants5Icon" id="1010002" name="School Girl Skirt" object="pants01, dress" texture="Pants5"/>
+		<item cost="500" hash="INA6tOj6d5QSS6QNx23UCq" iconName="Pants6Icon" id="1010003" name="Red Skirt" object="pants01, dress" texture="Pants6"/>
+		<item cost="400" hash="iqOLmF09Sjo0BSCmwRX9aq" iconName="Pants9Icon" id="1010004" name="Purple Skirt" object="pants01, dress" texture="Pants9"/>
+		<item cost="600" hash="iPIMfG0gODC0z4I0In2eWG" iconName="Pants10Icon" id="1010005" name="Barmaid Skirt" object="pants01, dress" texture="Pants10"/>
+		<item cost="800" hash="COi8UfqRDr42LJvOQdfc2G" iconName="Pants11Icon" id="1010006" name="Hula Skirt" object="pants01, dress" texture="Pants11"/>
+		<item cost="800" hash="zfux7QPdkaOz2or8GakXoq" iconName="Pants13Icon" id="1010007" name="BunnyGirl Skirt" object="pants01, dress" texture="Pants13"/>
+		<item cost="400" hash="y5m_thqz81xbqnK78pmX.a" iconName="Pants14Icon" id="1010008" name="Black Skirt" object="pants01, dress" texture="Pants14"/>
+		<item cost="400" hash="XDEK2UPFIGyVUIrpZje78W" iconName="Pants18Icon" id="1010009" name="Red Baseball Skirt" object="pants01, dress" texture="Pants18"/>
+		<item cost="500" hash="vfJoh3xlvVnJvYfUttKByq" iconName="Pants21Icon" id="1010011" name="Kimono Bottom" object="pants01, dress" texture="Pants21"/>
+		<item cost="550" hash="WDaYvpBP01zwxz9V9_ht2a" iconName="Pants25Icon" id="1010012" name="Red Blossom Skirt" object="pants01, dress" texture="Pants25"/>
+		<item cost="1800" hash="I3F7fIe.invuoufLTiclyW" iconName="Pants26Icon" id="1010013" name="Maid Skirt" object="pants01, dress" texture="Pants26"/>
+		<item cost="800" hash="O2hLXCvxP5iSyh1ZCWHzvG" iconName="Pants30Icon" id="1010014" name="Elegant Black Skirt" object="pants01, dress" texture="Pants30"/>
+		<item cost="800" hash="LvM2BIRQ7Wa7lYuUi9jEsG" iconName="Pants32Icon" id="1010015" name="Ruby Red Skirt" object="pants01, dress" texture="Pants32"/>
+		<item cost="1200" hash="ywR2QoWWDKSCfVVZ0x8GWG" iconName="Pants34Icon" id="1010016" isNew="true" name="Witch Skirt" object="pants01, dress" texture="Pants34"/>
+		<item cost="700" hash="EPEX4jK0AER3tfSvNjF.hq" iconName="Pants35Icon" id="1010017" name="Toga Bottom" object="pants01, dress" texture="Pants35"/>
+		<item cost="700" hash="B0wqZt0eInfzSHRShz0Ynq" iconName="Pants36Icon" id="1010018" name="Goddess Skirt" object="pants01, dress" texture="Pants36"/>
+		<item cost="300" hash="ljp9CgCE..l.yVueycCyPG" iconName="Pants40Icon" id="1010019" name="Pirate Skirt" object="pants01, dress" texture="Pants40"/>
+
+	</group>
+	
+	<group name="Shirt">
+		<item cost="-1" hash="JzxcTQFeODsQ5NHDkMgU1q" id="1020000" invisible="true" name="Placeholder Shirt" object="shirt01, armleft, armright" texture="null"/>
+		<item cost="0" hash="EORMCPiAjS8oRUmvpjIYfa" iconName="ShirtIcon" id="1020027" name="Blue Fish Shirt" object="shirt01, armleft, armright" texture="Shirt"/>
+		<item cost="0" hash="7WMMWrg4Qi8QRScrnOP_fa" iconName="Shirt12Icon" id="1020012" name="Hot Pink Fish Shirt" object="shirt01, armleft, armright" texture="Shirt12"/>
+		<item cost="100" hash="E.DZSNa6NJWOe3ls6NvNxq" iconName="Shirt1Icon" id="1020001" name="Stewardess Shirt" object="shirt01, armleft, armright" texture="Shirt1"/>
+		<item cost="200" hash="zJpU_24FORLpux8M3bowpa" iconName="Shirt2Icon" id="1020002" name="Red Star Shirt" object="shirt01, armleft, armright" texture="Shirt2"/>
+		<item cost="600" hash="L3TgFJ.bnGn5PbQKQIZ1zW" iconName="Shirt3Icon" id="1020003" name="Chef Shirt" object="shirt01, armleft, armright" texture="Shirt3"/>
+		<item cost="1200" hash="d9p9c6RW_hqSkvNPWTJp7G" iconName="Shirt4Icon" id="1020004" name="Black Skull Shirt" object="shirt01, armleft, armright" texture="Shirt4"/>
+		<item cost="300" hash="zDTsW..y3ZBBi2IlH8_HLq" iconName="Shirt5Icon" id="1020005" name="Shirt and Tie" object="shirt01, armleft, armright" texture="Shirt5"/>
+		<item cost="200" hash="4XJ7FjvME3eaBDD54t1NGW" iconName="Shirt6Icon" id="1020006" name="Pretty Pink" object="shirt01, armleft, armright" texture="Shirt6"/>
+		<item cost="600" hash="NJQMbMu4OkVv610kP1w.fq" iconName="Shirt7Icon" id="1020007" name="Karate Outfit" object="shirt01, armleft, armright" texture="Shirt7"/>
+		<item cost="250" hash="T2_jOpf1yPCJKlEmgwYwWW" iconName="Shirt8Icon" id="1020008" name="Chinese Shirt" object="shirt01, armleft, armright" texture="Shirt8"/>
+		<item cost="1000" hash="mi.R3P_1KVwXZnVqN9MfMW" iconName="Shirt9Icon" id="1020009" name="School Girl Shirt" object="shirt01, armleft, armright" texture="Shirt9"/>
+		<item cost="200" hash="VBCHmrp_Jzqd.d2y_S6rDG" iconName="Shirt10Icon" id="1020010" name="Black Shirt and Tie" object="shirt01, armleft, armright" texture="Shirt10"/>
+		<item cost="300" hash="ImWFpBqI_85cS.LI5BdR4q" iconName="Shirt11Icon" id="1020011" name="Black Striped Shirt" object="shirt01, armleft, armright" texture="Shirt11"/>
+		<item cost="200" hash="Ga8TP8J6G0AEnCVEzA1T1W" iconName="Shirt13Icon" id="1020013" name="Cafe Shirt" object="shirt01, armleft, armright" texture="Shirt13"/>
+		<item cost="200" hash="mcDnK.H0OdvokaCNycOU1a" iconName="Shirt14Icon" id="1020014" name="Cow Shirt" object="shirt01, armleft, armright" texture="Shirt14"/>
+		<item cost="250" hash="Ylnj6IQnvhZJEWseeVQR3G" iconName="Shirt15Icon" id="1020015" name="Pink Sweater" object="shirt01, armleft, armright" texture="Shirt15"/>
+		<item cost="250" hash="NdWUTlJRmn2YQIwbA9jTIq" iconName="Shirt16Icon" id="1020016" name="Green Sweater" object="shirt01, armleft, armright" texture="Shirt16"/>
+		<item cost="350" hash="iWKbt7VpUpFIbJH8zqDDFG" iconName="Shirt17Icon" id="1020017" name="Barman Top" object="shirt01, armleft, armright" texture="Shirt17"/>
+		<item cost="400" hash="ir4SDoE5aWqkdwX1ee4wYG" iconName="Shirt18Icon" id="1020018" name="Barmaid Top" object="shirt01, armleft, armright" texture="Shirt18"/>
+		<item cost="800" hash="TVckSxoWhdIrcgOhnthM8W" iconName="Shirt19Icon" id="1020019" name="Red Hawaii Shirt" object="shirt01, armleft, armright" texture="Shirt19"/>
+		<item cost="1200" hash="5Z6oIS0J8WCAa1ykUXJ6NW" iconName="Shirt20Icon" id="1020020" name="Orange Hawaii Shirt" object="shirt01, armleft, armright" texture="Shirt20"/>
+		<item cost="800" hash="pBgq57sinKKI37.tOASnUa" iconName="Shirt21Icon" id="1020021" name="Prison Shirt" object="shirt01, armleft, armright" texture="Shirt21"/>
+		<item cost="1600" hash=".C4X.2A9y4FZYHWGLPX95q" iconName="Shirt22Icon" id="1020022" name="BunnyGirl Top" object="shirt01, armleft, armright" texture="Shirt22"/>
+		<item cost="250" hash="MNQqh_A13akTEkWDTIbSqG" iconName="Shirt23Icon" id="1020023" name="Grey Waiter Shirt" object="shirt01, armleft, armright" texture="Shirt23"/>
+		<item cost="250" hash="BiXqKa.xr3Vf.RZ4o1fOyG" iconName="Shirt24Icon" id="1020024" name="Purple Waiter Shirt" object="shirt01, armleft, armright" texture="Shirt24"/>
+		<item cost="500" hash="SCtyNtUZfvZbLhNRrM5MuW" iconName="Shirt25Icon" id="1020025" name="Red Baseball Shirt" object="shirt01, armleft, armright" texture="Shirt25"/>
+		<item cost="500" hash="DqJ7I7ni5T1F2KOT7.byHW" iconName="Shirt26Icon" id="1020026" name="Green Baseball Shirt" object="shirt01, armleft, armright" texture="Shirt26"/>
+		<item cost="1000" hash="nfnI7QzfseeKxVwr_u5qwa" iconName="Shirt27Icon" id="1020034" name="Green Lucky Coat" object="shirt01, armleft, armright" texture="Shirt27"/>
+		<item cost="750" hash="ijQ9LxWIv1WauXDyoczpxG" iconName="Shirt28Icon" id="1020028" name="Kimono Top" object="shirt01, armleft, armright" texture="Shirt28"/>
+		<item cost="1500" hash="rhLEjTiwMFHyGZNTNovu8q" iconName="Shirt29Icon" id="1020029" name="Black Ninja Top" object="shirt01, armleft, armright" texture="Shirt29"/>
+		<item cost="800" hash="pqT8BGlCnvDgm37fBs1UUW" iconName="Shirt30Icon" id="1020030" name="Scout Shirt" object="shirt01, armleft, armright" texture="Shirt30"/>
+		<item cost="600" hash="sRZTrml6EMDtKY7gFEWb8q" iconName="Shirt31Icon" id="1020031" name="Blue Tang Shirt" object="shirt01, armleft, armright" texture="Shirt31"/>
+		<item cost="700" hash="wDIxUMQOHYyRQZ7uToJoyG" iconName="Shirt32Icon" id="1020032" name="Red Blossom Top" object="shirt01, armleft, armright" texture="Shirt32"/>
+		<item cost="2000" hash="4WSCR_.g_0vM03lv45oe.a" iconName="Shirt33Icon" id="1020033" name="Maid Top" object="shirt01, armleft, armright" texture="Shirt33"/>
+		<item cost="500" hash="KujJgAR5tnjAwJ83pWcitG" iconName="Shirt34Icon" id="1020035" name="Black And White Jersey" object="shirt01, armleft, armright" texture="Shirt34"/>
+		<item cost="1000" hash="aWXpeRz4yHFd3blGiOVq4q" iconName="Shirt35Icon" id="1020036" invisible="true" name="Brown And Orange Jersey" object="shirt01, armleft, armright" texture="Shirt35"/>
+		<item cost="600" hash="0IPfXuZMmccKX0zMiPMcQq" iconName="Shirt36Icon" id="1020037" name="Yellow And Black Shirt" object="shirt01, armleft, armright" texture="Shirt36"/>
+		<item cost="800" hash="SXq4krFIXe3c41RACfijFG" iconName="Shirt37Icon" id="1020038" name="Blue Top with Belt" object="shirt01, armleft, armright" texture="Shirt37"/>
+		<item cost="1000" hash="Qsix2pAzrccvYUqUDccE.G" iconName="Shirt38Icon" id="1020039" name="Ruby Red Top with Belt" object="shirt01, armleft, armright" texture="Shirt38"/>
+		<item cost="1200" hash="dVq0DmyNiBQwLq42KCd.AW" iconName="Shirt39Icon" id="1020040" name="Red Shirt with Apron" object="shirt01, armleft, armright" texture="Shirt39"/>
+		<item cost="1400" hash="FIo7rqhaHIrJHKuzZau9Oa" iconName="Shirt40Icon" id="1020041" name="Elegant Top" object="shirt01, armleft, armright" texture="Shirt40"/>
+		<item cost="100000" hash="69A0QNyg3zwaWRgP7Tw6Jq" iconName="Shirt36Icon" id="1020042" invisible="true" name="..." object="shirt01, armleft, armright" texture="Shirt41"/>
+		<item cost="900" hash="inOEmdMZoIvmjLr1AbiGRq" iconName="Shirt42Icon" id="1020043" name="Sushi Chef Shirt" object="shirt01, armleft, armright" texture="Shirt42"/>
+		<item cost="500" hash="F1DVg1CJ5eO.vMqGn5eYWa" iconName="Shirt43Icon" id="1020044" name="Basketball Shirt" object="shirt01, armleft2, armright2" texture="Shirt43"/>
+		<item cost="750" hash="KBDwFL.2I57ihwt.AFmqDG" iconName="Shirt44Icon" id="1020045" name="Black Tux" object="shirt01, armleft, armright" texture="Shirt44"/>
+		<item cost="1300" hash="WOYcoxb56EXyuXX6F6OQsG" iconName="Shirt45Icon" id="1020046" isNew="true" name="Witch Shirt" object="shirt01, armleft, armright" texture="Shirt45"/>
+		<item cost="1200" hash="u6vAvp26hcUpAC9UflDxRa" iconName="Shirt47Icon" id="1020047" isNew="true" name="Dracula Shirt" object="shirt01, armleft2, armright2" texture="Shirt47"/>	
+		<item cost="1500" hash="xd69j6SBkk7s6hU1npG7dq" iconName="Shirt46Icon" id="1020048" isNew="true" name="Skull Shirt" object="shirt01, armleft, armright" texture="Shirt46"/>
+		<item cost="1100" hash="vKpTGo6GkQN.tH_CwzL77q" iconName="Shirt48Icon" id="1020049" name="Toga" object="shirt01, armleft2, armright2" texture="Shirt48"/>	
+		<item cost="1100" hash="EOOXlx0hIe7uCiEw339OQq" iconName="Shirt49Icon" id="1020050" name="Goddess Top" object="shirt01, armleft, armright" texture="Shirt49"/>	
+		<item cost="1000" hash="npgIERrhMTWVK6lfbr5C.q" iconName="Shirt50Icon" id="1020051" name="Elf Costume" object="shirt01, armleft, armright" texture="Shirt50"/>
+		<item cost="1100" hash="saGWhXonKyeWAdpt07KxCW" iconName="Shirt51Icon" id="1020052" name="Festive Red Coat" object="shirt01, armleft, armright" texture="Shirt51"/>
+		<item cost="300" hash="1UvEd5NTg5cGMaJuLd0nMa" iconName="Shirt52Icon" id="1020053" name="Pirate Shirt" object="shirt01, armleft, armright" texture="Shirt52"/>
+		<item cost="2200" hash="Z8dBRMMc1onIt27LPlz8AG" iconName="Shirt53Icon" id="1020054" isNew="true" name="The Don's Black Suit" object="shirt01, armleft2, armright2" texture="Shirt53"/>
+		<item cost="2400" hash="Mos4U8067LES3kOumzbgbq" iconName="Shirt54Icon" id="1020055" isNew="true" name="The Don's White Suit" object="shirt01, armleft2, armright2" texture="Shirt54"/>
+	</group>
+	
+
+	<group name="Hat">
+		<item cost="0" hash="_oDmWE9iHHj43xfJOrjt7q" id="1030000" name="No Hat" object="" texture="null"/>
+		<item cost="1500" hash="Lm7pcOIyT5bpzOs5N0.eEq" iconName="HatIconChef01" id="1030001" name="Chef Hat" object="hat01" texture="Hat101"/>
+		<item cost="300" hash="vyc8ue_6rnUyNfAA3d0Voq" iconName="HatIconCone01" id="1030003" name="Clown hat" object="hat03" texture="Hat301"/>
+		<item cost="700" hash="GyQGSC3X70Da6Ph8zXFfsq" iconName="HatIconBunny01" id="1030004" name="White Bunny Ears" object="hat04" texture="Hat401"/>
+		<item cost="1200" hash="rPhrJ5KIV6njImxysPn5fG" iconName="HatIconBunny04" id="1030005" name="Black Bunny Ears" object="hat04" texture="Hat402"/>
+		<item cost="600" hash="dZk4oENH9Dviwlq8W8EeEG" iconName="HatIconBunny03" id="1030007" name="Dark Brown Bunny Ears" object="hat04" texture="Hat403"/>
+		<item cost="750" hash="XgJQYG4eH6WEktMG1MY.sW" iconName="HatIconBunny02" id="1030006" name="Brown Bunny Ears" object="hat04" texture="Hat404"/>
+		<item cost="500" hash="3cKWPIPTcUMWpjw4yQRTva" iconName="HatIconTopHat01" id="1030008" name="Top Hat" object="hat05" texture="Hat201"/>
+		<item cost="1000" hash="dGU4E9kW9PXpNw9Bhi07eq" iconName="HatIconTiara01" id="1030009" name="Tiara" object="hat06" texture="Hat"/>
+		<item cost="600" hash="M7jmA6QYkoS30Yh7Wqf4nq" iconName="HatIconFez01" id="1030011" name="Red Fez" object="hat08" texture="Hat801"/>
+		<item cost="400" hash="gs64sA3MqPxNTYXLm_lsEG" iconName="HatIconFez02" id="1030012" name="Wooden Bucket" object="hat08" texture="Hat802"/>
+		<item cost="1000" hash="iD8_MfnRbWSBEtRcPjhLca" iconName="HatIconViking01" id="1030013" name="Golden Cow Helmet" object="hat09" texture="Hat901"/>
+		<item cost="800" hash="zSu4bwUKq7KCITR9NZpZea" iconName="HatIconViking02" id="1030014" name="Red Star Helmet" object="hat09" texture="Hat902"/>
+		<item cost="1100" hash="mM5T4CGuWQW60zAF80YzUq" iconName="HatIconTopHat03" id="1030015" name="Lucky Green Top Hat" object="hat05" texture="Hat202"/>
+		<item cost="1000" hash="gGCXn9nFbzSWz6R6nsvh0G" iconName="HatIconTopHat02" id="1030016" name="Red Hot Top Hat" object="hat05" texture="Hat203"/>
+		<item cost="3000" hash="RTU88AJ0hXQdwOQyNlf4Ha" iconName="HatIconCheese01" id="1030017" name="Cheesy Hat" object="hat02" texture="Hat501"/>
+		<item cost="3000" hash="qnPUovq4UnY2h2iYRXvtTG" hideGroup="Hair" iconName="HatIconSpaceHelmet01" id="1030018" name="Black Space Helmet" object="hat07" texture="SpaceHelmet"/>
+		<item cost="700" hash="byjULjMPyqzHKVqqFqrFca" iconName="HatIconCat03" id="1030019" name="White Cat Ears" object="hat10" texture="Hat601"/>
+		<item cost="500" hash="ZzMKboLhoH1nQP9nlkS0uW" iconName="HatIconCat02" id="1030020" name="Fox Ears" object="hat10" texture="Hat602"/>
+		<item cost="600" hash="Q2TdWH7b9uI5HuLwQCY9PG" iconName="HatIconCat01" id="1030021" name="Black Cat Ears" object="hat10" texture="Hat603"/>
+		<item cost="750" hash="KiPUcFp5r7Y9Rbd7BGnaea" iconName="HatIconTopHat04" id="1030022" name="Black Top Hat" object="hat05" texture="Hat204"/>
+		<item cost="1500" hash="G74QGtTyVKzzNT6z0yHpRW" iconName="HatIconCone02" id="1030023" name="Elf Hat" object="hat03" texture="Hat302"/>
+		<item cost="2500" hash="Z_ksmSHZmjYj3HdPMddRtW" iconName="HatIconCone03" id="1030024" name="Festive Hat" object="hat03" texture="Hat303"/>
+	</group>
+	
+	<group name="Hair">
+		<item cost="0" hash="NOJ6Ne7HqvZPjkoQbvrH0G" iconName="Hair02" id="1040000" invisible="true" name="Placeholder Hair" object="hair05"/>
+		<item cost="0" hash="DQX3pCOv_eG4JGcMyy6eja" iconName="Hair03" id="1040005" name="Classic" object="hair05"/>
+		<item cost="0" hash="r3c1aJYaIaTUM5h3CykCGG" iconName="Hair08" id="1040007" name="Ponytail" object="hair07"/>
+		<item cost="0" hash="zUsdsIkTy4t5dnC6Iu6bSG" iconName="Hair05" id="1040008" name="Shoulder Long Hair" object="hair08"/>
+		<item cost="300" hash="fktAUh9lQsNR1tTKWFkdjG" iconName="Hair01" id="1040001" name="Fringe" object="hair01"/>
+		<item cost="400" hash="qc3_xpaHzimSVhEWbtW3nW" iconName="Hair07" id="1040002" name="Spike" object="hair02"/>
+		<item cost="300" hash="UR5wGlv8BcXY8JyWzjsn1G" iconName="Hair04" id="1040003" name="Emo" object="hair03"/>
+		<item cost="500" hash="X9ORKmVVRvrI2iZLZNHisW" iconName="Hair02" id="1040004" name="Manga" object="hair04"/>
+		<item cost="500" hash="aneyGpZD0HdrDPlkXmKtia" iconName="Hair09" id="1040006" name="Pigtails" object="hair06"/>
+		<item cost="400" hash="bnt1sAka.uM5eER1xgxU4a" iconName="Hair06" id="1040009" name="Long Hair" object="hair09"/>
+		<item cost="500" hash="iCiBlw3wuR3.lZmc7pfNRq" iconName="Hair10" id="1040010" name="Leah" object="hair10"/>
+		
+		<item cost="500" hash="Y7VfKx.aUBfrzWDWIqTyeq" iconName="Hair11" id="1040011" name="Afro" noHat="true" object="hair13"/>
+		<item cost="400" hash="xh8Zc0UCknIEeVlGH47XVq" iconName="Hair12" id="1040012" name="Mohawk" noHat="true" object="hair14"/>
+		<item cost="500" hash="5RYYm_jKWSGx5XUzEuijoa" iconName="Hair13" id="1040013" name="Waxy" noHat="true" object="hair15"/>
+		<item cost="300" hash="a27qmXQiR41MEyM5rOhfTq" iconName="Hair14" id="1040014" name="Granny" object="hair17"/>
+		<item cost="600" hash="y_MzxNnC8b897zVTmv.7Xq" iconName="Hair15" id="1040015" name="Glamour" object="hair18"/>
+		
+	</group>
+	
+	<group name="Eyes" priority="1">
+		<item cost="0" hash="v8hr1.IVxsGkKBzy1O05Vq" id="1050000" name="Simple Eyes" texture="Eyes"/>
+		<item cost="0" hash="n4Gv.rYchDg5.vc78CBvdG" id="1050001" name="Basic Eyes" texture="Eyes1"/>
+		<item cost="0" hash="6etgGK47.3OG8cnxqQvJlG" id="1050005" name="Dashing Eyes" texture="Eyes5"/>
+		<item cost="0" hash="vWJWJrseOvwY6pAuwJsgBG" id="1050004" name="Puppy Eyes" texture="Eyes4"/>
+		<item cost="400" hash="XdxPM9KsdaQ0Y0wVPBnw6a" id="1050002" name="Luxurious Eyes" texture="Eyes2"/>
+		<item cost="400" hash="l7PW36j.0yK_51FJefwFta" id="1050003" name="Zombie Eyes" texture="Eyes3"/>
+		<item cost="100" hash="lQ4vo39EAn4RFfbpiQwNpa" id="1050006" name="Pretty Eyes" texture="Eyes6"/>
+		<item cost="1000" hash="W1Xn7HVhfONsuJM.CxkN3q" id="1050007" name="Villain Eyes" texture="Eyes7"/>
+		<item cost="1000" hash="RHtMMXK81hjyyhMuCvd.XG" id="1050008" name="Green Eyes" texture="Eyes8"/>
+		<item cost="200" hash="GVaVmq4ADDA1mgd3QiSvTa" id="1050009" name="Beady Eyes" texture="Eyes9"/>
+		<item cost="500" hash="iteOTlV23Il8KHk2qhXmsq" id="1050010" name="Serious Eyes" texture="Eyes10"/>
+		<item cost="200" hash="AQbLOVQVHioUe18p1BHQCq" id="1050011" name="Happy Eyes" texture="Eyes11"/>
+		<item cost="350" hash="UQwPu1cuCS2_uKJeyvPV4q" id="1050012" name="Angry Eyes" texture="Eyes12"/>
+		<item cost="200" hash="r02InUuuA8jPvI6u50RCtW" id="1050013" name="Blue Eyes" texture="Eyes13"/>
+		<item cost="400" hash="xT10iVfg1FQoTrf7lsddna" id="1050014" name="Light Brown Eyes" texture="Eyes14"/>
+		<item cost="400" hash="lNDNxwy1P.z_Hg2urrfj0q" id="1050015" name="Brown Eyes" texture="Eyes15"/>
+		<item cost="500" hash="unb1u8U_JjST_ab948OSvG" id="1050016" name="Smoky Eyes" texture="Eyes16"/>
+		<item cost="800" hash="9mkEDOYR7lXJA.w9I6Xu1G" id="1050017" name="Scary Eyes" texture="Eyes17"/>
+		<item cost="500" hash="NvH1t2UHeKbbcg.VAstKeG" id="1050018" name="Blue Dreamy Eyes" texture="Eyes18"/>
+		<item cost="400" hash="osI0sowY7t3B3uDc9c1I6a" id="1050019" name="Cute Eyes" texture="Eyes19"/>
+		<item cost="1000" hash="J7J8zOOJdGfj5INtfZGj2W" id="1050020" name="Glowing Green Eyes" texture="Eyes20"/>
+		<item cost="200" hash="FgsONzvQtJE.B84yovAXza" id="1050021" name="Pretty Pink Eyes" texture="Eyes21"/>
+	</group>
+	
+	<group name="Mouth" priority="1">
+		<item cost="0" hash="1JHNMKVJSMFuaRkMxAWIhG" id="1060000" name="Happy Mouth" texture="Mouth"/>
+		<item cost="0" hash="JXTJfBRVkTEXeOmv2F.xSa" id="1060008" name="Indifferent" texture="Mouth8"/>
+		<item cost="0" hash="6r7kojwqiKijgaGBsTJlCW" id="1060007" name="Happy" texture="Mouth7"/>
+		<item cost="300" hash="Y15nlxCmcaUOy9Dw1S6tLq" id="1060001" name="Luscious Lips" texture="Mouth1"/>
+		<item cost="300" hash="UGTGI5JYFwgOYtgHU3LzRa" id="1060002" name="Pink Puffy Lips" texture="Mouth2"/>
+		<item cost="200" hash="fn9MsdsXdg0q3pooGs23nG" id="1060003" name="Cute Mouth" texture="Mouth3"/>
+		<item cost="250" hash="pLOlVIsi0D3eyu.0u7AT0q" id="1060005" name="Purple Power Lips" texture="Mouth5"/>
+		<item cost="250" hash="x0Ox3OcEBQAhL1If_VXxBG" id="1060006" name="Hmmm" texture="Mouth6"/>
+		<item cost="300" hash="uLFIiuE.IFLQ2MmpjvsN1q" id="1060004" name="Luscious Red Lips" texture="Mouth4"/>
+		<item cost="250" hash="7OUcJ5d3z6ZMvxQeFj2rhq" id="1060009" name="Glad" texture="Mouth9"/>
+		<item cost="300" hash="RMF.fWsi19SMwBSWhP_W6W" id="1060010" name="Happy 2" texture="Mouth10"/>
+		<item cost="300" hash="FH7FngISTn7wtvaDj1kjrq" id="1060011" name="Teeth" texture="Mouth11"/>
+		<item cost="150" hash="BJNt2jiFKDD57UtVAfil1a" id="1060012" name="V" texture="Mouth12"/>
+		<item cost="1000" hash="PR8exhKkFa5YD3qUxFwvIG" id="1060013" name="Vampire" texture="Mouth13"/>
+		<item cost="200" hash="4CRS0W53yKR4GCsY3UFXpG" id="1060014" name="Smile" texture="Mouth14"/>
+		<item cost="200" hash="Upq6nJgxpWWRggOIMABwXW" id="1060015" name="Sad" texture="Mouth15"/>
+		<item cost="150" hash="WuQ7a3xaIXKsrXuBglbD0G" id="1060016" name="Concerned" texture="Mouth16"/>
+		<item cost="150" hash="XnsDw8_QI5jCoaz9hFGb9G" id="1060017" name="Unhappy" texture="Mouth17"/>
+		<item cost="100" hash="8MsM_YFwIqYpBwA71GbLCa" id="1060018" name="Pretty Pink Lips" texture="Mouth18"/>
+		<item cost="300" hash="DmERJlXxqCLpdlOUuiG4Pa" id="1060019" name="Great Smile" texture="Mouth19"/>
+		<item cost="200" hash="yDFcr4B.GB8xDIiYbwwhaW" id="1060020" name="Pursed Lips" texture="Mouth20"/>
+		<item cost="600" hash="LZ34ILXWf1eCeZgxowyozq" id="1060021" name="Big Tooth" texture="Mouth21"/>
+		<item cost="150" hash="meTM5Ad_SbxtiAJAVsjfXq" id="1060022" name="Glossy Lips" texture="Mouth22"/>
+		<item cost="150" hash="ZzNJk2zBcb4mWCKYl4l0Kq" id="1060023" name="Wavy mouth" texture="Mouth23"/>
+		<item cost="150" hash="mIqm5e5YZIcpJRcP1N7P4W" id="1060024" name="Tight Lipped" texture="Mouth24"/>
+	</group>
+	
+	<group name="Eyebrows" priority="2">
+		<item cost="0" hash="czbmjx4YrcwdpGdbxfontW" id="1070000" name="No Eyebrow" texture="null"/>
+		<item cost="0" hash="PZgtFRdC72cZqIxYQpm8CG" id="1070001" name="Classic EyeBrow" texture="EyeBrow01"/>
+		<item cost="0" hash="RuS_weifT0IZOntEnDcH2G" id="1070002" name="Evil EyeBrow" texture="EyeBrow02"/>
+		<item cost="200" hash="5P.Bv1mT5_MSyMh1KfstZG" id="1070003" name="Thin EyeBrow" texture="EyeBrow03"/>
+		<item cost="200" hash="iTaZiov7sxHCjx5bD7FCnW" id="1070004" name="Soft EyeBrow" texture="EyeBrow04"/>
+		<item cost="200" hash="eChg1rBskIjwlTf6AJtMSa" id="1070005" name="Spooky EyeBrow" texture="EyeBrow05"/>
+		<item cost="250" hash="N1BcE9brwqu5NWIHRHTMNW" id="1070006" name="Sharp EyeBrow" texture="EyeBrow06"/>
+		<item cost="300" hash="0wMXQJxCpVkdLoLb4tEv9W" id="1070007" name="Fluffy EyeBrow" texture="EyeBrow07"/>
+		<item cost="250" hash="bqjDWZmvpVUZfOx3C4p8LG" id="1070008" name="Curvy EyeBrow" texture="EyeBrow08"/>
+		<item cost="300" hash="oLloPG7zkUBawjCkGHeQKG" id="1070009" name="ZigZag EyeBrow" texture="EyeBrow09"/>
+		<item cost="250" hash="_etiPT36VCCgPhR5MsdRAW" id="1070010" name="Arc EyeBrow" texture="EyeBrow10"/>
+		<item cost="250" hash="Y0vGXAeWR6mftiuR.ub5WG" id="1070011" name="Sad EyeBrow" texture="EyeBrow11"/>
+	</group>
+	
+	<group buttonName="FacialFeature" name="Miscellaneous" priority="0">
+		<item cost="0" hash="cnebnEzRfOgGkOYFJMvqja" id="1080000" name="No Extra" texture="null"/>
+		<item cost="600" hash="1vvGSPLLFY9eq94.xUehxq" id="1080001" name="Plaster" texture="Extra01"/>
+		<item cost="500" hash="usCzC6MmJ95ZAKVjF2KsHa" id="1080002" name="scar" texture="Extra02"/>
+		<item cost="500" hash="1zNrKy.XYntbOsxaCVx3iG" id="1080003" name="Lightning" texture="Extra03"/>
+		<item cost="400" hash="YbWccYB86lChrZPmkmu4Yq" id="1080004" name="Scar2" texture="Extra04"/>
+		<item cost="400" hash="4WdF1vpFUPQDKZLHSna1TW" id="1080005" name="Star" texture="Extra05"/>
+		<item cost="300" hash="s13rA1ZTsIqDST7Urd9fma" id="1080006" name="Red Dots" texture="Extra06"/>
+		<item cost="300" hash="MwD6dy9_k3ez7Jp2_y8z_W" id="1080007" name="White Flower" texture="Extra07"/>
+		<item cost="400" hash="TP4CBw1JMA97OkOEbOJQzW" id="1080008" invisible="true" name="Heart" texture="Extra08"/>
+		<item cost="400" hash="ELvd5tne9XaklVQLVOzVzG" id="1080009" name="FacePaint" texture="Extra09"/>
+		<item cost="300" hash="mRm_J12TTjCyHPNGcvo5hq" id="1080010" name="Freckles" texture="Extra10"/>
+		<item cost="300" hash="daVozRaXrIB0klrBFlXEBq" id="1080011" name="Pink Cheeks" texture="Extra11"/>
+	</group>
+	
+	
+	<group buttonName="Beard" name="Facial Hair" priority="2">
+		<item cost="0" hash="RsV6vity3SbJv6D9zhoS4a" id="1090000" name="No Beard" texture="null"/>
+		<item cost="250" hash="X7.wVufUuBN3cHlj99xukq" id="1090001" name="Moustache" texture="Beard01"/>
+		<item cost="200" hash="uWBvchc1DtogWSzL69mjdG" id="1090002" name="Tom" texture="Beard02"/>
+		<item cost="400" hash="wmUAbMwy8bqFzCDHejqHTq" id="1090003" name="Broom" texture="Beard03"/>
+		<item cost="1000" hash="oabfvf0muqGWgW1kNoG3QW" id="1090004" name="Sherif" texture="Beard04"/>
+	</group>
+	
+	<group name="SkinColour">
+		<item cost="0" hash="eeBu.RhBCIVmciETqkXAWG" id="1100000" name="0xFFECE9"/>
+		<item cost="0" hash="J_fTsTufZA_2yeLzxNKnBG" id="1100001" name="0xFFDBC0"/>
+		<item cost="0" hash="l1IR1zBMcat.Co.GYT4N5G" id="1100002" name="0xF9C095"/>
+		<item cost="0" hash="qPiXgo52CxGtGlTpQLq0Va" id="1100003" name="0xDBA163"/>
+		<item cost="0" hash="mUrTWFhFyBcDzU37JveqWW" id="1100004" name="0xBA875C"/>
+		<item cost="0" hash="Nf4QVL2veueLu.d0fXWPCq" id="1100005" name="0xA1613B"/>
+		<item cost="0" hash="AjSHxwkVdgXs6fn566gzMW" id="1100006" name="0x82472E"/>
+		<item cost="0" hash="Ggd42k.o.3r_a3iF0aycaW" id="1100007" name="0x663824"/>
+		<item cost="200" hash="ognCfvufUQUyt0ObO9yhya" id="1100008" name="0xa4dfe3"/>
+		<item cost="200" hash="Hh0XBIX.hlH0ficSAG1A5W" id="1100009" name="0xe3a4dd"/>
+		<item cost="200" hash="0rjreP2h8XuDyTLyQxo3lq" id="1100010" name="0x98e3a0"/>
+		<item cost="200" hash="yJGEriakBCBcrehOdWVUUq" id="1100011" name="0xb3b3b3"/>
+		<item cost="200" hash="Q_OnRwMaaTnX1anwOyS_hq" id="1100012" name="0xa4aee3"/>
+		<item cost="200" hash="diHYRIKRD87SZJQtfoQ9Pa" id="1100013" name="0xffe5a3"/>
+		<item cost="200" hash="5XxAorseAd0ghbJI9umN0a" id="1100014" name="0xcce3e2"/>
+		<item cost="200" hash="EAFXdK4ubLfwwcH5sbypNG" id="1100015" name="0xffffff"/>
+	</group>
+	
+	<group name="HairColour">
+		<item cost="0" hash="BbIpDH0Ti7tDEC3gxRlDoW" id="1200000" name="0xf0ece3"/>
+		<item cost="0" hash="8X_.LcC.TLP9mnER9Q59sG" id="1200001" name="0xf6ebd1"/>
+		<item cost="0" hash="MO9hHdvoeLPmnso1PVUKoG" id="1200002" name="0xc7b8a7"/>
+		<item cost="0" hash="9qV20yp6YZE1HWp9MkBoga" id="1200003" name="0xa09885"/>
+		<item cost="0" hash="ME7rXrqiMIiEzD1bXUThEW" id="1200004" name="0xcda55b"/>
+		<item cost="0" hash="Hfgl1ZTqmRQgsbb3cBI63G" id="1200005" name="0xa9773e"/>
+		<item cost="0" hash="76I4zGA2UUxQXrLsj2czWG" id="1200006" name="0x844921"/>
+		<item cost="0" hash="yy1E..z8FtG_G.eWcr7CcG" id="1200007" name="0x4f3e21"/>
+		<item cost="0" hash="VFOG5HpmL.oHjSxcsJZL5a" id="1200008" name="0x332e26"/>
+		<item cost="200" hash="sCRnHntIXhuW0IZ9MjaALW" id="1200009" name="0xbd4040"/>
+		<item cost="200" hash="DzmfDrLSgMV9Hd71SW93ZW" id="1200010" name="0x852121"/>
+		<item cost="200" hash="8C1pekSWQcYNj.U3msrntG" id="1200011" name="0x541152"/>
+		<item cost="200" hash="RywMPP3Oi2FVjvqgB9ZUhq" id="1200012" name="0x383a7c"/>
+		<item cost="200" hash="BbQs4uWGwsqAtE7YbsERSW" id="1200013" name="0x4cb1aa"/>
+		<item cost="200" hash="Ef5KhTPZ2JMs7tObJB.kTW" id="1200014" name="0x7a69bf"/>
+		<item cost="200" hash="Mo9R0lcA34zIiZ9npl.wTW" id="1200015" name="0xe36298"/>
+	</group>
+</database>

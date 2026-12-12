@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<database xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="appointment.xsd">
+	<group name="Delivery">
+		<item className="DrinkItem01" cost="100" duration="5" hash="XpIfEuReJjprpLTBIb3FnG" id="7000000" name="Glass of Water"/>
+		<item className="DrinkItem02" cost="200" duration="10" hash="MIc6YFX83.VLeWvf6l2ReG" id="7000002" name="Espresso"/>
+		<item className="DrinkItem03" cost="300" duration="20" hash="kZuAphxYkvGI8fIg3VsFfa" id="7000003" name="Coffee"/>
+		<item className="DrinkItem04" cost="400" duration="40" hash="j5MJgRpkAbBU2rfk7R2LIq" id="7000004" name="Tea"/>
+		<item className="DrinkItem05" cost="500" duration="80" hash="mxRW6xhxGq0xc7a3Rf9kzG" id="7000005" name="Chocolate Milkshake"/>
+		<item className="DrinkItem06" cost="600" duration="160" hash="JtshUoOozOl1JGAHpr1zbG" id="7000006" name="Strawberry Milkshake"/>
+		<item className="DrinkItem07" cost="700" duration="320" hash="SGV04RmNCfqioi1GCkyAVW" id="7000007" name="lemonade"/>
+	</group>
+</database>

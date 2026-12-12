@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<database xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="front.xsd">	
+	<group drawPriority="2" name="Window" type="wallAttach,draggable">
+		<item className="Window01" cost="150" hash="jmJ96djeGBpvRo_MZSzLjW" id="2000000" name="Simple Window"/>
+		<item className="Window15" cost="200" hash="VJkIXEkSqCdJW96_r2hLla" id="2000014" name="Basic Window"/>
+		<item className="Window02" cost="400" hash="dmCJhaVImIUTpn_uoclevG" id="2000001" name="Arched Window"/>
+		<item className="Window03" cost="500" hash="oS_4jn0sNlWynwFHiiTora" id="2000002" name="Elegant Window"/>
+		<item className="Window04" cost="500" hash="SxTmtHwjYnU1kZzW2UemAW" id="2000003" name="Glass Window"/>
+		<item className="Window05" cost="700" hash="5iRY8cQrVEyOOu7uRcSBqa" id="2000004" name="Dungeon Window"/>
+		<item className="Window06" cost="700" hash="cK5ZVuNSZCYUbUdgp8pZta" id="2000005" name="Green Window"/>
+		<item className="Window07" cost="1000" hash="GJ4LMmXXiWSM4nTUGRuKBW" id="2000006" name="Large Green Window"/>
+		<item className="Window08" cost="1000" hash="HA0WdXiRfyv1z.kX2rBcKa" id="2000007" name="Chinese Window"/>
+		<item className="Window09" cost="900" hash="yfEnkYojPNNh0fWJ0MO3aG" id="2000008" name="Bamboo Arced Window"/>
+		<item className="Window10" cost="2000" hash="q86E_Axca6Dn8K_mDTUHva" id="2000009" name="Posh Window"/>
+		<item className="Window11" cost="1500" hash="CCDpeVxF8wVvW_6O_Uqa3G" id="2000010" name="Blue Window"/>
+		<item className="Window12" cost="1500" hash="TL9LpBcjRb1quIabDkqd.q" id="2000011" name="Tall Blue Window"/>
+		<item className="Window13" cost="1800" hash="lQ67gcl41fyHqfeupa_6zq" id="2000012" name="Pink Tall Window"/>
+		<item className="Window14" cost="600" hash="YtPGqHpzPSoamcNOi_ZHea" id="2000013" name="Pink Window"/>
+		<item className="Window16" cost="1500" hash="UN96v15rs4t4GtrXpZJ8Pq" id="2000015" name="Moroccan Window"/>
+		<item className="Window17" cost="600" hash="B1A9A._NuIE46FIzJBccnq" id="2000016" name="Cute Wooden Window"/>
+		<item className="Window18" cost="800" hash="ltK7aaNif7pnOnN5538Epa" id="2000017" name="Japanese Window"/>
+		<item className="Window19" cost="850" hash="_80ForSsBkxFsylJAvp6oG" id="2000018" name="Red Retail Window"/>
+		<item className="Window20" cost="550" hash="w78w61kryoIYeshOg2T1Ja" id="2000019" name="Small Glass Window"/>
+		<item className="Window21" cost="900" hash="7YmUiWgqEgtJpV933aLd4W" id="2000020" name="Underwater Window"/>
+		<item className="Window22" cost="900" hash="TIJaZupE3rbKpDfKzN230W" id="2000021" name="Autumn Window"/>
+		<item className="Window23" cost="900" hash="SXaW6lFIDNdYd3VWnW4nCG" id="2000022" name="Gingerbread Window"/>
+		<item className="Window24" cost="1400" hash="GqDLNwwd8KmDycbgzMlOaq" id="2000023" name="Igloo Window"/>
+		<item className="Window25" cost="700" hash="tML3XambyVVTPcwi04auqa" id="2000024" name="Saloon Window"/>
+		<item className="Window26" cost="550" hash="9rToe_XFceQowcNGb4g_eq" id="2000025" name="Porthole"/>
+		<item className="Window27" cost="1200" hash="kJcpZhqMfGLoJP7QzkfQAG" id="2000026" name="Classy Black Window"/>
+		<item className="Decor71" cost="1100" hash="52aCwpVIifRm43bUyd1y0a" id="2000027" invisible="true" isNew="true" name="Lovely Window"/>
+		<item className="Decor74" cost="800" hash="cFKo3D.uxytNJUbhWahBMa" id="2000028" invisible="true" isNew="true" name="Lovely White Window"/>
+		<item className="Decor75" cost="1000" hash="AAdviJjhG7W8CMbas0Vv6G" id="2000029" invisible="true" isNew="true" name="Lovely Pink Window"/>
+	</group>
+	
+	<group drawPriority="2" name="Door" type="wallAttach,onFloor,draggable">
+		<item className="Door12" cost="150" hash="5qeJoo7bnaKPLMOndAMwkW" id="2010000" name="Broken Door"/>
+		<item className="Door13" cost="200" hash="7TbvsFLScPzD8r1NikRQ.G" id="2010012" name="Basic Door"/>
+		<item className="Door01" cost="250" hash="bJhJ5yOcOwZJyyKZVTL4ca" id="2010001" name="Simple Door"/>
+		<item className="Door07" cost="700" hash="lm2PrIOVGTpDbJWgqyYEPG" id="2010002" name="Elegant Door"/>
+		<item className="Door02" cost="1000" hash="grPn0OdeYH9y7jR3rWbG7a" id="2010003" name="Elegant Double Door"/>
+		<item className="Door03" cost="1200" hash="TiZEebL9YynAo94xcpVJ7q" id="2010004" name="Dungeon Door"/>
+		<item className="Door06" cost="2000" hash="fKEJ7eloe0L0AnVmN0nlYa" id="2010005" name="Glass Door"/>
+		<item className="Door04" cost="4000" hash="Jr8_602D6eEBh9dr5fb7Jq" id="2010006" name="Glass Double Door"/>
+		<item className="Door05" cost="4000" hash="jnvk3mGEC60F0YsvXff.7W" id="2010007" name="Posh Double Door"/>
+		<item className="Door09" cost="600" hash="wFvHV_6GpSv8FesKOMQaaa" id="2010008" name="Green Door"/>
+		<item className="Door08" cost="1200" hash="90qROmvyWqgUyDSh7DtQaG" id="2010009" name="Chinese Double Door"/>
+		<item className="Door10" cost="1400" hash="XBtPWMEZkIIgncTPG_0i8G" id="2010010" name="Pink Door"/>
+		<item className="Door11" cost="700" hash="92V_UQ3Q4S0AZM9yvir42q" id="2010011" name="Blue Door"/>
+		<item className="Door14" cost="1500" hash="lsvoujVkp17cjigKFVElCa" id="2010013" name="Moroccan Door"/>
+		<item className="Door15" cost="800" hash="Z4GRX599e7WYQgX8hQLwkG" id="2010014" name="Cute Wooden Door"/>
+		<item className="Door16" cost="3600" hash="4c3_9u56ByEkbPYkK8g9kW" id="2010015" name="Japanese Door"/>
+		<item className="Door17" cost="3500" hash="ajbXV37Z2OKwZaIgX.87DG" id="2010016" name="Red Retail Door"/>
+		<item className="Door18" cost="4500" hash="dRVVcOOCJDEDJbRcIHuXwG" id="2010017" name="Store Front"/>
+		<item className="Door19" cost="1000" hash="vHJIFNQRztOpyRBAlx0JyW" id="2010018" isNew="true" name="Crypt Door"/>
+		<item className="Door20" cost="1200" hash="0hs_mIh_T34msOz.mkLNTq" id="2010019" name="Underwater Door"/>
+		<item className="Door21" cost="1100" hash="ETR8T3KfNKJTWE7Y9FZ.jq" id="2010020" name="Autumn Door"/>
+		<item className="Door22" cost="1500" hash="3JWmbpEBUrNYBGp7cUu.YG" id="2010021" name="Gingerbread Door"/>
+		<item className="Door23" cost="1300" hash="a.DwAKl4mwxIWHZpBStbeG" id="2010022" name="Igloo Doorway"/>
+		<item className="Door24" cost="900" hash="HIqNUMt2Yvuv2L.qGD.ocq" id="2010023" name="Saloon Door"/>
+		<item className="Door25" cost="400" hash="PqssWO3MPgJOuLi8SZhOxG" id="2010024" name="Ship Door"/>
+		<item className="Door26" cost="2500" hash="66nluNYRv8jEP5Yj9PwVbG" id="2010025" name="Classy Black Door"/>
+		<item className="Door27" cost="700" hash="9aCSlaQUJ3ggKszNqisXOW" id="2010026" invisible="true" isNew="true" name="Lovely Door"/>
+		<item className="Door28" cost="4000" hash="2N2Utu1OsSeEktLbHSlLXq" id="2010027" invisible="true" isNew="true" name="Large Red Heart Door"/>
+		<item className="Door29" cost="4000" hash="Kh7ycdb3vH9xfTNO237COq" id="2010028" invisible="true" isNew="true" name="Large Pink Heart Door"/>
+	</group>
+	
+	<group drawPriority="2" name="Roof" type="roof">
+		<item className="Roof03" cost="200" hash="LEWOJ7i14CYkfFvKqlu6MG" id="2020002" name="Brown Cap Roof"/>
+		<item className="GoodRoof" cost="300" hash=".t682W7LRJEeX5ZncFLt0G" id="2020001" name="Red Tile Roof"/>
+		<item className="CrapRoof" cost="700" hash="iLDNHroJBKV3GY2arSVP3G" id="2020000" name="Fancy Roof"/>
+		<item className="Roof04" cost="1200" hash="3Vso_4f_5FVMhcWPzjmtga" id="2020003" name="Green Tile Roof"/>
+		<item className="Roof05" cost="1900" hash="PRDZ111J013TJbzwMOJNSW" id="2020004" name="Antique Glass Roof"/>
+		<item className="Roof06" cost="1400" hash="2aYYb_VL74Su2dLh8kN2pW" id="2020005" name="Old European Roof"/>
+		<item className="Roof07" cost="400" hash="BuVwQZdo6odc2aGs0BDXBW" id="2020006" name="Eastern Roof"/>
+		<item className="Roof08" cost="9000" hash="sM4hKdJfU7ROFG7.edgBOq" id="2020007" name="Castle Roof"/>
+		<item className="Roof09" cost="10000" hash="RYHHzFIqpvSHs1cP4wozca" id="2020008" name="Golden Dome Roof"/>
+		<item className="Roof10" cost="12000" hash="BDzPmw5uGaZqvkXrcuBZHG" id="2020009" name="Viking Roof"/>
+		<item className="Roof11" cost="1200" hash="qa91k6Jip7Mrzd3xNrep9W" id="2020010" name="Ruined Roof"/>
+		<item className="Roof12" cost="1600" hash="qbanLjO04qyGD2xF8PMjCq" id="2020011" name="Blue Tiled Roof"/>
+		<item className="Roof13" cost="1400" hash="NTCemG98_vPyvD_JQF3vyq" id="2020012" name="Pink Tiled Roof"/>
+		<item className="Roof14" cost="15000" hash="Byl.kOXZ3ZibBsgOEZiW5a" id="2020013" name="Submarine Roof"/>
+		<item className="Roof15" cost="6500" hash="iAo9hKxgLK67.NMepZwCIW" id="2020014" name="Greek Roof"/>
+		<item className="Roof16" cost="5000" hash="dRYuOCZvGBfgO2XJq1qH3G" id="2020015" name="Mushroom Roof"/>
+		<item className="Roof17" cost="6500" hash="9GJ3iTtEsGUzwhGGm20iLG" id="2020016" name="Burger Roof"/>
+		<item className="CupcakeRoof" cost="5500" hash="QCxx7dvvC0iTWPbmhbr4KG" id="2020017" name="Cupcake Roof"/>
+		<item className="NestRoof" cost="8000" hash="x5w53XB9Bi0aR7_5Ma2QEq" id="2020018" name="Giant Nest Roof"/>
+		<item className="SpookyRoof" cost="8000" hash="4iiCd2NQRAk6hRqUB2PNDa" id="2020019" isNew="true" name="Spooky Roof"/>
+		<item className="Roof18" cost="9500" hash="QBF0MHDlpGTSZ2mN.KAyfW" id="2020020" name="Circus Tent"/>
+		<item className="Roof19" cost="18000" hash="nhVlM71udEl.bAWqiF01uG" id="2020021" name="Giant Clam Roof"/>
+		<item className="Roof20" cost="14000" hash="LPwrT_Z5P9RO4CxfSOszDq" id="2020022" name="Autumn Roof"/>
+		<item className="Roof21" cost="12000" hash="Bp8xgXpgB.RPnQdHMcbXlW" id="2020023" name="Snowy Roof"/>
+		<item className="Roof22" cost="22000" hash="NLXEsWMOE7HXIIBXt02y.G" id="2020024" name="Gingerbread Roof"/>
+		<item className="Roof23" cost="14000" hash="K7P6beKcE75GzgZ6Nb7a0G" id="2020025" name="Icy Roof"/>
+		<item className="Roof24" cost="12500" hash="EHq.X8j_Lu63BA57ZBAoJq" id="2020026" name="Igloo Roof"/>
+		<item className="EgyptianRoof" cost="10000" hash="RLIxujPBNNvF5ianedfDzq" id="2020027" name="Egyptian Roof"/>
+		<item className="SaloonRoof" cost="8000" hash="8SAYHWFQPizy2uL7QqzV2a" id="2020028" name="Saloon Roof"/>
+		<item className="Roof25" cost="4000" hash="FHFiHnWbkxCt_9e2w_laSq" id="2020029" name="Pirate Ship Roof"/>
+		<item className="Roof26" cost="13000" hash="abM2nu_3YPsdwVO1a.N8oW" id="2020030" name="Classy Black Roof"/>
+		<item className="Roof27" cost="7000" hash="9_mnYhpwa5X.wFWv5uf4bW" id="2020031" name="Traditional Chinese Roof"/>
+		<item className="Roof28" cost="14000" hash="JsM2qGmSL_Y1dtLgzZvo6W" id="2020032" invisible="true" isNew="true" name="Lovely Roof"/>
+	</group>
+	
+	<group buttonName="Wall" drawPriority="3" name="Wall Decoration" type="wallAttach,draggable">
+		<item className="Decor01" cost="300" hash="08wwubV1e3XWM3HdqpbSeq" id="2030000" name="Simple Menu Sign"/>
+		<item className="Decor02" cost="500" hash="8ZXHLcMc1VhwaXK8XuL..a" id="2030001" name="Elegant Menu Sign"/>
+		<item className="Decor03" cost="700" hash="qw0IrnadcylmsbfJZFdxeG" id="2030002" name="Torch"/>
+		<item className="Decor04" cost="700" hash="9n9OxFaxKttirMkVGQYmva" id="2030003" name="Lantern"/>
+		<item className="Decor05" cost="800" hash="Rp8FqXLg_TGxrQKJctan0G" id="2030004" name="Blue Striped Canopy"/>
+		<item className="Decor06" cost="5000" hash="xEBibP3xfbrsowLNZJ0.tq" id="2030005" name="Windmill Blades"/>
+		<item className="Decor07" cost="1200" hash="spXy2zNtfXfj1tOHNCz5qq" id="2030006" name="Purple Canopy"/>
+		<item className="Decor08" cost="400" hash="9IsQP.ePdPFeKBzeLPz.0G" id="2030007" name="Classic Wall Lamp"/>
+		<item className="Decor09" cost="500" hash="LMU37X3Wng6w0H55I8id4W" id="2030008" name="Flowerbed"/>
+		<item className="Decor10" cost="500" hash="mQ8QRiqDZ7nAzaLu_wyljq" id="2030009" name="Air Vent"/>
+		<item className="Decor11" cost="800" hash="EnyXQJaMtj7k5oNrdsD.xq" id="2030010" name="Royal Flag"/>
+		<item className="Decor12" cost="1000" hash="SrfVJytxfntFbsLqNhc3xq" id="2030011" name="Neon Sign"/>
+		<item className="Decor13" cost="500" hash="1U8tZH9RTTCfxOAbKlLHWa" id="2030012" name="Overgrowth"/>
+		<item className="Decor15" cost="600" hash="m_RlhWXs9d7yG65LNOf2Gq" id="2030013" name="Fish Sign"/>
+		<item className="Decor16" cost="1200" hash="pZxEb8A2wjn3GuFvefKUTq" id="2030014" name="Tako Sign"/>
+		<item className="Decor17" cost="1250" hash="qMJTndW_gGqXZIKI7Bkmra" id="2030015" name="Open Neon Sign"/>
+		<item className="Decor18" cost="700" hash="UtYdL.CdEWMNYEJsJg8Q5q" id="2030016" name="Ninja Star"/>
+		<item className="Decor19" cost="450" hash="vosutVf42Ikk6lwZkJdTca" id="2030017" name="Cafe Metal Sign"/>
+		<item className="Decor20" cost="1000" hash="uUded83AsJBbzMl5Te8Vcq" id="2030018" name="Red Tile Canopy"/>
+		<item className="Decor21" cost="850" hash="AzIThCcaf3J44SYtbFVUVa" id="2030019" name="Japanese Lantern"/>
+		<item className="Decor22" cost="650" hash="FQ.3448eFDg6QKRiKQMXXG" id="2030020" name="Ramen Sign"/>
+		<item className="Decor23" cost="600" hash="uG46bv9Yq34cxTZFbv03AG" id="2030021" name="Red Ramen Sign"/>
+		<item className="Decor24" cost="600" hash="PBCsDoH5Wo1tL1MDe9rxbG" id="2030022" name="Hanging Flowerpot"/>
+		<item className="Decor25" cost="650" hash="G1Sd2sO3XxLSEaPAVENpRa" id="2030023" name="Golden Sign"/>
+		<item className="Decor26" cost="450" hash="mEFfG6O5_Hq0pWmQq_vuZG" id="2030024" name="Green Menu Sign"/>
+		<item className="Decor27" cost="1350" hash="L9hev4Mm6QiZsNyDZ64IQa" id="2030025" isNew="true" name="Ghost"/>
+		<item className="Decor28" cost="600" hash="ZwAsthP1YV5gqjRAL8gpnW" id="2030026" name="Large Shield"/>	
+		<item className="Decor29" cost="2500" hash="Sp9Ul9ASnWuQHfTHSgZb1q" id="2030027" name="Large Fluffy Cloud"/>	
+		<item className="Decor30" cost="1800" hash="Su5wiwQeBJJVGCPX3rwhqW" id="2030028" name="Small Fluffy Cloud"/>	
+		<item className="Decor31" cost="400" hash="U18BZiPfJ.tilE3cG7XD3G" id="2030029" name="White Seashell"/>	
+		<item className="Decor32" cost="600" hash="j2Kv2onZBjrnEXANH42qsG" id="2030030" name="Pink Seashell"/>	
+		<item className="Decor33" cost="2000" hash="ry4S2HDAtxJScM9nCdigYW" id="2030031" name="Angelfish"/>
+		<item className="Decor34" cost="1200" hash="9wevgxzWPf2Y_2o4gCKuxW" id="2030032" name="Discusfish"/>
+		<item cash="3" className="Decor35" hash="zCOPf44LlCcwWYeztuNYgG" id="2030033" name="Demekin Goldfish"/>
+		<item className="Decor36" cost="1500" hash="IWS3r04SAsuWVaxspHnt4q" id="2030034" name="Autumn Leaf Red"/>
+		<item className="Decor37" cost="500" hash="hPK2mN2pYdDXRc7QJMZr2q" id="2030035" name="Autumn Leaf Green"/>
+		<item className="Decor38" cost="700" hash="jmZXStg_kaYiUZZRY1LKea" id="2030036" name="Autumn Leaf Orange"/>
+		<item className="Decor39" cost="1400" hash="4dgU1bhKE2ew0djQv5cuYG" id="2030037" name="Angel Decor"/>
+		<item className="Decor40" cost="1500" hash="MnOPjFNLupdBo3bMMSJS3G" id="2030038" name="Holly"/>
+		<item className="Decor41" cost="1700" hash="matuh0XiFsOVkoEWGz2lWa" id="2030039" name="White Holly"/>
+		<item className="Decor42" cost="1400" hash="lzQ2ncqwp9CROT.6KsncWq" id="2030040" name="Candy Swirl"/>
+		<item className="Decor43" cost="200" hash="x1QJ4KODltpC.3ijW68SuG" id="2030041" name="Green Bubblegum"/>
+		<item className="Decor44" cost="100" hash="FUW9.JkFi4kAN826TK_sXa" id="2030042" name="Orange Bubblegum"/>
+		<item className="Decor45" cost="600" hash="hwhwBXqG21Ub3biksOq1Ca" id="2030043" name="Pink Bubblegum"/>
+		<item className="Decor46" cost="400" hash="8lmnFBNNXs3mHIF79DyFSW" id="2030044" name="Red Bubblegum"/>
+		<item className="Decor47" cost="1100" hash="Oldxq5U6K6Bf0uR._cWVsG" id="2030045" name="Red Wine Gum"/>
+		<item className="Decor48" cost="800" hash="SxyOISREwJ6hvdyGAzFd_W" id="2030046" name="Green Wine Gum"/>
+		<item className="Decor49" cost="1300" hash="KikQ66vLlqrN94JTKPGIVa" id="2030047" name="Pink Wine Gum"/>
+		<item className="Decor50" cost="600" hash="wUb9Tzi0.Os..HWXfBM52a" id="2030048" name="Orange Wine Gum"/>
+		<item className="Decor51" cost="800" hash="ZyTWHvLkK7q.oZI1pjv7gG" id="2030049" name="Candy Cane Decor"/>
+		<item className="Decor52" cost="900" hash="vvc6UihAvAfjyN9YXD.K2q" id="2030050" name="Ice Crystal"/>
+		<item className="Decor53" cost="1600" hash="JFrh3WBEHlf0oo6dGO0PeW" id="2030051" name="Golden Bells"/>
+		<item className="Decor54" cost="1200" hash="BsExeyCThzN6wImro.WhCW" id="2030052" name="Festive Sock Decor"/>
+		<item className="Decor55" cost="1600" hash="J5nE5ANrJ2AZqGXQU6oWWq" id="2030053" name="Golden Balloon"/>
+		<item className="Decor56" cost="1400" hash="ApzeZiTaPGpo0PJyQ9rAcG" id="2030054" name="Red Balloon"/>
+		<item className="Decor57" cost="1400" hash="RP6nOcob.h4hWnmlbIOHyW" id="2030055" name="Blue Balloon"/>
+		<item className="Decor58" cost="1600" hash="rVg7UVemx9tZZeAwNZOODa" id="2030056" name="Pink Balloon"/>
+		<item className="Decor59" cost="2500" hash="wfu55SE2ALQNvIKphoiLaq" id="2030057" name="Happy New Year Sign"/>
+		<item className="Decor60" cost="400" hash="QM_CEqI8N6wlJycS6P5COq" id="2030058" name="Oil Lamp"/>
+		<item className="Decor61" cost="900" hash="I.FpQKYrBYa8c9XkwCJ2Ja" id="2030059" name="Cow Skull"/>
+		<item className="Decor62" cost="1200" hash="8RHDOAarwKkvj4RTKxmr_a" id="2030060" name="Saloon Sign"/>
+		<item className="Decor63" cost="600" hash="CQ.RJGuXZvxP_FQ0.IVTQW" id="2030061" name="Wanted Poster"/>
+		<item className="Decor64" cost="600" hash="pctZlj5ysKpDW4Xxru6d5q" id="2030062" name="Pirate Flag Decor"/>
+		<item className="Decor65" cost="900" hash="ejCKaw9dJiwpHTPYJ2mU_a" id="2030063" name="Sword Decor"/>
+		<item className="BulletHolesDecor" cost="700" hash="bayTA47_AbxMyr62aMsbJq" id="2030064" name="Bullet Holes Decor"/>
+		<item className="FirecrackerDecor" cost="800" hash="8.6yQ8Jtq1DL4OIJYR53eG" id="2030065" name="Firecracker Decor"/>
+		<item className="Decor66" cost="800" hash="N7GHVyfkteOWrRZdW2rZCW" id="2030066" invisible="true" isNew="true" name="Rose Decor"/>
+		<item className="Decor67" cost="1200" hash="VPcC49UARuTpX_SdEXZC1W" id="2030067" invisible="true" isNew="true" name="Lovely Canopy"/>
+		<item className="Decor68" cost="1000" hash="d_ZBFPARZK926Wz8BDJCcW" id="2030068" invisible="true" isNew="true" name="Red Canopy"/>
+		<item className="Decor69" cost="600" hash="qaoMA8cIViZDoFiZZajS4W" id="2030069" invisible="true" isNew="true" name="Heart Wreath"/>
+		<item className="Decor70" cost="800" hash="gbrWHz5SiGLxHP0VticHfa" id="2030070" invisible="true" isNew="true" name="Pink Bow"/>
+		<item className="Decor72" cost="600" foodKingFeed="true" hash="c6ACQMELqcxSv3TpJXGDaq" id="2030071" invisible="true" isNew="true" name="Red Heart"/>
+		<item className="Decor73" cost="700" foodKingFeed="true" hash="OEKyVQ_VMeBns0LwelXY_q" id="2030072" invisible="true" isNew="true" name="Golden Heart"/>
+
+	</group>
+	
+	<group buttonName="Lamp" drawPriority="3" name="Street Decoration" type="onFloor,draggable">
+		<item className="Ground01" cost="250" hash="minZso81bqqRKa_94_OBKq" id="2040000" name="Plant"/>
+		<item className="Ground02" cost="200" hash="nh4_Ll0orpem4oo08cYQWa" id="2040001" name="Bush"/>
+		<item className="Ground03" cost="600" hash="AmwkiP_MhmK6OyyyiHSYIq" id="2040002" name="Flower bed"/>
+		<item className="Ground04" cost="700" hash="K8OYgaxXkCp1Byi9ezE5na" id="2040003" name="Pine Tree"/>
+		<item className="Ground05" cost="900" hash="4uTmd56pxNMzdrmrhm3Gvq" id="2040004" name="Bamboo"/>
+		<item className="Ground06" cost="1000" hash=".L9n9MM_Ju81lQoZ4pD0xW" id="2040005" name="Bonzai"/>
+		<item className="Ground07" cost="700" hash="yubb.K71mGuVhBrL74e5WG" id="2040006" name="Small Tree"/>
+		<item className="Ground08" cost="1200" hash="eLS6d23_y_9b5Z4kqMVjpa" id="2040007" name="Palmtree"/>
+		<item className="Ground09" cost="1100" hash="d6fPwhgpY.KeTk_zw_SVja" id="2040008" name="Autumn Tree"/>
+		<item className="Ground10" cost="1200" hash="KC_uN_TIQGkJmSAc7qcZIG" id="2040009" name="Large Tree"/>
+		<item className="Ground11" cost="900" hash="M.tdA5OCjnl4nmmN5.WFSW" id="2040010" name="Large Cactus"/>
+		<item className="Ground12" cost="300" hash="rkUEdmeZTBIXk5kMKzaCzq" id="2040011" name="Trashcan"/>
+		<item className="Ground13" cost="1000" hash="P9f6LL3FznLU4TbwF5.uLa" id="2040012" name="Bench"/>
+		<item className="Ground14" cost="600" hash="pDztwCHNB8wTPiBMerskzW" id="2040013" name="outdoor Seating"/>
+		<item className="Ground15" cost="700" hash="iOnu8PX7KCTv9Z0FSm60wW" id="2040014" name="Greek Collumn"/>
+		<item className="Ground16" cost="400" hash="oA5AxWe_fHeKcwTWQKQ.xG" id="2040015" name="Wooden Fence"/>
+		<item className="Ground17" cost="600" hash="8yaKgpL0D_adpYmYWPtDEG" id="2040016" name="Rope Barrier"/>
+		<item className="Ground18" cost="300" hash="1E926a6KkIkYItQXPBiY3a" id="2040017" name="Wooden Menu Board"/>
+		<item className="Ground19" cost="1500" hash="1IlCVDxeIvg4bd6nAUWM_q" id="2040018" name="Icecream Cone Figurine"/>
+		<item className="Ground20" cost="1000" hash="xSB9R4pWbZQwkmxY7XbEOq" id="2040019" name="Burger Figurine"/>
+		<item className="Ground21" cost="1000" hash="RpyQKv3nZOHq5GzterSHbW" id="2040020" name="Chalk Menu Board"/>
+		<item className="Ground22" cost="1800" hash="VlOog7Z9xPMf8PcDNP84iW" id="2040021" name="Papa Mascot"/>
+		<item className="Ground23" cost="1900" hash="m_HiyL9vtrKiNntLNhagUG" id="2040022" name="Garden Pagoda"/>
+		<item className="Ground26" cost="40000" hash="oi76FAa4T3qesotxJTCWlW" id="2040025" name="Grazing Bison"/>
+		<item className="Ground24" cost="60000" hash="FibLciizV6WY9a2jj1L66q" id="2040023" name="Easter Island Statue"/>
+		<item className="Ground25" cost="60000" hash="D5zo6VoMncyTRKekOn7l1G" id="2040024" name="Rocket Ship"/>
+		<item className="Ground27" cost="1300" hash="_92x0N3UyQzS3NhhBXdFWG" id="2040026" name="Country Chick"/>
+		<item className="Ground28" cost="2200" hash="tPD43QIqxUhSm5_TAXOYgG" id="2040027" name="Country Hen"/>
+		<item className="Ground29" cost="1500" hash="qBlOT.FPPvEfc5i7Ce6eAa" id="2040028" name="Lion Statue"/>
+		<item className="Ground30" cost="2500" hash="uzOXuudd8c6aTS6ZxNBzaG" id="2040029" name="Water Fountain"/>
+		<item className="Ground31" cost="350" hash="NwNBWSdgj4aCZghUed1l2q" id="2040030" name="Country Fence"/>
+		<item className="Ground32" cost="900" hash="bGyBBUlsFZtCxzbkXvRrRq" id="2040031" name="Jungle Fern"/>
+		<item className="Ground33" cost="550" hash="UT98UuWGO_MpITRKqOOM6W" id="2040032" name="Jungle Growth"/>
+		<item className="Ground45" cost="1500" hash="5gjhLTAy0YDHQmJQEF3YeW" id="2040044" name="Jungle Statue"/>
+		<item className="Ground34" cost="1100" hash="rawQcPkSk9bB7Gn4.Y16pa" id="2040033" name="Jungle Trees"/>
+		<item className="Ground35" cost="700" hash="2Gk5sAfQaJUU.66HEQACaG" id="2040034" name="Sago Palm"/>
+		<item className="Ground36" cost="1100" hash="2kASDGaWdZmdJ53.L5Dy.q" id="2040035" name="Tropical Palm"/>
+		<item className="Ground37" cost="2250" hash="iMB7ZEDNXoLA_cpuRsDlSq" id="2040036" name="Mermaid Statue"/>
+		<item className="Ground38" cost="100000" hash="5mM6wUmSjKG4e3UNa02NjG" id="2040037" invisible="true" name="Chinese sign"/>
+		<item className="Ground39" cost="100000" hash="P.SByo8pScd7KPSole_E0q" id="2040038" invisible="true" name="Chinese sign"/>
+		<item className="Ground40" cost="450" hash="9xs3dQHMAcSWtx2XH95BNG" id="2040039" name="Anchor"/>
+		<item className="Ground41" cost="800" hash="z7x2ZyzxvgRo9mbtdw2gjq" id="2040040" name="Chinese Street Lamp"/>
+		<item className="Ground42" cost="650" hash="4n1stYCCc0ffcUZs0irjXW" id="2040041" name="Street Lamp"/>
+		<item className="Ground43" cost="1400" hash="JctrnqEsVyyz8EDt0iZZBG" id="2040042" name="Crazy Robot Chef"/>
+		<item className="Ground44" cost="1650" hash="YeudvGVWaDbM3Bq7W9Bbhq" id="2040043" name="Crazy Robot Waiter"/>
+		<item className="Ground46" cost="650" hash="QBWkUjQ22b6nojpm16zkrG" id="2040045" name="Elegant Tree"/>
+		<item className="Ground47" cost="1200" hash="hFJEAqEyp45FeGk2oYO3AG" id="2040046" name="Elegant Menu Board"/>
+		<item className="Ground48" cost="1100" hash="HDN4kS4PjQN79IItTggx5W" id="2040047" isNew="true" name="Frankenstein Statue"/>
+		<item className="Ground49" cost="1200" hash=".3_WFMmLrd0FYKa87nFjVa" id="2040048" isNew="true" name="Mummy"/>
+		<item className="Ground50" cost="950" hash="L1D5c2qYzC9TMFY6N5BbeG" id="2040049" isNew="true" name="Chong o'Lantern"/>
+		<item className="Ground51" cost="1000" hash="a2W2YPMwOgYFh7i9xXBwfa" id="2040050" isNew="true" name="Tommy o'Lantern"/>
+		<item className="Ground52" cost="900" hash="YThBiN8Dangn3MASuDmUjq" id="2040051" isNew="true" name="John o'Lantern"/>
+		<item className="Ground53" cost="1500" hash="LT9wZ56fA2xo8mCIqOc8Qq" id="2040052" isNew="true" name="Scary Tree"/>
+		<item className="Ground54" cost="1000" hash="I79Tkkav5IXWOQholz5bFq" id="2040053" isNew="true" name="Spooky Street Lamp"/>
+		<item className="Ground55" cost="950" hash="XzYexOIkgYcsJvAheCcAHG" id="2040054" isNew="true" name="Vital o'Lantern"/>
+		<item className="Ground56" cost="900" hash="HwOFJW_hXNuyDIQeJinlmG" id="2040055" isNew="true" name="Will o'Lantern"/>
+		<item className="Ground57" cost="1200" hash="TKYfxu1BALHd0nCMoJB4fa" id="2040056" isNew="true" name="Michelle o'Lantern"/>
+		<item className="Ground59" cost="900" hash="u47WnsZ9A5h8prSiCZ9j2q" id="2040057" isNew="true" name="Ken o'Lantern"/>
+		<item className="Ground60" cost="950" hash="UgEr9HfGKMZRrh03ELX3bW" id="2040058" isNew="true" name="Flavia o'Lantern"/>
+		<item className="Ground58" cost="1200" hash="PVI2zSlTNXcEfoWHAusvfG" id="2040059" isNew="true" name="Scarecrow"/>
+		<item className="SeaLion" cost="800" hash="ue9VMmPk3z55TlpA7IK5Fq" id="2040060" name="Sea Lion Decor"/>
+		<item className="Ground61" cost="2500" hash="gs411uZF.R7oLn7F4p95Mq" id="2040061" name="Pegasus Statue"/>
+		<item className="Ground62" cost="1900" hash="xEX4.IUGL4BDXx6l.nofWq" id="2040062" name="Hermes Statue"/>
+		<item className="Ground63" cost="700" hash="GVpeIeHxE2X6QoGroSuJoq" id="2040063" name="Greek Pot"/>
+		<item className="Ground64" cost="1200" hash="GRRnPNOLCx1gu12YcAe_WW" id="2040064" name="Tall Seaweed"/>
+		<item className="Ground65" cost="800" hash="l45qgf_3DVc03Q0uP5ik1W" id="2040065" name="Green Seaweed"/>
+		<item className="Ground66" cost="500" hash="k94qBu0Ovl5TORek_hvqAa" id="2040066" name="Brown Seaweed"/>
+		<item className="Ground67" cost="1300" hash="Yf32LhlX0q40erL2SR_Jdq" id="2040067" name="Conus"/>
+		<item className="Ground68" cost="1300" hash="21ejkB7kL4oxrCB8W3jxSa" id="2040068" name="Nautilus"/>
+		<item className="AutumnTree01" cost="1900" hash="HKAAPPs6LeDse.WfMUZ33a" id="2040069" name="Autumn Tree Red"/>
+		<item className="AutumnTree02" cost="1500" hash="dmb3TvsQc5D_1Oq1OkS1SW" id="2040070" name="Autumn Tree Orange"/>
+		<item className="AutumnTree03" cost="3000" hash="An6R73Cj9.LCiTjtFcA5fq" id="2040071" name="Autumn Tree Yellow"/>
+		<item className="Ground69" cost="1800" hash="TWYAz7IsUdoih9ublq3D2G" id="2040072" name="Santa Statue"/>
+		<item className="Ground70" cost="1800" hash="IFij0YewmpGQHcw4Rp0GjG" id="2040073" name="Pine Tree"/>
+		<item className="Ground71" cost="3000" hash="DXmDtBpvkDVFEv_F385sJa" id="2040074" name="Snowy Pine Tree"/>
+		<item className="Ground73" cost="2400" hash="oN_TV_mLZS07MVroWvjk8q" id="2040075" name="Gingerbreadman"/>
+		<item className="Ground72" cost="1900" hash="hLF2R1I29_MHUa5vi4DCOq" id="2040076" name="Gingerbread Tree"/>
+		<item className="Ground75" cost="2000" hash="dvPfRYhIOYIKO6.yTNwWfG" id="2040077" name="Giant Candy Cane"/>
+		<item className="Ground76" cost="800" hash="ws6XmUCMYM6tgnFE7y6n8a" id="2040078" name="Snowy Sign"/>
+		<item className="Ground74" cost="3500" hash="0SmPcf77YSFqkMO2UknSza" id="2040079" name="Snowy Tree"/>
+		<item className="Ground77" cost="1600" hash="_tQq4p4ZK.G6YDlnUAuIta" id="2040080" name="Penguin Statue"/>
+		<item cash="3" className="Ground78" hash="poSwb6ewm3TRI.lujZxTdG" id="2040081" name="Candy Cane Lamp"/>
+		<item className="Ground79" cost="400" hash="e_RcFDbW1.nzB4DMblyuqW" id="2040082" name="Green Present"/>
+		<item className="Ground80" cost="800" hash="hcH3tqa.L21IGE8oY5fl3W" id="2040083" name="Red Present"/>
+		<item className="Ground81" cost="900" hash="lQQZ0fhorbxXj10RhzAitq" id="2040084" name="Purple Present"/>
+		<item className="Ground82" cost="2100" hash="ZaeUlHFnVe5a0Tdk0sP4AG" id="2040085" name="Lobster Statue"/>
+		<item className="Ground83" cost="3500" hash="h3kQVrPyiBx4FKttR1INba" id="2040086" name="Pyramid Decor"/>
+		<item className="Ground84" cost="900" hash="lieYSh1AsmTf18vAr9vDta" id="2040087" name="Anubis Statue"/>
+		<item className="Ground85" cost="2500" hash="W8XYTgXG2VnFYiY8OAUmdG" id="2040088" name="Egyptian Boat Decor"/>
+		<item className="Ground86" cost="1600" hash="p2LpVTY9RivWgkhVZnbu.W" id="2040089" name="Cowboy Decor"/>
+		<item className="Ground87" cost="500" hash="cl57XkvyTWHlkJ2R4zwuUa" id="2040090" name="Rusty Anchor"/>
+		<item className="Ground88" cost="2400" hash="xgW4cQ7pOPjM6xAH0t1mEq" id="2040091" name="Treasure Chest Decor"/>
+		<item className="Ground89" cost="400" hash="vFoN_28na_MoW7qLoyF86W" id="2040092" name="Cannon Balls Decor"/>
+		<item className="Ground90" cost="1200" hash="Fdspi0OQrK2ZWCwPfb2eDG" id="2040093" name="Cannon Decor"/>
+		<item className="CrateDecor" cost="300" hash="dB4vp6cPlOgI0H9N1xNRLa" id="2040094" name="Crate Decor"/>
+		<item className="LuckyTigerStatue" cost="1200" hash="i3Pt.ALGQWS5DtbwHFsSjq" id="2040095" name="Lucky Lion Statue"/>
+		<item className="LuckyBoyStatue" cost="800" hash="dFRbyKKOOLChNtRWWMD4Pq" id="2040096" name="Lucky Boy Statue"/>
+		<item className="LuckyGirlStatue" cost="600" hash="nGC483v7zV_IESr7RSYhgq" id="2040097" name="Lucky Girl Statue"/>
+		<item className="Ground91" cost="2000" hash="dzm6gvHYxLk7HWQGBSa._q" id="2040098" invisible="true" isNew="true" name="Teddies in Love"/>
+		<item className="Ground92" cost="1500" hash="w4wgcfd7mR4dBd9pPRoXDq" id="2040099" invisible="true" isNew="true" name="Pink Tree"/>
+		<item className="Ground93" cost="2000" hash="nVaNJDQ4Q1Dp5QTM.9Zb6W" id="2040100" invisible="true" isNew="true" name="Flamingos in Love"/>
+		<item cash="2" className="Ground94" hash="AdIgrm7awnenjRv_9X225W" id="2040101" invisible="true" isNew="true" name="Horse and Carriage"/>
+		<item cash="1" className="Ground95" hash="50Zk0zPBAe6D7oi5yrJE6a" id="2040102" invisible="true" isNew="true" name="Romantic Lamp Post"/>
+	</group>
+
+	<group buttonName="Functional" drawPriority="3" name="Functional" type="onFloor,draggable">
+		<item cash="8" className="OutsideBubbleGeyser" functions="StreetBubbleGeyser" hash="20jjL4ZnYLi4Be0tA80LbW" id="2041000" infoText="true" name="Outside Bubble Geyser"/>
+		<item cash="8" className="OutsideStackOfLeaves" functions="StreetLeafGenerator" hash="HoUsHdqig0qaW.h4iiGSQa" id="2041001" infoText="true" name="Outdoor Autumn Leaves"/>
+		<item cash="12" className="OutsideSnowman" functions="StreetSnowGenerator" hash="eMolTmC97wtjSuTEQdm7PW" id="2041002" infoText="true" name="Snowman"/>
+		<item cash="12" className="MagicalCupidStatue" functions="StreetHeartGenerator" hash="fM7W6t1p5vgNdNcuRNkG5W" id="2041003" invisible="true" infoText="true" isNew="true" name="Magical Cupid Statue"/>
+		<!--use id 2041xxx! otherwise you'll use the same id as the items in the street decor category-->
+	</group>
+
+	
+	<group drawPriority="1" name="Tile" type="wallTile">
+		<item className="Tile01" cost="100" hash="eY9FF5yjcgRcplXZGb6ASW" iconName="WallContainer" id="2050000" name="Grey Bricks"/>
+		<item className="Tile16" cost="200" hash="u3AvE2iyR3uFW3a7y8Hu9W" iconName="WallContainer" id="2050015" name="Beige Paint"/>
+		<item className="Tile02" cost="500" hash="iwHocuRD4ftzktz6zPYO0W" iconName="WallContainer" id="2050001" name="Red Paint"/>
+		<item className="Tile03" cost="300" hash="K1MlC0s0KcW1S1LP5c1G.G" iconName="WallContainer" id="2050002" name="Light yellow Paint"/>
+		<item className="Tile04" cost="350" hash="tKOMNpeUATnY7qgwB.jGSG" iconName="WallContainer" id="2050003" name="Cream Paint"/>
+		<item className="Tile05" cost="500" hash="cL01W6WHHE22vBDuSd8BSW" iconName="WallContainer" id="2050004" name="Cement surface "/>
+		<item className="Tile06" cost="800" hash="cRS_HiXfqaUX2GYpzsvN4q" iconName="WallContainer" id="2050005" name="Pink Brick"/>
+		<item className="Tile07" cost="1500" hash="A60Y4ckk6DzKsD4fTF1LBW" iconName="WallContainer" id="2050006" name="Pink Stripes"/>
+		<item className="Tile08" cost="700" hash="L4lqSppHm1YJH_UxRv9xyW" iconName="WallContainer" id="2050007" name="Soft Grey Bricks"/>
+		<item className="Tile09" cost="600" hash="gEJ2DkfxzdKIWbZcFq2asa" iconName="WallContainer" id="2050008" name="Dark Grey Bricks"/>
+		<item className="Tile10" cost="600" hash="tuZMeAzggOh.Jx6h5.av6W" iconName="WallContainer" id="2050009" name="Wooden planks"/>
+		<item className="Tile11" cost="900" hash="SeI_Y5cVWMeBgferkwcEOq" iconName="WallContainer" id="2050010" name="Large Yellow Bricks"/>
+		<item className="Tile12" cost="1500" hash="ElOGJmgGmZ5qUEJuo8KagG" iconName="WallContainer" id="2050011" name="Large Red Bricks"/>
+		<item className="Tile13" cost="1500" hash=".ok78sF8PpdOU1l6E38Czq" iconName="WallContainer" id="2050012" name="Large White Bricks"/>
+		<item className="Tile14" cost="1500" hash="se5kyb3gtJ7oU4MVMBOQ2a" iconName="WallContainer" id="2050013" name="Large Grey Bricks"/>
+		<item className="Tile15" cost="500" hash="gO1d_Rk.CecPkouWGR7Beq" iconName="WallContainer" id="2050014" name="Grey Tiles"/>
+		<item className="Tile17" cost="1250" hash="AilaSnCNgvrb.1v0p0XT.G" iconName="WallContainer" id="2050016" name="Black Bricks"/>
+		<item className="Tile18" cost="800" hash="f8ll6ToiqzfGB7NqUgn._q" iconName="WallContainer" id="2050017" name="Metal Plating"/>
+		<item className="Tile19" cost="1800" hash="GqeSwWfXXOs9skzhzga9NG" iconName="WallContainer" id="2050018" name="White Rocks"/>
+		<item className="Tile20" cost="1200" hash="nPM21uGloth3A1gWcwuskq" iconName="WallContainer" id="2050019" name="White Stripes"/>
+		<item className="Tile21" cost="1500" hash="jFVU0fFddrjAajgxoMRYGq" iconName="WallContainer" id="2050020" name="Gingerbread Wall"/>
+		<item className="Tile22" cost="2100" hash="5M9zPlp_XwRFVp.P._TWCa" iconName="WallContainer" id="2050021" name="Brown Brick Wall"/>
+		<item className="Tile23" cost="1500" hash="7_Fp2kZGe99bTTjY.ePJla" iconName="WallContainer" id="2050022" name="Igloo Walling"/>
+		<item className="Tile24" cost="1000" hash="Z01ZNBFbOSq59W8wvGf8kq" iconName="WallContainer" id="2050023" name="Wooden Boards"/>
+		<item className="Tile25" cost="1200" hash="2nrG4chrXKu0m3DNITk_ia" iconName="WallContainer" id="2050024" name="Pirate Walling"/>
+		<item className="Tile26" cost="1400" hash="rRfF3d2Z_4v0me6KHF4OIq" iconName="WallContainer" id="2050025" invisible="true" isNew="true" name="Red Bricks"/>
+		<item className="Tile27" cost="400" hash="ibVC7CzTnHsiupWAPsU6JG" iconName="WallContainer" id="2050026" invisible="true" isNew="true" name="Lovely Red Paint"/>
+	</group>
+	
+	<group drawPriority="0" name="Body" type="body">
+		<item className="Building01" cost="100" hash="SLBMnLTQXrbH.FJS.xNrdW" id="2060000" name="Starter Building Base"/>
+		<item className="Building02" cost="400" hash="Xj6v6abvKuIJpffvEiwn4a" id="2060001" name="Tiny Building Base"/>
+		<item className="Building03" cost="1000" hash="ptnfrWE3iYsSr_12DW4uRW" id="2060002" name="Small Building Base"/>
+		<item className="Building04" cost="3000" hash="6yApTqMnzJ4DHFExiIeH_a" id="2060003" name="Medium Building Base"/>
+		<item className="Building07" cost="10000" hash="oRLmBvv0QLqB_PmIAyfg3q" id="2060004" name="Large Building Base"/>
+		<item className="Building05" cost="40000" hash="EfcK_q3GEZmNzPDqq2qPFW" id="2060005" name="Huge Building Base"/>
+		<item className="Building06" cost="80000" hash="HmsrU7CKbI5tnbUOKNjfhq" id="2060006" name="Behemoth Building Base"/>
+	</group>
+	
+
+
+	<group drawPriority="3" name="Banner" type="banner,draggable">
+		<item className="Sign01" cost="150" hash="xLFsAadmxgnoxjoZqa0MxG" id="2070000" name="Wooden Banner"/>
+		<item className="Sign02" cost="1000" hash="fPx017kU4N3ck9sazLFhfG" id="2070001" name="Elegant Banner"/>
+		<item className="Sign03" cost="500" hash="GgXnNtOajGiF1cCAqrAs.a" id="2070002" name="Orange Banner"/>
+		<item className="Sign04" cost="450" hash="iZTh3FklD4qvYmkppTcPUW" id="2070003" name="Blue Plastic Banner"/>
+		<item className="Sign05" cost="450" hash="3920Afhs.vPTwDsdIX.9nG" id="2070004" name="Blue Banner"/>
+		<item className="Sign06" cost="650" hash="hAylz1GQ_koFoDAMbacNSG" id="2070005" name="Pink Banner"/>
+		<item className="Sign07" cost="1000" hash="jx6HihC8d_WVBOSvfTh17G" id="2070006" name="Green Banner"/>
+		<item className="Sign08" cost="1200" hash="vg7bbXCaf5D06tfePgmV.a" id="2070007" name="grey Brick Banner"/>
+		<item className="Sign09" cost="1200" hash="1pXvh5jfHkxvp7f5SK62ba" id="2070008" name="Metal Banner"/>
+		<item className="Sign10" cost="1600" hash="F3hd6vTxYFfdpmPNbOYkMa" id="2070009" name="Eastern Banner"/>
+		<item className="Sign11" cost="3000" hash="m6SvjPvUsAQcv0PbXFR41a" id="2070010" name="Primitive Banner"/>
+		<item className="Sign12" cost="3600" hash="3JpOoVeRi306DK22gMiX9G" id="2070011" name="Purple Banner"/>
+		<item className="Sign13" cost="1300" hash="rbzMuaDVXCvEmOkGC7alTG" id="2070012" name="Leafy Banner"/>
+		<item className="Sign14" cost="1000" hash="rnjPUCiaq_ypD9LWYFl.nq" id="2070013" name="Light Blue Banner"/>
+		<item className="Sign15" cost="4000" hash=".pcTnGnPj1QGmh23wIgyVq" id="2070014" name="Autumn Banner"/>
+		<item className="Sign16" cost="2000" hash="kDTPITP58A_U8jo4e36sRG" id="2070015" name="Snowy Banner"/>
+		<item className="Sign17" cost="3000" hash="KZ2eCqtOYLiZO1fK7QBS6W" id="2070016" name="Gingerbread Banner"/>
+		<item className="Sign18" cost="1100" hash="pE.DV6L8jSgWJD9yFB_gxW" id="2070017" name="Saloon Banner"/>
+		<item className="Sign19" cost="900" hash="38G.cvE2H6wwRcq0NGiAqW" id="2070018" name="Treasure Map Banner"/>
+		<item className="Sign20" cost="1000" hash="q7mrwdU3hx2KTQtmvAFSKa" id="2070019" name="Classy Black Banner"/>
+		<item className="Sign21" cost="800" hash="mHiSRwgQUX0VefVl2urrgG" id="2070020" invisible="true" isNew="true" name="Valentine Banner"/>
+	</group>
+	
+	<group drawPriority="0" name="InviteBuilding" type="body">
+		<item className="InviteHouse1" cost="0" hash="a6hfcjdJ.Gfyki.B442D8a" id="2080000" name="Invite House 1"/>
+		<item className="InviteHouse2" cost="0" hash="0S1dMUqH5Wfmwh.AnzDJpG" id="2080001" name="Invite House 2"/>
+		<!--<item name="Invite House 3"		id="2080002"	className="InviteHouse3"	cost="0"/>-->
+	</group>
+	
+	<group drawPriority="0" name="Misc" type="body">
+		<item className="FoodkingBillBoard" cost="0" hash=".rvPYYtp5KWyw5VDv6pX_G" id="2090000" name="Become A Fan Billboard"/>
+		<item className="FoodkingBillBoard" cost="0" hash="tJP7TSDD21xKuUOSiiprja" id="2090001" name="Looking For Artists Billboard"/>
+		<item className="FoodkingBillBoard" cost="0" hash="dMDNsND3IvCxA.FvIVlX0W" id="2090002" name="Walgreens Billboard"/>
+		<item className="FoodkingBillBoard" cost="0" hash="EflVK.hqHklxTFC1.ah1ba" id="2090003" name="UK Cash Card Billboard"/>
+		<item className="FoodkingBillBoard" cost="0" hash="LAr0kek7IU4ocIrZQ5JqKa" id="2090004" name="Food King Billboard"/>
+	</group>
+</database>

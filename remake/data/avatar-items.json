@@ -1,0 +1,2517 @@
+{
+"source": "avatar.bin",
+"groups": [
+{
+"name": "Pants",
+"parent": null,
+"items": [
+{
+"id": 1000000,
+"name": "Placeholder Pants",
+"cost": -1,
+"object": "pants01",
+"texture": "null",
+"icon": null,
+"invisible": true,
+"hideGroup": null
+},
+{
+"id": 1000009,
+"name": "Classic Pants",
+"cost": 0,
+"object": "pants01",
+"texture": "PantsClassic",
+"icon": "PantsIcon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000001,
+"name": "Classic Shorts",
+"cost": 400,
+"object": "pants01",
+"texture": "Pants2",
+"icon": "Pants2Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000002,
+"name": "Elegant Jeans",
+"cost": 700,
+"object": "pants01",
+"texture": "Pants4",
+"icon": "Pants4Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000003,
+"name": "Beige Pants",
+"cost": 250,
+"object": "pants01",
+"texture": "Pants7",
+"icon": "Pants7Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000004,
+"name": "Barman Pants",
+"cost": 500,
+"object": "pants01",
+"texture": "Pants8",
+"icon": "Pants8Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000005,
+"name": "Torn Blue Shorts",
+"cost": 400,
+"object": "pants01",
+"texture": "Pants12",
+"icon": "Pants12Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000006,
+"name": "Black Pants",
+"cost": 400,
+"object": "pants01",
+"texture": "Pants15",
+"icon": "Pants15Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000007,
+"name": "Prison Pants",
+"cost": 1200,
+"object": "pants01",
+"texture": "Pants16",
+"icon": "Pants16Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000008,
+"name": "Green Baseball Pants",
+"cost": 350,
+"object": "pants01",
+"texture": "Pants17",
+"icon": "Pants17Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000010,
+"name": "Lucky Green Pants",
+"cost": 600,
+"object": "pants01",
+"texture": "Pants20",
+"icon": "Pants20Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000011,
+"name": "Black Ninja Pants",
+"cost": 1200,
+"object": "pants01",
+"texture": "Pants22",
+"icon": "Pants22Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000012,
+"name": "Scout Shorts",
+"cost": 600,
+"object": "pants01",
+"texture": "Pants23",
+"icon": "Pants23Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000013,
+"name": "Blue Tang Pants",
+"cost": 450,
+"object": "pants01",
+"texture": "Pants24",
+"icon": "Pants24Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000014,
+"name": "Orange Shorts",
+"cost": 500,
+"object": "pants01",
+"texture": "Pants27",
+"icon": "Pants27Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000015,
+"name": "Dark Pants",
+"cost": 600,
+"object": "pants01",
+"texture": "Pants29",
+"icon": "Pants29Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000016,
+"name": "Blue Shorts and Boots",
+"cost": 500,
+"object": "pants01",
+"texture": "Pants31",
+"icon": "Pants31Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000017,
+"name": "Sushi Chef Pants",
+"cost": 300,
+"object": "pants01",
+"texture": "Pants33",
+"icon": "Pants33Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000018,
+"name": "Elf Stockings",
+"cost": 450,
+"object": "pants01",
+"texture": "Pants37",
+"icon": "Pants37Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000019,
+"name": "Festive Red Pants",
+"cost": 550,
+"object": "pants01",
+"texture": "Pants38",
+"icon": "Pants38Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1000020,
+"name": "Pirate Pants",
+"cost": 300,
+"object": "pants01",
+"texture": "Pants39",
+"icon": "Pants39Icon",
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "Skirt",
+"parent": "Pants",
+"items": [
+{
+"id": 1010010,
+"name": "Classic Skirt",
+"cost": 0,
+"object": "pants01, dress",
+"texture": "Pants19",
+"icon": "Pants19Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010000,
+"name": "Cute Blue Skirt",
+"cost": 100,
+"object": "pants01, dress",
+"texture": "Pants1",
+"icon": "Pants1Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010001,
+"name": "Elegant Skirt",
+"cost": 200,
+"object": "pants01, dress",
+"texture": "Pants3",
+"icon": "Pants3Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010002,
+"name": "School Girl Skirt",
+"cost": 900,
+"object": "pants01, dress",
+"texture": "Pants5",
+"icon": "Pants5Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010003,
+"name": "Red Skirt",
+"cost": 500,
+"object": "pants01, dress",
+"texture": "Pants6",
+"icon": "Pants6Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010004,
+"name": "Purple Skirt",
+"cost": 400,
+"object": "pants01, dress",
+"texture": "Pants9",
+"icon": "Pants9Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010005,
+"name": "Barmaid Skirt",
+"cost": 600,
+"object": "pants01, dress",
+"texture": "Pants10",
+"icon": "Pants10Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010006,
+"name": "Hula Skirt",
+"cost": 800,
+"object": "pants01, dress",
+"texture": "Pants11",
+"icon": "Pants11Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010007,
+"name": "BunnyGirl Skirt",
+"cost": 800,
+"object": "pants01, dress",
+"texture": "Pants13",
+"icon": "Pants13Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010008,
+"name": "Black Skirt",
+"cost": 400,
+"object": "pants01, dress",
+"texture": "Pants14",
+"icon": "Pants14Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010009,
+"name": "Red Baseball Skirt",
+"cost": 400,
+"object": "pants01, dress",
+"texture": "Pants18",
+"icon": "Pants18Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010011,
+"name": "Kimono Bottom",
+"cost": 500,
+"object": "pants01, dress",
+"texture": "Pants21",
+"icon": "Pants21Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010012,
+"name": "Red Blossom Skirt",
+"cost": 550,
+"object": "pants01, dress",
+"texture": "Pants25",
+"icon": "Pants25Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010013,
+"name": "Maid Skirt",
+"cost": 1800,
+"object": "pants01, dress",
+"texture": "Pants26",
+"icon": "Pants26Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010014,
+"name": "Elegant Black Skirt",
+"cost": 800,
+"object": "pants01, dress",
+"texture": "Pants30",
+"icon": "Pants30Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010015,
+"name": "Ruby Red Skirt",
+"cost": 800,
+"object": "pants01, dress",
+"texture": "Pants32",
+"icon": "Pants32Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010016,
+"name": "Witch Skirt",
+"cost": 1200,
+"object": "pants01, dress",
+"texture": "Pants34",
+"icon": "Pants34Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010017,
+"name": "Toga Bottom",
+"cost": 700,
+"object": "pants01, dress",
+"texture": "Pants35",
+"icon": "Pants35Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010018,
+"name": "Goddess Skirt",
+"cost": 700,
+"object": "pants01, dress",
+"texture": "Pants36",
+"icon": "Pants36Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1010019,
+"name": "Pirate Skirt",
+"cost": 300,
+"object": "pants01, dress",
+"texture": "Pants40",
+"icon": "Pants40Icon",
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "Shirt",
+"parent": null,
+"items": [
+{
+"id": 1020000,
+"name": "Placeholder Shirt",
+"cost": -1,
+"object": "shirt01, armleft, armright",
+"texture": "null",
+"icon": null,
+"invisible": true,
+"hideGroup": null
+},
+{
+"id": 1020027,
+"name": "Blue Fish Shirt",
+"cost": 0,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt",
+"icon": "ShirtIcon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020012,
+"name": "Hot Pink Fish Shirt",
+"cost": 0,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt12",
+"icon": "Shirt12Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020001,
+"name": "Stewardess Shirt",
+"cost": 100,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt1",
+"icon": "Shirt1Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020002,
+"name": "Red Star Shirt",
+"cost": 200,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt2",
+"icon": "Shirt2Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020003,
+"name": "Chef Shirt",
+"cost": 600,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt3",
+"icon": "Shirt3Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020004,
+"name": "Black Skull Shirt",
+"cost": 1200,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt4",
+"icon": "Shirt4Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020005,
+"name": "Shirt and Tie",
+"cost": 300,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt5",
+"icon": "Shirt5Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020006,
+"name": "Pretty Pink",
+"cost": 200,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt6",
+"icon": "Shirt6Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020007,
+"name": "Karate Outfit",
+"cost": 600,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt7",
+"icon": "Shirt7Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020008,
+"name": "Chinese Shirt",
+"cost": 250,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt8",
+"icon": "Shirt8Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020009,
+"name": "School Girl Shirt",
+"cost": 1000,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt9",
+"icon": "Shirt9Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020010,
+"name": "Black Shirt and Tie",
+"cost": 200,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt10",
+"icon": "Shirt10Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020011,
+"name": "Black Striped Shirt",
+"cost": 300,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt11",
+"icon": "Shirt11Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020013,
+"name": "Cafe Shirt",
+"cost": 200,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt13",
+"icon": "Shirt13Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020014,
+"name": "Cow Shirt",
+"cost": 200,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt14",
+"icon": "Shirt14Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020015,
+"name": "Pink Sweater",
+"cost": 250,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt15",
+"icon": "Shirt15Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020016,
+"name": "Green Sweater",
+"cost": 250,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt16",
+"icon": "Shirt16Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020017,
+"name": "Barman Top",
+"cost": 350,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt17",
+"icon": "Shirt17Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020018,
+"name": "Barmaid Top",
+"cost": 400,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt18",
+"icon": "Shirt18Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020019,
+"name": "Red Hawaii Shirt",
+"cost": 800,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt19",
+"icon": "Shirt19Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020020,
+"name": "Orange Hawaii Shirt",
+"cost": 1200,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt20",
+"icon": "Shirt20Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020021,
+"name": "Prison Shirt",
+"cost": 800,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt21",
+"icon": "Shirt21Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020022,
+"name": "BunnyGirl Top",
+"cost": 1600,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt22",
+"icon": "Shirt22Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020023,
+"name": "Grey Waiter Shirt",
+"cost": 250,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt23",
+"icon": "Shirt23Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020024,
+"name": "Purple Waiter Shirt",
+"cost": 250,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt24",
+"icon": "Shirt24Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020025,
+"name": "Red Baseball Shirt",
+"cost": 500,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt25",
+"icon": "Shirt25Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020026,
+"name": "Green Baseball Shirt",
+"cost": 500,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt26",
+"icon": "Shirt26Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020034,
+"name": "Green Lucky Coat",
+"cost": 1000,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt27",
+"icon": "Shirt27Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020028,
+"name": "Kimono Top",
+"cost": 750,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt28",
+"icon": "Shirt28Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020029,
+"name": "Black Ninja Top",
+"cost": 1500,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt29",
+"icon": "Shirt29Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020030,
+"name": "Scout Shirt",
+"cost": 800,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt30",
+"icon": "Shirt30Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020031,
+"name": "Blue Tang Shirt",
+"cost": 600,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt31",
+"icon": "Shirt31Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020032,
+"name": "Red Blossom Top",
+"cost": 700,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt32",
+"icon": "Shirt32Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020033,
+"name": "Maid Top",
+"cost": 2000,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt33",
+"icon": "Shirt33Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020035,
+"name": "Black And White Jersey",
+"cost": 500,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt34",
+"icon": "Shirt34Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020036,
+"name": "Brown And Orange Jersey",
+"cost": 1000,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt35",
+"icon": "Shirt35Icon",
+"invisible": true,
+"hideGroup": null
+},
+{
+"id": 1020037,
+"name": "Yellow And Black Shirt",
+"cost": 600,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt36",
+"icon": "Shirt36Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020038,
+"name": "Blue Top with Belt",
+"cost": 800,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt37",
+"icon": "Shirt37Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020039,
+"name": "Ruby Red Top with Belt",
+"cost": 1000,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt38",
+"icon": "Shirt38Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020040,
+"name": "Red Shirt with Apron",
+"cost": 1200,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt39",
+"icon": "Shirt39Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020041,
+"name": "Elegant Top",
+"cost": 1400,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt40",
+"icon": "Shirt40Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020042,
+"name": "...",
+"cost": 100000,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt41",
+"icon": "Shirt36Icon",
+"invisible": true,
+"hideGroup": null
+},
+{
+"id": 1020043,
+"name": "Sushi Chef Shirt",
+"cost": 900,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt42",
+"icon": "Shirt42Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020044,
+"name": "Basketball Shirt",
+"cost": 500,
+"object": "shirt01, armleft2, armright2",
+"texture": "Shirt43",
+"icon": "Shirt43Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020045,
+"name": "Black Tux",
+"cost": 750,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt44",
+"icon": "Shirt44Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020046,
+"name": "Witch Shirt",
+"cost": 1300,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt45",
+"icon": "Shirt45Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020047,
+"name": "Dracula Shirt",
+"cost": 1200,
+"object": "shirt01, armleft2, armright2",
+"texture": "Shirt47",
+"icon": "Shirt47Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020048,
+"name": "Skull Shirt",
+"cost": 1500,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt46",
+"icon": "Shirt46Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020049,
+"name": "Toga",
+"cost": 1100,
+"object": "shirt01, armleft2, armright2",
+"texture": "Shirt48",
+"icon": "Shirt48Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020050,
+"name": "Goddess Top",
+"cost": 1100,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt49",
+"icon": "Shirt49Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020051,
+"name": "Elf Costume",
+"cost": 1000,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt50",
+"icon": "Shirt50Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020052,
+"name": "Festive Red Coat",
+"cost": 1100,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt51",
+"icon": "Shirt51Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020053,
+"name": "Pirate Shirt",
+"cost": 300,
+"object": "shirt01, armleft, armright",
+"texture": "Shirt52",
+"icon": "Shirt52Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020054,
+"name": "The Don's Black Suit",
+"cost": 2200,
+"object": "shirt01, armleft2, armright2",
+"texture": "Shirt53",
+"icon": "Shirt53Icon",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1020055,
+"name": "The Don's White Suit",
+"cost": 2400,
+"object": "shirt01, armleft2, armright2",
+"texture": "Shirt54",
+"icon": "Shirt54Icon",
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "Hat",
+"parent": null,
+"items": [
+{
+"id": 1030000,
+"name": "No Hat",
+"cost": 0,
+"object": "",
+"texture": "null",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030001,
+"name": "Chef Hat",
+"cost": 1500,
+"object": "hat01",
+"texture": "Hat101",
+"icon": "HatIconChef01",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030003,
+"name": "Clown hat",
+"cost": 300,
+"object": "hat03",
+"texture": "Hat301",
+"icon": "HatIconCone01",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030004,
+"name": "White Bunny Ears",
+"cost": 700,
+"object": "hat04",
+"texture": "Hat401",
+"icon": "HatIconBunny01",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030005,
+"name": "Black Bunny Ears",
+"cost": 1200,
+"object": "hat04",
+"texture": "Hat402",
+"icon": "HatIconBunny04",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030007,
+"name": "Dark Brown Bunny Ears",
+"cost": 600,
+"object": "hat04",
+"texture": "Hat403",
+"icon": "HatIconBunny03",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030006,
+"name": "Brown Bunny Ears",
+"cost": 750,
+"object": "hat04",
+"texture": "Hat404",
+"icon": "HatIconBunny02",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030008,
+"name": "Top Hat",
+"cost": 500,
+"object": "hat05",
+"texture": "Hat201",
+"icon": "HatIconTopHat01",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030009,
+"name": "Tiara",
+"cost": 1000,
+"object": "hat06",
+"texture": "Hat",
+"icon": "HatIconTiara01",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030011,
+"name": "Red Fez",
+"cost": 600,
+"object": "hat08",
+"texture": "Hat801",
+"icon": "HatIconFez01",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030012,
+"name": "Wooden Bucket",
+"cost": 400,
+"object": "hat08",
+"texture": "Hat802",
+"icon": "HatIconFez02",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030013,
+"name": "Golden Cow Helmet",
+"cost": 1000,
+"object": "hat09",
+"texture": "Hat901",
+"icon": "HatIconViking01",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030014,
+"name": "Red Star Helmet",
+"cost": 800,
+"object": "hat09",
+"texture": "Hat902",
+"icon": "HatIconViking02",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030015,
+"name": "Lucky Green Top Hat",
+"cost": 1100,
+"object": "hat05",
+"texture": "Hat202",
+"icon": "HatIconTopHat03",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030016,
+"name": "Red Hot Top Hat",
+"cost": 1000,
+"object": "hat05",
+"texture": "Hat203",
+"icon": "HatIconTopHat02",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030017,
+"name": "Cheesy Hat",
+"cost": 3000,
+"object": "hat02",
+"texture": "Hat501",
+"icon": "HatIconCheese01",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030018,
+"name": "Black Space Helmet",
+"cost": 3000,
+"object": "hat07",
+"texture": "SpaceHelmet",
+"icon": "HatIconSpaceHelmet01",
+"invisible": false,
+"hideGroup": "Hair"
+},
+{
+"id": 1030019,
+"name": "White Cat Ears",
+"cost": 700,
+"object": "hat10",
+"texture": "Hat601",
+"icon": "HatIconCat03",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030020,
+"name": "Fox Ears",
+"cost": 500,
+"object": "hat10",
+"texture": "Hat602",
+"icon": "HatIconCat02",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030021,
+"name": "Black Cat Ears",
+"cost": 600,
+"object": "hat10",
+"texture": "Hat603",
+"icon": "HatIconCat01",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030022,
+"name": "Black Top Hat",
+"cost": 750,
+"object": "hat05",
+"texture": "Hat204",
+"icon": "HatIconTopHat04",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030023,
+"name": "Elf Hat",
+"cost": 1500,
+"object": "hat03",
+"texture": "Hat302",
+"icon": "HatIconCone02",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1030024,
+"name": "Festive Hat",
+"cost": 2500,
+"object": "hat03",
+"texture": "Hat303",
+"icon": "HatIconCone03",
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "Hair",
+"parent": null,
+"items": [
+{
+"id": 1040000,
+"name": "Placeholder Hair",
+"cost": 0,
+"object": "hair05",
+"texture": null,
+"icon": "Hair02",
+"invisible": true,
+"hideGroup": null
+},
+{
+"id": 1040005,
+"name": "Classic",
+"cost": 0,
+"object": "hair05",
+"texture": null,
+"icon": "Hair03",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040007,
+"name": "Ponytail",
+"cost": 0,
+"object": "hair07",
+"texture": null,
+"icon": "Hair08",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040008,
+"name": "Shoulder Long Hair",
+"cost": 0,
+"object": "hair08",
+"texture": null,
+"icon": "Hair05",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040001,
+"name": "Fringe",
+"cost": 300,
+"object": "hair01",
+"texture": null,
+"icon": "Hair01",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040002,
+"name": "Spike",
+"cost": 400,
+"object": "hair02",
+"texture": null,
+"icon": "Hair07",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040003,
+"name": "Emo",
+"cost": 300,
+"object": "hair03",
+"texture": null,
+"icon": "Hair04",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040004,
+"name": "Manga",
+"cost": 500,
+"object": "hair04",
+"texture": null,
+"icon": "Hair02",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040006,
+"name": "Pigtails",
+"cost": 500,
+"object": "hair06",
+"texture": null,
+"icon": "Hair09",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040009,
+"name": "Long Hair",
+"cost": 400,
+"object": "hair09",
+"texture": null,
+"icon": "Hair06",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040010,
+"name": "Leah",
+"cost": 500,
+"object": "hair10",
+"texture": null,
+"icon": "Hair10",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040011,
+"name": "Afro",
+"cost": 500,
+"object": "hair13",
+"texture": null,
+"icon": "Hair11",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040012,
+"name": "Mohawk",
+"cost": 400,
+"object": "hair14",
+"texture": null,
+"icon": "Hair12",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040013,
+"name": "Waxy",
+"cost": 500,
+"object": "hair15",
+"texture": null,
+"icon": "Hair13",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040014,
+"name": "Granny",
+"cost": 300,
+"object": "hair17",
+"texture": null,
+"icon": "Hair14",
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1040015,
+"name": "Glamour",
+"cost": 600,
+"object": "hair18",
+"texture": null,
+"icon": "Hair15",
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "Eyes",
+"parent": null,
+"items": [
+{
+"id": 1050000,
+"name": "Simple Eyes",
+"cost": 0,
+"object": "",
+"texture": "Eyes",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050001,
+"name": "Basic Eyes",
+"cost": 0,
+"object": "",
+"texture": "Eyes1",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050005,
+"name": "Dashing Eyes",
+"cost": 0,
+"object": "",
+"texture": "Eyes5",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050004,
+"name": "Puppy Eyes",
+"cost": 0,
+"object": "",
+"texture": "Eyes4",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050002,
+"name": "Luxurious Eyes",
+"cost": 400,
+"object": "",
+"texture": "Eyes2",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050003,
+"name": "Zombie Eyes",
+"cost": 400,
+"object": "",
+"texture": "Eyes3",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050006,
+"name": "Pretty Eyes",
+"cost": 100,
+"object": "",
+"texture": "Eyes6",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050007,
+"name": "Villain Eyes",
+"cost": 1000,
+"object": "",
+"texture": "Eyes7",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050008,
+"name": "Green Eyes",
+"cost": 1000,
+"object": "",
+"texture": "Eyes8",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050009,
+"name": "Beady Eyes",
+"cost": 200,
+"object": "",
+"texture": "Eyes9",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050010,
+"name": "Serious Eyes",
+"cost": 500,
+"object": "",
+"texture": "Eyes10",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050011,
+"name": "Happy Eyes",
+"cost": 200,
+"object": "",
+"texture": "Eyes11",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050012,
+"name": "Angry Eyes",
+"cost": 350,
+"object": "",
+"texture": "Eyes12",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050013,
+"name": "Blue Eyes",
+"cost": 200,
+"object": "",
+"texture": "Eyes13",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050014,
+"name": "Light Brown Eyes",
+"cost": 400,
+"object": "",
+"texture": "Eyes14",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050015,
+"name": "Brown Eyes",
+"cost": 400,
+"object": "",
+"texture": "Eyes15",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050016,
+"name": "Smoky Eyes",
+"cost": 500,
+"object": "",
+"texture": "Eyes16",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050017,
+"name": "Scary Eyes",
+"cost": 800,
+"object": "",
+"texture": "Eyes17",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050018,
+"name": "Blue Dreamy Eyes",
+"cost": 500,
+"object": "",
+"texture": "Eyes18",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050019,
+"name": "Cute Eyes",
+"cost": 400,
+"object": "",
+"texture": "Eyes19",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050020,
+"name": "Glowing Green Eyes",
+"cost": 1000,
+"object": "",
+"texture": "Eyes20",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1050021,
+"name": "Pretty Pink Eyes",
+"cost": 200,
+"object": "",
+"texture": "Eyes21",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "Mouth",
+"parent": null,
+"items": [
+{
+"id": 1060000,
+"name": "Happy Mouth",
+"cost": 0,
+"object": "",
+"texture": "Mouth",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060008,
+"name": "Indifferent",
+"cost": 0,
+"object": "",
+"texture": "Mouth8",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060007,
+"name": "Happy",
+"cost": 0,
+"object": "",
+"texture": "Mouth7",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060001,
+"name": "Luscious Lips",
+"cost": 300,
+"object": "",
+"texture": "Mouth1",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060002,
+"name": "Pink Puffy Lips",
+"cost": 300,
+"object": "",
+"texture": "Mouth2",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060003,
+"name": "Cute Mouth",
+"cost": 200,
+"object": "",
+"texture": "Mouth3",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060005,
+"name": "Purple Power Lips",
+"cost": 250,
+"object": "",
+"texture": "Mouth5",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060006,
+"name": "Hmmm",
+"cost": 250,
+"object": "",
+"texture": "Mouth6",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060004,
+"name": "Luscious Red Lips",
+"cost": 300,
+"object": "",
+"texture": "Mouth4",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060009,
+"name": "Glad",
+"cost": 250,
+"object": "",
+"texture": "Mouth9",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060010,
+"name": "Happy 2",
+"cost": 300,
+"object": "",
+"texture": "Mouth10",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060011,
+"name": "Teeth",
+"cost": 300,
+"object": "",
+"texture": "Mouth11",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060012,
+"name": "V",
+"cost": 150,
+"object": "",
+"texture": "Mouth12",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060013,
+"name": "Vampire",
+"cost": 1000,
+"object": "",
+"texture": "Mouth13",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060014,
+"name": "Smile",
+"cost": 200,
+"object": "",
+"texture": "Mouth14",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060015,
+"name": "Sad",
+"cost": 200,
+"object": "",
+"texture": "Mouth15",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060016,
+"name": "Concerned",
+"cost": 150,
+"object": "",
+"texture": "Mouth16",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060017,
+"name": "Unhappy",
+"cost": 150,
+"object": "",
+"texture": "Mouth17",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060018,
+"name": "Pretty Pink Lips",
+"cost": 100,
+"object": "",
+"texture": "Mouth18",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060019,
+"name": "Great Smile",
+"cost": 300,
+"object": "",
+"texture": "Mouth19",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060020,
+"name": "Pursed Lips",
+"cost": 200,
+"object": "",
+"texture": "Mouth20",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060021,
+"name": "Big Tooth",
+"cost": 600,
+"object": "",
+"texture": "Mouth21",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060022,
+"name": "Glossy Lips",
+"cost": 150,
+"object": "",
+"texture": "Mouth22",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060023,
+"name": "Wavy mouth",
+"cost": 150,
+"object": "",
+"texture": "Mouth23",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1060024,
+"name": "Tight Lipped",
+"cost": 150,
+"object": "",
+"texture": "Mouth24",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "Eyebrows",
+"parent": null,
+"items": [
+{
+"id": 1070000,
+"name": "No Eyebrow",
+"cost": 0,
+"object": "",
+"texture": "null",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070001,
+"name": "Classic EyeBrow",
+"cost": 0,
+"object": "",
+"texture": "EyeBrow01",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070002,
+"name": "Evil EyeBrow",
+"cost": 0,
+"object": "",
+"texture": "EyeBrow02",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070003,
+"name": "Thin EyeBrow",
+"cost": 200,
+"object": "",
+"texture": "EyeBrow03",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070004,
+"name": "Soft EyeBrow",
+"cost": 200,
+"object": "",
+"texture": "EyeBrow04",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070005,
+"name": "Spooky EyeBrow",
+"cost": 200,
+"object": "",
+"texture": "EyeBrow05",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070006,
+"name": "Sharp EyeBrow",
+"cost": 250,
+"object": "",
+"texture": "EyeBrow06",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070007,
+"name": "Fluffy EyeBrow",
+"cost": 300,
+"object": "",
+"texture": "EyeBrow07",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070008,
+"name": "Curvy EyeBrow",
+"cost": 250,
+"object": "",
+"texture": "EyeBrow08",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070009,
+"name": "ZigZag EyeBrow",
+"cost": 300,
+"object": "",
+"texture": "EyeBrow09",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070010,
+"name": "Arc EyeBrow",
+"cost": 250,
+"object": "",
+"texture": "EyeBrow10",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1070011,
+"name": "Sad EyeBrow",
+"cost": 250,
+"object": "",
+"texture": "EyeBrow11",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "Miscellaneous",
+"parent": null,
+"items": [
+{
+"id": 1080000,
+"name": "No Extra",
+"cost": 0,
+"object": "",
+"texture": "null",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1080001,
+"name": "Plaster",
+"cost": 600,
+"object": "",
+"texture": "Extra01",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1080002,
+"name": "scar",
+"cost": 500,
+"object": "",
+"texture": "Extra02",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1080003,
+"name": "Lightning",
+"cost": 500,
+"object": "",
+"texture": "Extra03",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1080004,
+"name": "Scar2",
+"cost": 400,
+"object": "",
+"texture": "Extra04",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1080005,
+"name": "Star",
+"cost": 400,
+"object": "",
+"texture": "Extra05",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1080006,
+"name": "Red Dots",
+"cost": 300,
+"object": "",
+"texture": "Extra06",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1080007,
+"name": "White Flower",
+"cost": 300,
+"object": "",
+"texture": "Extra07",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1080008,
+"name": "Heart",
+"cost": 400,
+"object": "",
+"texture": "Extra08",
+"icon": null,
+"invisible": true,
+"hideGroup": null
+},
+{
+"id": 1080009,
+"name": "FacePaint",
+"cost": 400,
+"object": "",
+"texture": "Extra09",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1080010,
+"name": "Freckles",
+"cost": 300,
+"object": "",
+"texture": "Extra10",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1080011,
+"name": "Pink Cheeks",
+"cost": 300,
+"object": "",
+"texture": "Extra11",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "Facial Hair",
+"parent": null,
+"items": [
+{
+"id": 1090000,
+"name": "No Beard",
+"cost": 0,
+"object": "",
+"texture": "null",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1090001,
+"name": "Moustache",
+"cost": 250,
+"object": "",
+"texture": "Beard01",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1090002,
+"name": "Tom",
+"cost": 200,
+"object": "",
+"texture": "Beard02",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1090003,
+"name": "Broom",
+"cost": 400,
+"object": "",
+"texture": "Beard03",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1090004,
+"name": "Sherif",
+"cost": 1000,
+"object": "",
+"texture": "Beard04",
+"icon": null,
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "SkinColour",
+"parent": null,
+"items": [
+{
+"id": 1100000,
+"name": "0xFFECE9",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100001,
+"name": "0xFFDBC0",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100002,
+"name": "0xF9C095",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100003,
+"name": "0xDBA163",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100004,
+"name": "0xBA875C",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100005,
+"name": "0xA1613B",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100006,
+"name": "0x82472E",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100007,
+"name": "0x663824",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100008,
+"name": "0xa4dfe3",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100009,
+"name": "0xe3a4dd",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100010,
+"name": "0x98e3a0",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100011,
+"name": "0xb3b3b3",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100012,
+"name": "0xa4aee3",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100013,
+"name": "0xffe5a3",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100014,
+"name": "0xcce3e2",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1100015,
+"name": "0xffffff",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+}
+]
+},
+{
+"name": "HairColour",
+"parent": null,
+"items": [
+{
+"id": 1200000,
+"name": "0xf0ece3",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200001,
+"name": "0xf6ebd1",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200002,
+"name": "0xc7b8a7",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200003,
+"name": "0xa09885",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200004,
+"name": "0xcda55b",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200005,
+"name": "0xa9773e",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200006,
+"name": "0x844921",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200007,
+"name": "0x4f3e21",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200008,
+"name": "0x332e26",
+"cost": 0,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200009,
+"name": "0xbd4040",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200010,
+"name": "0x852121",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200011,
+"name": "0x541152",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200012,
+"name": "0x383a7c",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200013,
+"name": "0x4cb1aa",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200014,
+"name": "0x7a69bf",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+},
+{
+"id": 1200015,
+"name": "0xe36298",
+"cost": 200,
+"object": "",
+"texture": null,
+"icon": null,
+"invisible": false,
+"hideGroup": null
+}
+]
+}
+]
+}

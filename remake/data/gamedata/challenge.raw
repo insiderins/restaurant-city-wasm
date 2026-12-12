@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<challenges>	
+	<challenge name="Tomato and Basil Soup" 	id="0"	text="1Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="1000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="1"	text="2Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="2000"/>
+		<reward>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="2"	text="3Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="3000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="3"	text="4Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="4000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="4"	text="5Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="5000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="5"	text="6Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="6000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="6"	text="7Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="7000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="7"	text="8Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="8000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="8"	text="9Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="9000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="9"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="10"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="11"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="12"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="13"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="14"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="15"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="16"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="17"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="18"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+	
+	<challenge name="Tomato and Basil Soup" 	id="19"	text="10Serve 1000 carrot dishes"		iconName="FoodItem2"	durationHours="24">
+		<serve recipe="Tomato and Basil Soup" containIngredients="" count="10000"/>
+		<reward>
+			<ingredients>Tomato, Tomato, Basil</ingredients>
+			<recipes>Garden Salad</recipes>
+		</reward>
+	</challenge>
+</challenges>

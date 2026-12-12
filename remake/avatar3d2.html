@@ -1,0 +1,27 @@
+<!doctype html><html><meta charset="utf-8"><style>body{margin:0;background:#111;color:#ddd;font:11px system-ui;padding:8px}
+#g{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}figure{margin:0;text-align:center}
+canvas{background:#cfe3b8;border-radius:6px;width:100%}figcaption{padding:2px}</style><div id="g"></div>
+<script type="module">
+const { AvatarComposer } = await import('./src/avatar.js?v=' + Date.now());
+const A = await AvatarComposer.load('./');
+const COL = {face0:'#f6d0a6', hair01:'#764a2f', shirt01:'#39a9d6', pants01:'#3b3b6b',
+  armleft:'#f6d0a6', armright:'#f6d0a6', dress:'#d0608f', hat01:'#222', tray:'#ccc'};
+const g=document.getElementById('g');
+const views=[
+ ['semua yaw0',['face0','hair01','shirt01','pants01','armleft','armright'],{yaw:0}],
+ ['semua yaw40',['face0','hair01','shirt01','pants01','armleft','armright'],{yaw:0.7}],
+ ['tanpa hair',['face0','shirt01','pants01','armleft','armright'],{yaw:0}],
+ ['hanya shirt',['shirt01'],{yaw:0}],
+ ['hanya pants',['pants01'],{yaw:0}],
+ ['hanya face',['face0'],{yaw:0}],
+];
+for(const [label,meshes,v] of views){
+  const fig=document.createElement('figure');
+  const cv=document.createElement('canvas'); cv.width=cv.height=512;
+  const ctx=cv.getContext('2d'); ctx.scale(2,2);
+  A.render(ctx, meshes, {...v, fit:220, colors:COL});
+  const cap=document.createElement('figcaption'); cap.textContent=label;
+  fig.append(cv,cap); g.append(fig);
+}
+window.__ok=true;
+</script></html>

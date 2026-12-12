@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<database xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="perk.xsd">
+	<group name="Employee">
+		<item className="RubyJuice" cost="80" duration="0" hash="dxhKh3eJBR.cMK6k3P47Ga" id="6000000" name="Ruby Juice" text="Replenishes 25 energy" unlockLevel="0" workTime="3600"/>
+		<item className="HeartLolly" cost="150" duration="0" hash="olyppUkdIRp.nQtl0dW0WG" id="6000001" name="Lolly" text="Replenishes 50 energy" unlockLevel="0" workTime="7200"/>
+		<item className="Sundae" cost="200" duration="0" hash="mUcXqcYVG4GCxcQyPyc6.a" id="6000002" name="Sundae" text="Replenishes 75 energy" unlockLevel="0" workTime="10800"/>
+		<item className="Sweets" cost="280" duration="0" hash=".uL45tBR2qpWFbDFLtMeRa" id="6000003" name="Sweets" text="Replenishes 100 energy" unlockLevel="0" workTime="14400"/>
+		
+<!--
+		<item name="Water" 		id="6000000"	className="Water"		happiness="25"		duration="0"	cost="60"	unlockLevel="0"		text="Replenishes 25 energy"/>
+		<item name="Apple" 		id="6000001"	className="ApplePerk"	happiness="50"		duration="0"	cost="110"	unlockLevel="8"		text="Replenishes 50 energy"/>
+		<item name="Banana" 	id="6000002"	className="BananaPerk"	happiness="75"		duration="0"	cost="160"	unlockLevel="15"	text="Replenishes 75 energy"/>
+		<item name="Sandwich" 	id="6000003"	className="Sandwich"	happiness="100"		duration="0"	cost="200"	unlockLevel="22"	text="Replenishes 100 energy"/>
+-->
+
+		<!--
+		<item name="Health Drink" 	id="6000004"	className="HealthDrink"	happiness="100"		duration="12"	cost="300"	text="Keeps employee energy at 100 for 24 hours"	invisible="true"/>
+		<item name="Skill Book" 	id="6000005"	className="SkillBook"	exp="2"			duration="24"	cost="100"	text="Double the employees experience gain for 24 hours"	invisible="true"/>
+		<item name="Power Bar"		id="6000006"	className="PowerBar"	productivity="2"	duration="24"	cost="200"	text="Double the employees work speed for 24 hours"	invisible="true"/>
+		-->
+	</group>
+	
+	<group name="Restaurant">	
+		<item className="BasicClean" clean="1" cost="50" duration="6" hash="5QsWY6bzMP2jmlygYjzkDG" id="6010000" name="Basic Clean" text="Keeps restaurant clean for 6 hours"/>
+		<item className="QuickClean" clean="2" cost="100" duration="12" hash="vkbJu0GxTsZ8Q0O7UNu9jq" id="6010001" name="Quick Clean" text="Keeps restaurant clean for 12 hours"/>
+		<item className="DeepClean" clean="3" cost="200" duration="24" hash="V8DWGZIfwEot1ZhVH2I1Yq" id="6010002" name="Deep Clean" text="Keeps restaurant clean for 24 hours"/>
+
+		<item className="Newspaper" cost="300" demand="20" duration="24" hash="kHYo9QL_9yD1b8Cgq249eW" id="6010003" name="Newspaper Advert" text="Keeps customer demand at minimum 20 for 24 hours"/>
+		<item className="TvAd" cost="500" demand="30" duration="24" hash="67MuS3wI2ESlQ_xu4eZ4NG" id="6010004" name="Tv Advertisment" text="Keeps customer demand at minimum 30 for 24 hours"/>
+		<item className="HireConsultant" cost="400" duration="24" gourmet="2" hash="CXyfRSFMGagipUIXl2hEkG" id="6010005" name="Hire Consultant" text="Doubles the restaurant experience gain for 24 hours"/>
+	</group>
+	
+	<group name="CoinReward">
+		<item className="CoinRewardIcon" cost="100" fanPageFeed="true" hash="Qh4xzDvFB9XqXcP69D03wG" id="6020000" name="100 Coins"/>
+		<item className="CoinRewardIcon" cost="200" fanPageFeed="true" hash="FbMyu36.IF1vrDyfZunlmG" id="6020001" name="200 Coins"/>
+		<item className="CoinRewardIcon" cost="300" fanPageFeed="true" hash="eBsmlhbYqtTowpJzQ2TgNW" id="6020002" name="300 Coins"/>
+		<item className="CoinRewardIcon" cost="400" fanPageFeed="true" hash="4rm.9HOrKv3lty2gO5P3Ya" id="6020003" name="400 Coins"/>
+		<item className="CoinRewardIcon" cost="500" fanPageFeed="true" hash="5BqxB4IY25A4DAh34Stn7a" id="6020004" name="500 Coins"/>
+		<item className="CoinRewardIcon" cost="600" fanPageFeed="true" hash="6Mkyg3mSC6lNFYW_TdmrFW" id="6020005" name="600 Coins"/>
+		<item className="CoinRewardIcon" cost="700" fanPageFeed="true" hash="bbZWpVfRchjJEdMRwwhx.q" id="6020006" name="700 Coins"/>
+		<item className="CoinRewardIcon" cost="800" fanPageFeed="true" hash="ERjHE5xkqgSSiOCeGD0lbG" id="6020007" name="800 Coins"/>
+		<item className="CoinRewardIcon" cost="900" fanPageFeed="true" hash="NKilYVUIJNnHzKnz9amrna" id="6020008" name="900 Coins"/>
+				
+		<item className="CoinRewardIcon" cost="1000" fanPageFeed="true" hash="IvjoHMlqDnAVDbtyjCVukG" id="6020010" name="1000 Coins"/>
+		<item className="CoinRewardIcon" cost="2000" fanPageFeed="true" hash="ucoh3SFCLUeQBSxv6r3G_q" id="6020011" name="2000 Coins"/>
+		<item className="CoinRewardIcon" cost="3000" fanPageFeed="true" hash="IwFnzsv0pn6lMqAVaRL5Ya" id="6020012" name="3000 Coins"/>
+		<item className="CoinRewardIcon" cost="4000" fanPageFeed="true" hash="Zr5_WhafvEmbLW9LZ88UoW" id="6020013" name="4000 Coins"/>
+		<item className="CoinRewardIcon" cost="5000" fanPageFeed="true" hash="_dkgRrKrk0zZHqOPiUWqJG" id="6020014" name="5000 Coins"/>
+		<item className="CoinRewardIcon" cost="6000" fanPageFeed="true" hash="d.KwE7FedYEbrR7JKZWYVq" id="6020015" name="6000 Coins"/>
+		<item className="CoinRewardIcon" cost="7000" fanPageFeed="true" hash="YRqKd5ddXloPAQb0M.SGvW" id="6020016" name="7000 Coins"/>
+		<item className="CoinRewardIcon" cost="8000" fanPageFeed="true" hash="g9bfpXMzT9OH.nvUL17CzG" id="6020017" name="8000 Coins"/>
+		<item className="CoinRewardIcon" cost="9000" fanPageFeed="true" hash="pucptuI9c9gHcInA8nBSfW" id="6020018" name="9000 Coins"/>
+		<item className="CoinRewardIcon" cost="10000" fanPageFeed="true" hash="GU6D.zFwGgLu8IPPDQDzLG" id="6020019" name="10000 Coins"/>
+		
+		<item className="RedEnvelopeRewardIcon" cost="888" hash="T_SDaVLsQIeFZOREEpc8bW" id="6020099" name="Red Packet"/>
+	</group>
+	
+	<!-- 10 Demand Points = 1 Popularity Point -->
+	<group name="DemandReward">
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="KoTLRy9xy2DSLNJ8nC.iDG" id="6030000" name="0.1 Popularity" value="1"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="m5fK7kBISd3IhJP_PbDYJW" id="6030001" name="0.2 Popularity" value="2"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="B1sFINMcHAJ5v5zi_yNsoa" id="6030002" name="0.3 Popularity" value="3"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="TpVRlqp_KDeE8A6m.6vlcG" id="6030003" name="0.4 Popularity" value="4"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="9nkUH_3dtpTw2yLi0PWvRq" id="6030004" name="0.5 Popularity" value="5"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="SysfHKFwIXKY_Ze0fvJhtq" id="6030005" name="0.6 Popularity" value="6"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="un4qLj2rheOxH7oAuTB0Ba" id="6030006" name="0.7 Popularity" value="7"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="d4vdGtXqiGTREtqCoHE2.q" id="6030007" name="0.8 Popularity" value="8"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="acdBYRCRQbi2FY0HPbRrjW" id="6030008" name="0.9 Popularity" value="9"/>
+				
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="ysQheAG9AflvuFq7XY9ypa" id="6030010" name="1.0 Popularity" value="10"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="2Fbt1u5e_Jqu6xt6W68AAG" id="6030011" name="2.0 Popularity" value="20"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="xQi5QZfpyIaYLwYZ3P8YWG" id="6030012" name="3.0 Popularity" value="30"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="aPiNbbUQF9qtbap8GW.53a" id="6030013" name="4.0 Popularity" value="40"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="ao0zoFUKX.gDZsiFdEGYoq" id="6030014" name="5.0 Popularity" value="50"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="irk11pM_y5heSyj.R0s7wa" id="6030015" name="6.0 Popularity" value="60"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="PI3rw9W.0JiV3iDLKj6tZq" id="6030016" name="7.0 Popularity" value="70"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="MdbQCb4EJMpkIcT_vv41IW" id="6030017" name="8.0 Popularity" value="80"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="JcCJl8N8WtQasKs2ybC7dW" id="6030018" name="9.0 Popularity" value="90"/>
+		<item className="DemandRewardIcon" fanPageFeed="true" hash="5l80KLdNaEde_2MjVCbjbW" id="6030019" name="10.0 Popularity" value="100"/>
+	</group>
+	
+</database>

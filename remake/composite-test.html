@@ -1,0 +1,22 @@
+<!doctype html><html><meta charset="utf-8"><style>body{background:#333;margin:0;padding:10px;font:11px system-ui;color:#fff;display:flex;gap:14px;flex-wrap:wrap}div{text-align:center}canvas{background:#e6d4ad;border-radius:6px}</style>
+<div><canvas id="a" width="300" height="300"></canvas><br>raw bounds, same space</div>
+<div><canvas id="b" width="300" height="300"></canvas><br>+TextureShading base</div>
+<div><canvas id="c" width="300" height="300"></canvas><br>each centered in own box (naive)</div>
+<script type="module">
+import {AssetEngine} from './src/assets.js';
+const E=new AssetEngine(); await E.init();
+const parts=['TextureShading','Pants1','Shirt','Beard01','Eyes','Mouth','Hair01','Hat'];
+const S={}; for(const n of parts) S[n]=await E.sprite('avatar_asset',n,0);
+for(const n of parts) console.log(n, S[n].x, S[n].y, S[n].w, S[n].h);
+// A: draw in shared coordinate space using sprite x/y (which is bounds min - 2)
+const A=document.getElementById('a').getContext('2d');
+for(const n of parts) E.draw(A,S[n],0,0,1);
+// B: same but only body base first with alpha to see
+const B=document.getElementById('b').getContext('2d');
+B.globalAlpha=.35; E.draw(B,S['TextureShading'],0,0,1); B.globalAlpha=1;
+for(const n of parts) if(n!=='TextureShading') E.draw(B,S[n],0,0,1);
+// C: naive stack centered
+const C=document.getElementById('c').getContext('2d');
+let y=0; for(const n of parts){const s=S[n];C.drawImage(s.canvas,(300-s.w)/2,y,s.w,s.h); y+=s.h*0.35;}
+window.__done=true;
+</script></html>

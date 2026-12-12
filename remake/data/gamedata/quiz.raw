@@ -1,0 +1,500 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+	example for a question with image (note that you can't have images in the choices)
+		<item name="" question="A tomato is a?" image="Tomato">
+			<choice text="Nut" />
+			<choice text="Vegetable"/>
+			<choice text="Fruit" correct="true"/>
+		</item>
+		
+	example for a question with images in the answers:
+		<item name="" question="A tomato is a?">
+			<choice image="Tomato" text="Nut" />
+			<choice image="Tomato" text="Vegetable"/>
+			<choice image="Tomato" text="Fruit" correct="true"/>
+		</item>
+-->
+
+<database>
+	<group name="Quiz1" difficulty="1">
+
+		<item name="" question="A tomato is a?" reward="Banana">
+			<choice image="Tomato" text="Nut" />
+			<choice image="Tomato"  text="Vegetable"/>
+			<choice image="Tomato" text="Fruit" correct="true"/>
+		</item>
+
+
+		<item name="" question="The Pizza originates from which country ?" reward="Banana">
+			<choice image="Pizza"  text="Germany"/>
+			<choice image="Pizza"  text="America"/>
+			<choice image="Pizza"  text="Italy" correct="true"/>
+		</item>
+
+		<item name="" question="Which of these fruits were originally called Chinese Gooseberry?" reward="Banana">
+			<choice image="Kiwi"  	text="Kiwi fruit" correct="true"/>
+			<choice image="Mango"  		text="Mango"/>
+			<choice image="Pomegranate" 	text="Pomegranate" />
+		</item>
+
+		<item name="" question="Granny Smith apples are?" reward="Banana">
+			<choice image="Apple"  text="Red" />
+			<choice image="AppleGreen"  text="Green" correct="true"/>
+			<choice image="AppleYellow"  text="Yellow" />
+		</item>
+
+		<item name="" question="The tuna is a?" reward="Banana">
+			<choice image="Fish"  text="Freshwater fish" />
+			<choice image="Fish"  text="Salt water fish" correct="true"/>
+			<choice image="Fish"  text="80's pop group" />
+		</item>
+
+		<item name="" question="Chilli is a?" reward="Banana">
+			<choice image="Chili"  text="Fruit" correct="true"/>
+			<choice image="Chili"  text="Vegetable" />
+			<choice image="Chili"  text="80's pop group" />
+		</item>
+
+		<item name="" question="A coconut is a?" reward="Banana">
+			<choice image="Coconut"  text="Root" />
+			<choice image="Coconut"  text="Fruit" correct="true"/>
+			<choice image="Coconut"  text="Vegetable" />
+		</item>
+
+		<item name="" question="Which of these chillies is the spiciest?" reward="Banana">
+			<choice image="Chili"  text="Red Savina Pepper" />
+			<choice image="Chili"  text="Jalapeno Pepper" />
+			<choice image="Chili"  text="Naga Jolokia Pepper" correct="true"/>
+		</item>
+
+		<item name="" question="Saffron is a?" reward="Banana">
+			<choice image="Saffron"  text="Spice" correct="true"/>
+			<choice image="Saffron"  text="Fruit" />
+			<choice image="Saffron"  text="Vegetable" />
+		</item>
+
+
+		<item name="" question="Ratatouille is a?" reward="Banana">
+			<choice image="Chicken"   text="Poultry dish"/>
+			<choice image="Fish"   text="Seafood dish"/>
+			<choice image="Salad"  text="Vegetarian dish" correct="true"/>
+		</item>
+		<item name="" question="The main ingredient in ratatouille is?" reward="Banana">
+			<choice image="Potato" text="Potatoes"/>
+			<choice image="Tomato" text="Tomatoes" correct="true"/>
+			<choice image="Carrot"   text="Carrots"/>
+		</item>
+		
+		<item name="" question="What color is tuna meat?" reward="Banana">
+			<choice image="Fish" text="White"/>
+			<choice image="Fish" text="Yellow"/>
+			<choice image="Fish" text="pink" correct="true"/>
+		</item>
+
+		<item name="" question="The rump is found where on the cow?" reward="Banana">
+			<choice image="BeefA" text="Front" />
+			<choice image="BeefB" text="Mid"/>
+			<choice image="BeefC" text="Back" correct="true"/>
+		</item>
+
+		<item name="" question="The sirloin is found where on the cow?" reward="Banana">
+			<choice image="BeefA" text="Front" />
+			<choice image="BeefB" text="Mid" correct="true"/>
+			<choice image="BeefC" text="Back" />
+		</item>
+
+		<item name="" question="The flank is found where on the cow?" reward="Banana">
+			<choice image="BeefA" text="Front" />
+			<choice image="BeefB" text="Mid" correct="true"/>
+			<choice image="BeefC" text="Back" />
+		</item>
+		
+		<item name="" question="The chuck is found where on the cow?" reward="Banana">
+			<choice image="BeefA" text="Front" correct="true"/>
+			<choice image="BeefB" text="Mid"/>
+			<choice image="BeefC" text="Back" />
+		</item>
+		
+		<item name="" question="To blanch a vegetable, means to?" reward="Banana">
+			<choice image="Knife" text="Slice it really thinly"/>
+			<choice image="FryingPan" text="Fry it over low heat"/>
+			<choice image="Pot" text="Boil and cool off quickly" correct="true"/>
+		</item>
+
+		<item name="" question="To saute a dish, means to?" reward="Banana">
+			<choice image="FryingPan" text="Fry quickly in hot pan"correct="true"/>
+			<choice image="Pot" text="Boil in hot water"/>
+			<choice image="FinalTouch" text="Add final touches" />
+		</item>
+
+		<item name="" question="To garnish a dish, means to?" reward="Banana">
+			<choice image="FinalTouch" text="Add final touches" correct="true"/>
+			<choice image="MixBowl" text="To mix ingredients together"/>
+			<choice image="Pot" text="Immerse into cold water " />
+		</item>
+		
+		<item name="" question="To refresh a vegetable, means to?" reward="Banana">
+			<choice image="Pot" text="Immerse it into warm water"/>
+			<choice image="Steam" text="To slightly steam"/>
+			<choice image="Pot" text="Immerse it into cold water" correct="true"/>
+		</item>
+		
+		<item name="" question="Wasabi is made from a type of Japanese?" reward="Banana">
+			<choice image="Wasabi" text="Cabbage"/>
+			<choice image="Wasabi" text="Horseradish" correct="true"/>
+			<choice image="Wasabi" text="PepperFruit"/>
+		</item>
+		
+		<item name="" question="Raisins are dried?" reward="Banana">
+			<choice image="DateFruit" text="Dates"/>
+			<choice image="Plum" text="Plums"/>
+			<choice image="Grapes" text="Grapes" correct="true"/>
+		</item>
+		
+		<item name="" question="Prunes are dried?" reward="Banana">
+			<choice image="DateFruit" text="Dates"/>
+			<choice image="Grapes" text="Grapes" />
+			<choice image="Plum" text="Plums" correct="true"/>
+		</item>
+		
+		<item name="" question="In which restaurant would you typically find sushi?" reward="Banana">
+			<choice image="SushiIcon" text="Chinese"/>
+			<choice image="SushiIcon" text="Korean"/>
+			<choice image="SushiIcon" text="Japanese" correct="true"/>
+		</item>
+		
+		<item name="" question="What is a Calzone?" reward="Banana">
+			<choice image="Pizza" text="A turnover made of pizza dough"correct="true"/>
+			<choice image="Beef" text="A Swedish casserole dish"/>
+			<choice image="Rice" text="A Rissoto with squid"/>
+		</item>
+		
+		<item name="" question="In which restaurant would you typically find calzone?" reward="Banana">
+			<choice image="Globe" text="Italian" correct="true"/>
+			<choice image="Globe" text="Spanish"/>
+			<choice image="Globe" text="Polish"/>
+		</item>
+		
+		<item name="" question="In which restaurant would you typically find Tapas?" reward="Banana">
+			<choice image="Globe" text="Italian"/>
+			<choice image="Globe" text="Spanish" correct="true"/>
+			<choice image="Globe" text="German"/>
+		</item>
+		
+		<item name="" question="Kimchi is a Korean dish made of fermented?" reward="Banana">
+			<choice image="Fish" text="Fish"/>
+			<choice image="Salad" text="vegetables" correct="true"/>
+			<choice image="Flour" text="Grain"/>
+		</item>
+		
+		<item name="" question="To proof dough means to?" reward="Banana">
+			<choice image="Bread" text="Check if is the right consistency"/>
+			<choice image="Bread" text="Knead in thoroughly" />
+			<choice image="Bread" text="Allow it to rise"correct="true"/>
+		</item>
+		
+		<item name="" question="what is chocolate bloom?" reward="Banana">
+			<choice image="Chocolate" text="a type of sugar rush"/>
+			<choice image="Chocolate" text="the flower on the cocoa tree" />
+			<choice image="Chocolate" text="cocoa fat or sugar"correct="true"/>
+		</item>
+		
+		<item name="" question="Which continent produces the most cocoa?" reward="Banana">
+			<choice image="Globe" text="South America"/>
+			<choice image="Globe" text="Africa" correct="true"/>
+			<choice image="Globe" text="South East Asia"/>
+		</item>
+		
+		<item name="" question="What is Stracchino?" reward="Banana">
+			<choice image="Cheese" text="A fresh Cheese from Italy"correct="true"/>
+			<choice image="Pasta" text="A form of Pasta"/>
+			<choice image="Chocolate" text="Pickled Vegetable" />
+		</item>
+		
+		<item name="" question="What is Hashi?" reward="Banana">
+			<choice image="Question" text="A japanese Fruit"/>
+			<choice image="Question" text="An Oriental stir-fry dish"/>
+			<choice image="Question" text="Chopsticks" correct="true"/>
+		</item>
+		
+		<item name="" question="What is Houmous made from?" reward="Banana">
+			<choice image="Question" text="Rice"/>
+			<choice image="Question" text="Chick Peas"correct="true"/>
+			<choice image="Question" text="Corn" />
+		</item>
+		
+		
+		<item name="" question="What color is Rhubarb?" reward="Banana">
+			<choice image="Question" text="Green"/>
+			<choice image="Question" text="Brown"/>
+			<choice image="Question" text="Red" correct="true"/>
+		</item>
+		
+		<item name="" question="Chicago-style pizzas are generally?" reward="Banana">
+			<choice image="Pizza" text="thin Crust"/>
+			<choice image="Pizza" text="Deep dish" correct="true"/>
+			<choice image="Pizza" text="Square" />
+		</item>
+		
+		<item name="" question="New-york style pizzas are generally?" reward="Banana">
+			<choice image="Pizza" text="thin Crust" correct="true"/>
+			<choice image="Pizza" text="Deep dish" />
+			<choice image="Pizza" text="Square" />
+		</item>
+		
+		<item name="" question="Dim Sum originated from which country?" reward="Banana">
+			<choice image="Globe" text="India" />
+			<choice image="Globe" text="Japan" />
+			<choice image="Globe" text="China" correct="true"/>
+		</item>
+		
+		<item name="" question="Natto, a traditional Japanesse food, is made from fermented?" reward="Banana">
+			<choice image="Fish" text="Fish" />
+			<choice image="Salad" text="Cabbage" />
+			<choice image="Beans" text="Soybeans" correct="true"/>
+		</item>
+		
+		<item name="" question="What is the main ingredient of Tofu?" reward="Banana">
+			<choice image="Fish" text="Fish" />
+			<choice image="Beans" text="Soybeans" correct="true"/>
+			<choice image="Salad" text="Cabbage" />
+		</item>
+		
+		<item name="" question="Béchamel sauce is also known as?" reward="Banana">
+			<choice image="Question" text="Red Sauce" />
+			<choice image="Question" text="Yellow Sauce" />
+			<choice image="Question" text="White Sauce" correct="true"/>
+		</item>
+		
+		<item name="" question="Dulce de leche is prepared by heating?" reward="Banana">
+			<choice image="Question" text="Yoghurt" />
+			<choice image="Question" text="Chocolate Sauce" />
+			<choice image="Question" text="Sweetened Milk" correct="true"/>
+		</item>
+		
+		<item name="" question="Lard is the fat obtained from which animal?" reward="Banana">
+			<choice image="Question" text="Cow" />
+			<choice image="Question" text="Sheep" />
+			<choice image="Question" text="Pig" correct="true"/>
+		</item>
+		
+		<item name="" question="Foie gras is food made from which part of an animal?" reward="Banana">
+			<choice image="Question" text="Kidney" />
+			<choice image="Question" text="Heart" />
+			<choice image="Question" text="Liver" correct="true"/>
+		</item>
+		
+		<item name="" question="Venison is the meat from what animal?" reward="Banana">
+			<choice image="Question" text="Deer" correct="true"/>
+			<choice image="Question" text="Cow" />
+			<choice image="Question" text="Sheep" />
+		</item>
+		
+			<item name="" question="Grapes grow on?" reward="Banana">
+			<choice image="Question" text="Trees" />
+			<choice image="Question" text="Plants" />
+			<choice image="Question" text="Vines" correct="true"/>
+		</item>
+	
+		<item name="" question="Sauerkraut is made from?" reward="Banana">
+			<choice image="Question" text="Pickled Cucumber" />
+			<choice image="Question" text="Chopped Tomatoes" />
+			<choice image="Question" text="Fermented Cabbage" correct="true"/>
+		</item>
+	
+		<item name="" question="Caviar is made from?" reward="Banana">
+			<choice image="Question" text="Fish Eggs" correct="true"/>
+			<choice image="Question" text="Preserved Berries" />
+			<choice image="Question" text="Pigs' Liver" />
+		</item>
+	
+			<item name="" question="What is the most expensive spice in the world?" reward="Banana">
+			<choice image="Question" text="Pure Vanilla" />
+			<choice image="Question" text="Saffron" correct="true"/>
+			<choice image="Question" text="Cardamom" />
+		</item>
+	
+		<item name="" question="Which of the following spices, is the most expensive?" reward="Banana">
+			<choice image="Question" text="Pure Vanilla" correct="true"/>
+			<choice image="Question" text="Oregano" />
+			<choice image="Question" text="Cardamom" />
+		</item>
+	
+		<item name="" question="Calamari is fried?" reward="Banana">
+			<choice image="Question" text="Fish" />
+			<choice image="Question" text="Squid" correct="true"/>
+			<choice image="Question" text="Shrimp" />
+		</item>
+	
+		<item name="" question="Honey comes from?" reward="Banana">
+			<choice image="Question" text="Bees" correct="true"/>
+			<choice image="Question" text="Wasps" />
+			<choice image="Question" text="Dragonflies" />
+		</item>
+	
+			<item name="" question="Feta cheese is traditionally made in which country?" reward="Banana">
+			<choice image="Globe" text="Greece" correct="true"/>
+			<choice image="Globe" text="Denmark" />
+			<choice image="Globe" text="Switzerland" />
+		</item>
+	
+		<item name="" question="Agar is a gelatinous substance derived from what?" reward="Banana">
+			<choice image="Question" text="Animal Skin" />
+			<choice image="Question" text="Seaweed" correct="true"/>
+			<choice image="Question" text="Sugar Cane" />
+		</item>
+	
+			<item name="" question="Ketchup is made from?" reward="Banana">
+			<choice image="Question" text="Strawberries" />
+			<choice image="Question" text="Tomatoes" correct="true"/>
+			<choice image="Question" text="Bell Peppers" />
+		</item>
+	
+		<item name="" question="Which sauce is typically used in the dish Eggs Benedict?" reward="Banana">
+			<choice image="Question" text="BBQ Sauce" />
+			<choice image="Question" text="Hollandaise Sauce" correct="true"/>
+			<choice image="Question" text="Soya Sauce" />
+		</item>
+	
+		<item name="" question="A Crêpe is typically a?" reward="Banana">
+			<choice image="Question" text="Thin Salty biscuit" />
+			<choice image="Question" text="Thinly cooked pancake" correct="true"/>
+			<choice image="Question" text="Thick Creamy waffle" />
+		</item>
+		
+		<item name="" question="Naan bread is typically served with?" reward="Banana">
+			<choice image="Globe" text="Norwegian food" />
+			<choice image="Globe" text="Mexican food" />
+			<choice image="Globe" text="Indian food"  correct="true"/>
+		</item>
+	
+			<item name="" question="The main ingredients in Tzatziki are?" reward="Banana">
+			<choice image="Question" text="Yoghurt and cucumber" correct="true"/>
+			<choice image="Question" text="Tomatoes and onions" />
+			<choice image="Question" text="Avocado and peppers" />
+		</item>
+	
+		<item name="" question="The main ingredient in Guacamole is?" reward="Banana">
+			<choice image="Question" text="Courgette" />
+			<choice image="Question" text="Cucumber" />
+			<choice image="Question" text="Avocado" correct="true"/>
+		</item>
+	
+			<item name="" question="In which type of restaurant would you typically find Tacos?" reward="Banana">
+			<choice image="Globe" text="Italian"/>
+			<choice image="Globe" text="Mexican" correct="true"/>
+			<choice image="Globe" text="Lebanese"/>
+		</item>
+	
+	
+		<item name="" question="Steak tartare is a meat dish made from raw?" reward="Banana">
+			<choice image="Question" text="Pork"/>
+			<choice image="Question" text="Chicken" />
+			<choice image="Question" text="Beef" correct="true"/>
+		</item>
+		
+		
+		<item name="" question="Which of these is not a type of noodle?" reward="Banana">
+			<choice image="Noodles" text="Udon"/>
+			<choice image="Noodles" text="Soba" />
+			<choice image="Noodles" text="Miso" correct="true"/>
+		</item>
+	
+		<item name="" question="What gives traditional salsa verde its vibrant green color?" reward="Banana">
+			<choice image="Question" text="Parsley" correct="true" />
+			<choice image="Question" text="Basil" />
+			<choice image="Question" text="Spinach" />
+		</item>
+	
+		<item name="" question="Traditional Soy Sauce is?" reward="Banana">
+			<choice image="Question" text="Spicy"  />
+			<choice image="Question" text="Sour" />
+			<choice image="Question" text="Salty" correct="true" />
+		</item>
+	
+		<item name="" question="In which restaurant would you typically find Burritos?" reward="Banana">
+			<choice image="Globe" text="Mexican" correct="true" />
+			<choice image="Globe" text="Chinese" />
+			<choice image="Globe" text="Italian" />
+		</item>
+	
+		<item name="" question="Which of these coffee based drinks does not contain milk?" reward="Banana">
+			<choice image="CoffeeBeans" text="Espresso " correct="true" />
+			<choice image="CoffeeBeans" text="Mocha" />
+			<choice image="CoffeeBeans" text="Latte" />
+		</item>
+	
+		<item name="" question="How many gourmet points do you get from a level 10 dish?" reward="Banana">
+			<choice image="Question" text="2.8 " correct="true" />
+			<choice image="Question" text="3.0" />
+			<choice image="Question" text="3.2" />
+		</item>
+	
+		<item name="" question="Are Truffles a:" reward="Banana">
+			<choice image="Question" text="Fruit" />
+			<choice image="Question" text="Fungi" correct="true" />
+			<choice image="Question" text="Seed" />
+		</item>
+	
+		<item name="" question="Hors d'oeuvres is french for:" reward="Banana">
+			<choice image="Question" text="Appetizers" correct="true" />
+			<choice image="Question" text="Main meal" />
+			<choice image="Question" text="Dessert" />
+		</item>
+	
+		<item name="" question="Which of the following is traditionally found in Pesto:" reward="Banana">
+			<choice image="Question" text="Basil " correct="true" />
+			<choice image="Question" text="Coriander" />
+			<choice image="Question" text="Oregano" />
+		</item>
+	
+		<item name="" question="Which of the following is not found in basic Mayonnaise" reward="Banana">
+			<choice image="Question" text="Egg "  />
+			<choice image="Question" text="Oil" />
+			<choice image="Question" text="Milk" correct="true" />
+		</item>
+	
+		<item name="" question="Marzipan is made from:" reward="Banana">
+			<choice image="Question" text="Pistachios"  />
+			<choice image="Question" text="Cashews" />
+			<choice image="Question" text="Almonds" correct="true" />
+		</item>
+	
+		<item name="" question="Which of the following herbs is found in Bearnaise Sauce" reward="Banana">
+			<choice image="Question" text="Tarragon " correct="true" />
+			<choice image="Question" text="Basil" />
+			<choice image="Question" text="Coriander" />
+		</item>
+	
+		<item name="" question="Kobe beef originates from which country?" reward="Banana">
+			<choice image="Beef" text="France"  />
+			<choice image="Beef" text="Japan" correct="true"/>
+			<choice image="Beef" text="England" />
+		</item>
+
+		<item name="" question="What is this?" image="Leek">
+			<choice text="Asparagus" />
+			<choice text="Leek"correct="true" />
+			<choice text="Celery" />
+		</item>
+	
+		<item name="" question="What is this?" image="DragonFruit">
+			<choice text="Durian Fruit" />
+			<choice text="Pomegranate" />
+			<choice text="Dragonfruit" correct="true" />
+		</item>
+	
+	
+	
+	
+	
+	
+	</group>
+	
+	<group name="Quiz2" difficulty="2">
+
+	
+	
+	</group>
+</database>
