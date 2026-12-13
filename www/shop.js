@@ -187,6 +187,10 @@
     const tabTiles = {};
     for (const t of TABS) tabTiles[t.key] = [0, 1, 2].map((f) => tile(t.cls, f, 256));
     const itemTiles = [0, 1, 2].map((f) => tile('ItemButton', f, 512));
+    // tombol jual asli dari ItemChooserScene: SellItem (cid 130), 3 state
+    const sellInst = scene.instances.find((i) => i.cls === 'SellItem') || null;
+    const sellTiles = sellInst
+      ? [0, 1, 2].map((f) => tile(sellInst.key || sellInst.cls, f, 256)) : [];
     const arrowL = [0, 1].map((f) => tile('Arrow', f, 256));
     const arrowR = [0, 1].map((f) => tile('ArrowRight', f, 256));
     // deret kategori asli (11 tombol, semuanya 4 state up/over/down/selected)
@@ -213,7 +217,8 @@
     (host || document.body).append(cv);
     const g = cv.getContext('2d');
 
-    const S = { open: false, tab: 'shop', page: 0, pick: -1, hover: -1, bought: 0, drawn: 0, cat: null };
+    const S = { open: false, tab: 'shop', page: 0, pick: -1, hover: -1, bought: 0, drawn: 0, cat: null,
+      sellMode: false, sold: 0, lastSell: null, refused: 0 };
     let W = 1, H = 1, DPR = 1;
     function size() {
       DPR = Math.min(2, devicePixelRatio || 1);
@@ -318,6 +323,14 @@
           img = tabTiles[tabRec.key][on ? 2 : hot ? 1 : 0];
         } else if (inst.cls === 'Arrow') img = arrowL[S.hover === -1 ? 0 : 1] || arrowL[0];
         else if (inst.cls === 'ArrowRight') img = arrowR[S.hover === -2 ? 0 : 1] || arrowR[0];
+        else if (inst.cls === 'SellItem') {
+          // state down dipakai sebagai penanda mode jual aktif (state asli, bukan
+          // warna karangan); mode jual hanya bermakna di tab own
+          const live = S.tab === 'own' && !!window.RC_SCENARIO_SELL?.enabled;
+          const idx = S.sellMode ? 2 : (live && S.hover === -400 ? 1 : 0);
+          img = sellTiles[idx] || sellTiles[0];
+          S.sellLive = live;
+        }
         if (!img) continue;
         const t = tabRect(inst, L);
         g.drawImage(img.cv, t.x, t.y, t.w, t.h);
@@ -366,8 +379,10 @@
       const tabLabel = (TABS.find((t) => t.key === S.tab) || {}).label || S.tab;
       const catRec = CATS.find((c) => c.cat === S.cat);
       const hint = S.tab === 'shop' ? 'klik slot = beli 1'
-        : S.tab === 'own' ? (catRec ? `kategori ${catRec.label} · klik = taruh/simpan`
-          : 'klik: gudang = taruh, terpasang = simpan')
+        : S.tab === 'own' ? (S.sellMode
+          ? `mode jual · klik slot = jual 1 (+${window.RC_SCENARIO_SELL?.gpPerItem ?? 2} GP)`
+          : catRec ? `kategori ${catRec.label} · klik = taruh/simpan`
+            : 'klik: gudang = taruh, terpasang = simpan')
           : S.tab === 'new' ? 'resep katalog asli' : 'belum ada item cash';
       const catNote = S.tab === 'own' ? '' : ' · kategori khusus tab own';
       g.fillText(`${tabLabel} · ${list.length} item · ${S.page + 1}/${pageCount()} · ${hint}${catNote} · klik luar = tutup`,
@@ -383,6 +398,9 @@
         catTris: catInsts.reduce((a, i) => a + ((catTiles.get(i.name) || [])[0]?.tris ?? 0), 0),
         catInk: catInsts.map((i) => (catTiles.get(i.name) || [])[0]?.ink ?? 0),
         catItems: S.tab === 'own' ? list.length : null,
+        sellMode: S.sellMode, sold: S.sold, lastSell: S.lastSell, refused: S.refused,
+        sellScenario: !!window.RC_SCENARIO_SELL?.enabled,
+        sellInk: sellTiles[0]?.ink ?? 0, sellStates: sellTiles.filter(Boolean).length,
         sceneBounds: B, scale: +L.s.toFixed(3),
         bought: S.bought, coins: coins(), canvas: [cv.width, cv.height],
       };
@@ -399,6 +417,10 @@
       }
       const al = scene.instances.find((i) => i.cls === 'Arrow');
       const ar = scene.instances.find((i) => i.cls === 'ArrowRight');
+      if (sellInst && sellTiles.length) {
+        const r = tabRect(sellInst, L);
+        if (inside(r)) return { kind: 'sell' };
+      }
       if (al && inside(tabRect(al, L))) return { kind: 'page', d: -1 };
       if (ar && inside(tabRect(ar, L))) return { kind: 'page', d: 1 };
       for (let ci = 0; ci < catInsts.length; ci++) {
@@ -413,10 +435,13 @@
       const h = hit(e);
       if (h.kind === 'tab') S.hover = -100 - TABS.findIndex((t) => t.key === h.key);
       else if (h.kind === 'cat') S.hover = -300 - h.ci;
+      else if (h.kind === 'sell') S.hover = -400;
       else if (h.kind === 'page') S.hover = h.d < 0 ? -1 : -2;
       else if (h.kind === 'slot' && items()[S.page * PAGE + h.i]) S.hover = h.i;
       else S.hover = -999;
-      cv.style.cursor = (h.kind === 'out' || (h.kind === 'cat' && S.tab !== 'own')) ? 'default' : 'pointer';
+      const inert = h.kind === 'out' || (h.kind === 'cat' && S.tab !== 'own')
+        || (h.kind === 'sell' && (S.tab !== 'own' || !window.RC_SCENARIO_SELL?.enabled));
+      cv.style.cursor = inert ? 'default' : 'pointer';
     }
 
     function buy(item) {
@@ -437,9 +462,31 @@
     }
 
     // aksi tab own: gudang -> mode penempatan (place.js), terpasang -> gudang
+    // jual 1 item memakai rumus asli: floor(cost/3) + hadiah 2 GP per item
+    function sellOne(item) {
+      const sim = window.RC_SIM?.sim, SC = window.RC_SCENARIO_SELL;
+      if (!sim || !item) return false;
+      if (!SC?.enabled || !sim.sellItem) { S.refused++; return false; }
+      const id = item.storedIds?.[0] ?? item.placedIds?.[0];
+      if (id === undefined) { S.refused++; return false; }
+      const price = SC.sellPrice(item.name);
+      if (!sim.sellItem(id, price)) { S.refused++; return false; }
+      const gp = SC.gpPerItem || 0;
+      if (gp > 0) sim.addGourmetPoints?.(gp);
+      S.sold++; S.bought++;
+      S.lastSell = { id, name: item.name, price, gp, from: item.storedIds?.length ? 'stored' : 'placed' };
+      window.RC_AUDIO?.play?.('SfxCash');
+      window.RC_SIM?.save?.();
+      document.dispatchEvent(new CustomEvent('rc-shop-sell', {
+        detail: { ...S.lastSell, coins: sim.state.coins },
+      }));
+      return true;
+    }
+
     function ownAction(item) {
       const sim = window.RC_SIM?.sim;
       if (!sim || !item) return false;
+      if (S.sellMode) return sellOne(item);
       if (item.storedIds && item.storedIds.length) {
         window.RC_AUDIO?.play?.('SfxClick');
         api.close();
@@ -464,7 +511,18 @@
       if (!S.open) return;
       e.preventDefault();
       const h = hit(e);
-      if (h.kind === 'tab') { S.tab = h.key; S.page = 0; S.pick = -1; S.cat = null; window.RC_AUDIO?.play?.('SfxClick'); return; }
+      if (h.kind === 'tab') {
+        S.tab = h.key; S.page = 0; S.pick = -1; S.cat = null; S.sellMode = false;
+        window.RC_AUDIO?.play?.('SfxClick'); return;
+      }
+      if (h.kind === 'sell') {
+        // tombol jual asli: toggle mode jual (hanya tab own + skenario hidup)
+        if (S.tab !== 'own' || !window.RC_SCENARIO_SELL?.enabled) {
+          S.refused++; window.RC_AUDIO?.play?.('SfxClick'); return;
+        }
+        S.sellMode = !S.sellMode; S.pick = -1;
+        window.RC_AUDIO?.play?.('SfxClick'); return;
+      }
       if (h.kind === 'cat') {
         // kategori hanya bermakna di tab own (item nyata); tab lain diabaikan
         if (S.tab !== 'own') { window.RC_AUDIO?.play?.('SfxClick'); return; }
@@ -495,7 +553,10 @@
     cv.addEventListener('click', onClick);
     addEventListener('keydown', (e) => {
       if (!S.open) return;
-      if (e.key === 'Escape') { api.close(); return; }
+      if (e.key === 'Escape') {
+        if (S.sellMode) { S.sellMode = false; return; }
+        api.close(); return;
+      }
       if (e.key === 'ArrowRight') S.page = Math.min(pageCount() - 1, S.page + 1);
       if (e.key === 'ArrowLeft') S.page = Math.max(0, S.page - 1);
     });
@@ -522,6 +583,8 @@
       items: () => items(),
       /** rect tiap slot dalam css px — dipakai checker headless untuk klik nyata */
       slotRects: () => { const L = fit(); return slots.map((inst) => ({ ...slotRect(inst, L) })); },
+      /** rect tombol jual asli (SellItem) dalam css px, null bila tak ada */
+      sellRect: () => (sellInst && sellTiles.length ? { ...tabRect(sellInst, fit()) } : null),
     };
     return api;
   }

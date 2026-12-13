@@ -41,6 +41,16 @@ export class Simulation{
  tick(seconds){this.acc+=clamp(seconds,0,5);while(this.acc>=0.25){this.step();this.acc-=0.25;}}
  validPosition(x,y,id=null,name=null,rotation=null){const old=this.state.items.find(i=>i.id===id)||this.state.inventory.find(i=>i.id===id);const item={x,y,name:name??old?.name??'',rotation:rotation??old?.rotation??0};return footprint(item).every(p=>this.inside(p.x,p.y)&&distance(p,this.door)>0&&!this.occupied(p.x,p.y,id));}
  place(name,x,y,price=100){const s=this.state;if(typeof name!=='string'||!name||!this.validPosition(x,y,null,name,0)||!Number.isFinite(price)||price<0||s.coins<price)return false;s.coins-=price;s.items.push({id:s.nextId++,name,x,y,rotation:0});this.invalidateGrid();this.resetTraffic();return true;}
+ // jual item (furnitur terpasang maupun di gudang) dengan harga dari pemanggil.
+ // sim tetap murni: harga dihitung di luar (www/scenario-sell.js), di sini hanya
+ // validasi + mutasi state + event, supaya bisa diuji di node tanpa DOM.
+ sellItem(id,price=0){
+  const s=this.state;if(!Number.isFinite(price)||price<0)return 0;
+  let i=s.items.find(v=>v.id===id);
+  if(i){s.items=s.items.filter(v=>v.id!==id);}else{i=s.inventory.find(v=>v.id===id);if(!i)return 0;s.inventory=s.inventory.filter(v=>v.id!==id);}
+  s.coins+=price;this.invalidateGrid();this.resetTraffic();
+  this.emit('sold',{id,name:i.name,price});return price;
+ }
  moveItem(id,x,y){const i=this.state.items.find(v=>v.id===id);if(!i||!this.validPosition(x,y,id))return false;i.x=x;i.y=y;this.invalidateGrid();this.resetTraffic();return true;}
  rotateItem(id){const i=this.state.items.find(v=>v.id===id);if(!i)return false;const rotation=(i.rotation+1)%4;if(!this.validPosition(i.x,i.y,id,i.name,rotation))return false;i.rotation=rotation;this.invalidateGrid();this.resetTraffic();return true;}
  storeItem(id){const s=this.state,i=s.items.find(v=>v.id===id);if(!i)return false;s.inventory.push({...i});s.items=s.items.filter(v=>v.id!==id);this.invalidateGrid();this.resetTraffic();return true;}

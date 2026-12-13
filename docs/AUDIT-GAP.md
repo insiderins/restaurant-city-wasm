@@ -144,5 +144,42 @@ Karena itu:
   percobaan pertama. Probe `window.__placeStats` kini getter hidup
   (`Object.defineProperty`), karena snapshot biasa tertinggal satu langkah dan
   membuat checker gagal semu.
-- Masih terbuka di `own`: harga jual furnitur belum ditampilkan karena `cost`
-  tidak ada di data mana pun (`catalog.json` hanya `{name,kind,x,y,w,h,frames,tag}`).
+### Harga jual furnitur (data skenario, sementara)
+
+- `cost` asli **tidak ada** di artefak server: `www/assets/catalog.json` hanya
+  `{name,kind,x,y,w,h,frames,tag}` dan `www/data.js` hanya `ING/REC/LV`. Jadi
+  harga jual dihitung dari **tabel skenario** di `www/scenario-sell.js`, bukan
+  dibaca dari SWF. Modul itu menandai dirinya `source: 'scenario'`.
+- Yang tetap **asli** dan tidak dikarang:
+  - rumus jual `getSellPrice(t) = t.cash > 0 ? t.cash*330 : floor(t.cost/3)` —
+    cabang yang dipakai `floor(cost/3)`, karena remake belum punya item
+    Playfish Cash (tab `cash` kosong secara jujur);
+  - hadiah **+2 GP** per item yang dijual;
+  - tombol jual `mc_sell` / kelas `SellItem` / `cid 130` di
+    `www/assets/shop-layout.json` (`tx 35`, `ty -206`, bbox
+    `[-25.4,-26.2,50.6,52.5]`, 3 state `up/over/down`) — mode jual memakai
+    frame `down`, bukan warna tambahan.
+- Biaya skenario = `base(kelas) * sel + 15*(tier-1) + 3*(sum charCode % 5)`;
+  `base` = chair 55, table 110, stove 260, door 90, decor 55. Deterministik dari
+  nama, jadi harga stabil antar sesi. Contoh: `Chair01` 67 -> 22,
+  `Chair07` 145 -> 48, `WhiteTable1x1` 122 -> 40, `Stove01` 523 -> 174,
+  `Barrel` 18, `Award01` 20.
+- `sim.sellItem(id, price)` tetap murni: hanya validasi harga, hapus dari
+  `items`/`inventory`, `coins += price`, reset grid/traffic, emit `sold`.
+  Perhitungan harga tidak masuk `sim` supaya saat `cost` asli tersedia cukup
+  ganti modul skenario.
+- Alur UI: klik `SellItem` = toggle mode jual (hanya tab `own` + skenario
+  hidup); ganti tab / Escape mematikan mode jual; klik slot = jual 1 item
+  (`item.storedIds[0] ?? item.placedIds[0]`); Escape baru menutup panel bila
+  mode jual sudah mati.
+- Bukti (`tools/sellcheck.cjs`, port 8805, `docs/sell.png`): jual gudang
+  `WhiteTable1x1` harga 40 -> `coins 1000->1040`, `inventory 1->0`,
+  `gpRaw 0->20`; jual terpasang `Chair01` 22 -> `items 4->3`,
+  `coins 1040->1077`; `sold 2`, mode jual tetap aktif. Jalur balikin
+  `?scenario=off` -> `enabled false`, `refused 1`, `coins 1000` tidak berubah.
+- **Cara balikin sepenuhnya** (saat `cost` asli ditemukan): hapus
+  `<script src="scenario-sell.js?v=20261213a">` dari `www/index.html`, atau
+  `localStorage['rc.scenario.sell']='off'`, atau buka dengan `?scenario=off`.
+- Catatan ukur: state tombol `up/over/down` hanya beda **warna** (alpha sama),
+  jadi asersi checker memakai signature RGB, bukan hitung tinta (tinta tetap
+  6804 di kedua state).
