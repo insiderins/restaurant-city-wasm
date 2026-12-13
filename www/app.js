@@ -6,6 +6,10 @@
 const QS = new URLSearchParams(location.search);
 const PACKS = (QS.get('packs') || 'indoor_asset').split(',');
 const LIB = QS.get('lib') || 'indoor_asset';
+// Katalog aset butuh SEMUA library terdaftar sekaligus: `?libs=a,b,c`.
+// Tiap library butuh pack-nya sendiri (namespace sama), jadi PACKS harus
+// menyertakan library yang sama saat memakai `libs`.
+const LIBS = (QS.get('libs') || LIB).split(',');
 const cvs = document.getElementById('c');
 const hud = document.getElementById('hud');
 // alpha:true wajib untuk atlas avatar (area kosong harus transparan, bukan hitam);
@@ -160,13 +164,15 @@ async function boot() {
     addPackNs(name, enc);
     stats.tParse += performance.now() - tp;
   }
-  const lib = await (await fetch(`assets/${LIB}/library.json`)).text();
-  const enc = new TextEncoder().encode(lib);
   const tl = performance.now();
-  stats.sprites = addLibNs(LIB, enc);
+  stats.sprites = 0;
+  for (const name of LIBS) {
+    const lib = await (await fetch(`assets/${name}/library.json`)).text();
+    stats.sprites += addLibNs(name, new TextEncoder().encode(lib));
+    await loadTextures(name);
+  }
   stats.classes = wasm.exports.rc_class_count();
   stats.tLib = performance.now() - tl;
-  await loadTextures(LIB);
   stats.textures = texCache.size;
 }
 
@@ -353,7 +359,10 @@ async function main() {
     uploadScene(f / rate * 1000);
   };
   const paintHud = () => {
-    hud.innerHTML = `scene <b>${window.RC_SCENE.length}</b> item · subpath <b>${stats.subpaths}</b> · tri <b>${(stats.tris / 3).toLocaleString()}</b>
+    if (!hud) return; // halaman katalog tidak wajib punya HUD
+    // RC_SCENE diisi scene.js; halaman katalog (?libs=...) tidak memuatnya.
+    const nItem = (window.RC_SCENE || []).length;
+    hud.innerHTML = `scene <b>${nItem}</b> item · subpath <b>${stats.subpaths}</b> · tri <b>${(stats.tris / 3).toLocaleString()}</b>
 lib <b>${stats.tLib.toFixed(0)} ms</b> · pack <b>${stats.tParse.toFixed(0)} ms</b> · build <b>${stats.tScene.toFixed(0)} ms</b> · render <b>${stats.renderMs.toFixed(1)} ms</b> · fps <b>${stats.fps.toFixed(0)}</b>
 kelas <b>${stats.classes}</b> · sprite <b>${stats.sprites}</b> · wasm <b>${stats.wasmKB.toFixed(1)} KB</b>
 gulir zoom · seret pan`;
@@ -370,6 +379,19 @@ gulir zoom · seret pan`;
   window.__rcStats = stats;
   // debug: tri untuk satu baris scene (dipakai tools/perobj.cjs)
   window.__rc = wasm;
+  // Daftar seluruh kelas terdaftar: "nama<TAB>id" per baris (nama ber-namespace
+  // saat lebih dari satu library dimuat, mis. "indoor_asset:WhiteTable1x1").
+  window.__rcClassList = () => {
+    const p = wasm.exports.rc_class_list(), n = wasm.exports.rc_class_list_len();
+    return new TextDecoder().decode(new Uint8Array(wasm.exports.memory.buffer, p, n));
+  };
+  // Ganti scene saat runtime (dipakai katalog untuk meletakkan kelas yang dipilih).
+  window.__rcSetScene = (t) => {
+    enc = new TextEncoder().encode(t);
+    ptr = upload(enc);
+    uploadScene(0);
+    dirty = true;
+  };
   window.__rcTris = (line) => {
     const e = new TextEncoder().encode(line);
     return wasm.exports.rc_build(upload(e), e.length) / 3;

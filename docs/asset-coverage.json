@@ -1,0 +1,114 @@
+{
+  "at": "2026-12-13T00:54:07.268Z",
+  "catalog": {
+    "total": 2476,
+    "resolved": 2476,
+    "built": 2403,
+    "visible": 2220,
+    "empty": 256,
+    "percentVisible": 89.66,
+    "byLib": {
+      "avatar_asset": {
+        "total": 326,
+        "visible": 248,
+        "built": 326
+      },
+      "game_asset": {
+        "total": 798,
+        "visible": 775,
+        "built": 778
+      },
+      "indoor_asset": {
+        "total": 893,
+        "visible": 803,
+        "built": 840
+      },
+      "ingredient_asset": {
+        "total": 92,
+        "visible": 72,
+        "built": 92
+      },
+      "outdoor_asset": {
+        "total": 350,
+        "visible": 309,
+        "built": 350
+      },
+      "perk_asset": {
+        "total": 17,
+        "visible": 13,
+        "built": 17
+      }
+    },
+    "missing": [],
+    "noGeometry": [
+      "avatar_asset:Extra07",
+      "avatar_asset:Extra08",
+      "avatar_asset:Extra09",
+      "avatar_asset:Extra10",
+      "avatar_asset:Extra11",
+      "avatar_asset:Eyes1",
+      "avatar_asset:Eyes10",
+      "avatar_asset:Eyes11",
+      "avatar_asset:Eyes12",
+      "avatar_asset:Eyes5",
+      "avatar_asset:Eyes6",
+      "avatar_asset:Eyes7",
+      "avatar_asset:Eyes8",
+      "avatar_asset:Eyes9",
+      "avatar_asset:Hair04",
+      "avatar_asset:Hair08",
+      "avatar_asset:Hair12",
+      "avatar_asset:Hat601",
+      "avatar_asset:Hat602",
+      "avatar_asset:HatIconBunny04",
+      "avatar_asset:HatIconTopHat04",
+      "avatar_asset:Mouth1",
+      "avatar_asset:Mouth10",
+      "avatar_asset:Mouth11",
+      "avatar_asset:Mouth12",
+      "avatar_asset:Mouth16",
+      "avatar_asset:Mouth17",
+      "avatar_asset:Mouth2",
+      "avatar_asset:Mouth20",
+      "avatar_asset:Mouth21",
+      "avatar_asset:Mouth22",
+      "avatar_asset:Mouth23",
+      "avatar_asset:Mouth24",
+      "avatar_asset:Mouth4",
+      "avatar_asset:Mouth5",
+      "avatar_asset:Mouth6",
+      "avatar_asset:Pants1",
+      "avatar_asset:Pants11Icon",
+      "avatar_asset:Pants13Icon",
+      "avatar_asset:Pants15Icon",
+      "avatar_asset:Pants17Icon",
+      "avatar_asset:Pants19Icon",
+      "avatar_asset:Pants20Icon",
+      "avatar_asset:Pants22Icon",
+      "avatar_asset:Pants24Icon",
+      "avatar_asset:Pants29",
+      "avatar_asset:Pants29Icon",
+      "avatar_asset:Pants32",
+      "avatar_asset:Pants32Icon",
+      "avatar_asset:Pants34"
+    ]
+  },
+  "game": {
+    "sceneNames": 15,
+    "resolved": 15,
+    "sample": [
+      "Wall4",
+      "FloorTile38",
+      "WindowInside14",
+      "FloorTile34",
+      "PlantPicture",
+      "PottedPalmtree",
+      "Chair01",
+      "WoodenTable",
+      "DoubleSaloonDoorAnim",
+      "Sunflowers"
+    ]
+  },
+  "errors": [],
+  "pass": true
+}
