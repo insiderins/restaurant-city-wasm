@@ -182,6 +182,7 @@
   transition:transform .12s ease;
 }
 .rc-side-btn svg{ display:block; width:100%; height:100%; }
+.rc-side-btn img{ display:block; width:100%; height:100%; object-fit:contain; }
 .rc-side-btn:hover{ transform:scale(1.08) rotate(-3deg); }
 
 /* ---------- toolbar di atas panel bawah ---------- */
@@ -190,6 +191,11 @@
   display:flex; align-items:flex-end; gap:22px;
   pointer-events:none;
 }
+/* pil Level/Populer membuka WorldInfoPopUp */
+.rc-pill[data-act]{cursor:pointer;transition:transform .12s ease}
+.rc-pill[data-act]:hover{transform:translateY(-1px)}
+.rc-pill[data-act][aria-pressed="true"]{outline:1px solid #c8a464}
+
 .rc-tb{
   position:relative; pointer-events:auto; cursor:pointer;
   width:64px; height:64px; padding:0; border:0; background:none;
@@ -197,6 +203,9 @@
   transition:transform .12s ease;
 }
 .rc-tb svg{ display:block; width:100%; height:100%; }
+/* ikon toolbar asli (www/assets/ui/*.png, hasil tools/uiicons.cjs) menggantikan SVG karangan */
+.rc-tb img{ display:block; width:100%; height:100%; object-fit:contain; }
+.rc-tb-sale img{ width:52px; height:52px; margin:0 auto; }
 .rc-tb:hover{ transform:translateY(-3px) scale(1.06); }
 .rc-tb:active{ transform:translateY(0) scale(.97); }
 .rc-tb-spacer{ flex:1 1 auto; }

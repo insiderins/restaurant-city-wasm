@@ -103,18 +103,10 @@ function place(cls, gx, gy, dx = 0, dy = 0, bias = 30) {
   push(cls, t.x + 40 - w / 2 + dx, t.y + 32 - h + dy, (gx + gy) * 100 + bias);
 }
 
-/* 8 meja + 16 kursi */
-for (const [gx, gy] of [[2, 2], [5, 2], [8, 2], [2, 5], [5, 5], [8, 5], [2, 8], [5, 8]]) {
-  place('WoodenTable', gx, gy);   // meja kayu: menambah porsi hue kayu & mengurangi bidang putih
-  place('Chair01', gx, gy, -34, 10, 20);
-  place('Chair01', gx, gy, 34, 10, 40);
-}
-
-/* dapur di depan dinding kanan */
-place('Stove13Up', 6, 1);
-place('Stove13Up', 7, 1);
-place('Stove13Up', 8, 1);
-place('StainlessSteelKitchenCounter', 7, 2);
+/* Perabot (meja/kursi/kompor) TIDAK lagi hardcoded di sini: semuanya milik
+ * sim.state.items dan digambar www/room-items.js, supaya membeli furnitur
+ * benar-benar menambah kursi/meja di layar (sumber tunggal = gameplay).
+ * Scene ini hanya dinding, dekor dinding, dan dekor lantai tetap. */
 
 /* pintu masuk di dinding kiri */
 place('DoubleSaloonDoorAnim', 0, 4, 10, 0, 45);
@@ -130,6 +122,11 @@ place('ClassicFloorLamp', 8, 8, 0, 0, 40);
 
 scene.sort((a, b) => a.depth - b.depth);
 
+window.RC_SCENE_BASE = scene.slice();
+window.RC_SCENE_TEXT_BASE = scene
+  .map(o => `${o.cls};${o.x.toFixed(2)};${o.y.toFixed(2)};${o.s};${o.flip}` +
+    (o.frame === null ? '' : ';' + o.frame))
+  .join('\n');
 window.RC_SCENE = scene;
 window.RC_SCENE_TEXT = scene
   .map(o => `${o.cls};${o.x.toFixed(2)};${o.y.toFixed(2)};${o.s};${o.flip}` +

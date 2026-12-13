@@ -1,0 +1,476 @@
+{
+  "_source": {
+    "file": "original/bundle-capture/_js_dist_bundle.js_v_1e7b48cf45",
+    "size": 5097214,
+    "decoder": "/tmp/rcdec.js (prefix 851 B + p90faa6_0x14bd, offset 4928994)",
+    "offsets": {
+      "enum": "~1855800",
+      "constants_fps_delay_cachedirs": 1857070,
+      "ANIMATION_FRAME_RANGE": 1862056,
+      "ANIMATION_FRAME_DELAY_MULTIPLIER": 1863100,
+      "ANIMATION_SHOW_OBJECTS": 1863974,
+      "ANIMATION_CACHE_DIRECTIONS": 1866000,
+      "ANIMATION_OBJECT_NAMES": 1869758,
+      "ANGLE_PER_DIRECTION": 1869758
+    },
+    "symbols": [
+      "ANIMATION_IDLE..ANIMATION_CLEANER_REPAIR (enum 0..21)",
+      "ANIMATION_FRAME_RANGE",
+      "ANIMATION_FRAME_DELAY_MULTIPLIER",
+      "ANIMATION_SHOW_OBJECTS",
+      "ANIMATION_CACHE_DIRECTIONS(_ALL,_DIAGONAL)",
+      "ANIMATION_OBJECT_NAMES",
+      "ANIMATION_FPS",
+      "ANIMATION_SPF",
+      "DEFAULT_FRAME_DELAY",
+      "CACHE_DIRECTIONS",
+      "ANGLE_PER_DIRECTION"
+    ],
+    "note": "Animasi asli = frame mesh 3D yang di-cache per arah (IsoCacher.setRotation(45*dir)), bukan tabel pose bone. Range = frame global library avatar_asset; delay = DEFAULT_FRAME_DELAY * multiplier."
+  },
+  "fps": 10,
+  "spf": 0.1,
+  "defaultFrameDelay": 80,
+  "cacheDirections": 8,
+  "anglePerDirection": 45,
+  "objectNames": [
+    "tray",
+    "bucket",
+    "brush",
+    "repair"
+  ],
+  "animations": [
+    {
+      "id": 0,
+      "name": "IDLE",
+      "start": 20,
+      "end": 23,
+      "frames": 4,
+      "delayMultiplier": 2,
+      "delayMs": 160,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 1,
+      "name": "WALK",
+      "start": 0,
+      "end": 3,
+      "frames": 4,
+      "delayMultiplier": 1.75,
+      "delayMs": 140,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 2,
+      "name": "SIT",
+      "start": 35,
+      "end": 35,
+      "frames": 1,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 3,
+      "name": "EAT",
+      "start": 36,
+      "end": 39,
+      "frames": 4,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 4,
+      "name": "WAITOR_WALK",
+      "start": 10,
+      "end": 13,
+      "frames": 4,
+      "delayMultiplier": 2,
+      "delayMs": 160,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": [
+        "tray"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "COOKING",
+      "start": 30,
+      "end": 33,
+      "frames": 4,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 6,
+      "name": "EDITOR_IDLE",
+      "start": 45,
+      "end": 68,
+      "frames": 24,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 7,
+      "name": "EDITOR_OUTFIT_CHANGE",
+      "start": 72,
+      "end": 90,
+      "frames": 19,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 8,
+      "name": "EDITOR_HEAD_CHANGE",
+      "start": 92,
+      "end": 101,
+      "frames": 10,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 9,
+      "name": "EDITOR_PANTS_CHANGE",
+      "start": 103,
+      "end": 129,
+      "frames": 27,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 10,
+      "name": "DEAD",
+      "start": 133,
+      "end": 133,
+      "frames": 1,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 11,
+      "name": "HIRE_TRASHCAN",
+      "start": 132,
+      "end": 132,
+      "frames": 1,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 12,
+      "name": "HIRE_BUS",
+      "start": 131,
+      "end": 131,
+      "frames": 1,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 13,
+      "name": "HIRE_BENCE",
+      "start": 130,
+      "end": 130,
+      "frames": 1,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 14,
+      "name": "WAITOR_WORKING",
+      "start": 30,
+      "end": 33,
+      "frames": 4,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": null
+    },
+    {
+      "id": 15,
+      "name": "STREET_WALK",
+      "start": 0,
+      "end": 3,
+      "frames": 4,
+      "delayMultiplier": 2,
+      "delayMs": 160,
+      "cacheDirections": [
+        2,
+        6
+      ],
+      "objects": null
+    },
+    {
+      "id": 16,
+      "name": "STREET_IDLE",
+      "start": 20,
+      "end": 23,
+      "frames": 4,
+      "delayMultiplier": 2,
+      "delayMs": 160,
+      "cacheDirections": [
+        0,
+        4
+      ],
+      "objects": null
+    },
+    {
+      "id": 17,
+      "name": "CLEAN",
+      "start": 136,
+      "end": 140,
+      "frames": 5,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": [
+        "bucket",
+        "brush"
+      ]
+    },
+    {
+      "id": 18,
+      "name": "CLEANER_WALK",
+      "start": 10,
+      "end": 13,
+      "frames": 4,
+      "delayMultiplier": 2,
+      "delayMs": 160,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": [
+        "bucket",
+        "brush"
+      ]
+    },
+    {
+      "id": 19,
+      "name": "CLEANER_IDLE",
+      "start": 20,
+      "end": 23,
+      "frames": 4,
+      "delayMultiplier": 2,
+      "delayMs": 160,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": [
+        "bucket",
+        "brush"
+      ]
+    },
+    {
+      "id": 20,
+      "name": "CLEANER_DEAD",
+      "start": 133,
+      "end": 133,
+      "frames": 1,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": [
+        "bucket",
+        "brush"
+      ]
+    },
+    {
+      "id": 21,
+      "name": "CLEANER_REPAIR",
+      "start": 141,
+      "end": 144,
+      "frames": 4,
+      "delayMultiplier": 1,
+      "delayMs": 80,
+      "cacheDirections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "objects": [
+        "repair"
+      ]
+    }
+  ]
+}

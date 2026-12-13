@@ -2,16 +2,36 @@ export const SAVE_VERSION=1;
 export const GP_SCALE=10;
 export const GOURMET_POINTS_PER_DISH=1;
 export const GOURMET_POINTS_PER_DISH_LEVEL=0.2;
+/* biaya kirim hadiah (GP) — konstanta asli SEND_GIFT di bundle @2067166 */
+export const SEND_GIFT=5;
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const key=(x,y)=>x+','+y;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 export function gourmetPointsFor(recipeLevel=1){const level=Math.max(1,Math.floor(Number(recipeLevel)||1));return GOURMET_POINTS_PER_DISH+GOURMET_POINTS_PER_DISH_LEVEL*(level-1);}
-export const kind=name=>/^chair/i.test(name)?'chair':/table/i.test(name)?'table':/stove/i.test(name)?'stove':'decor';
+/* prop beranimasi (frames>=9) = kategori sendiri, 1 petak; allowlist disimpan
+ * di www/furniture-panel.js (ANIM) dan dipakai lewat sim.state.items biasa. */
+export const ANIM_PROPS=/^(?:[A-Za-z0-9_]+\.)?(FryingPanAnim|FishTankHugeAnim|ClawMachine0[12]|SlotmachineAsset2?_1237|SlotmachineAsset2_1240|WishingWellAsset_60|GiantCrystalAsset|RedPowerCore|GreenPowerCore|NuclearGlowAnim|VentPropeller|DoubleSaloonDoorAnim|HarvestAnim|ArcadeSnakeAsset01_457|ArcadeAssetBlue01|(White|Blue|Orange)Butterfly)$/;
+export const kind=name=>ANIM_PROPS.test(String(name||''))?'anim':/^chair/i.test(name)?'chair':/table/i.test(name)?'table':/stove/i.test(name)?'stove':'decor';
+// Harga furnitur: tabel harga asli TIDAK dikirim ke klien (lihat docs/AUDIT-GAP.md;
+// "cost"/"buyCost"/"coinCost" nol kemunculan di bundle). Jadi harga di sini adalah
+// model turunan yang eksplisit: basis per jenis x jumlah petak footprint.
+// Tomat-tier analog di toko bahan memakai pola yang sama (harga skenario).
+export const FURNITURE_PRICE={chair:60,table:90,stove:150,decor:40,anim:70};
+/* Harga skin ruangan. Tabel harga asli tidak ada di klien (lihat catatan
+ * furniture-panel.js), jadi ini model turunan yang dinyatakan terbuka:
+ * dibeli sekali per kelas lalu seterusnya gratis. */
+export const SKIN_PRICE={wall:120,floor:80,window:150};
+const SKIN_DEFAULT={wall:'Wall4',floor:'FloorTile34',window:'WindowInside'};
+export function furniturePrice(name){
+  const n=String(name||''), k=kind(n), m=n.match(/(\d+)x(\d+)/i);
+  const tiles=m?Math.max(1,Math.min(16,Number(m[1])||1))*Math.max(1,Math.min(16,Number(m[2])||1)):(n==='Stove01'?2:1);
+  return Math.round((FURNITURE_PRICE[k]||FURNITURE_PRICE.decor)*tiles);
+}
 export function footprint(item){const match=item.name?.match(/(\d+)x(\d+)/i);const w=match?Math.min(16,Number(match[1])):item.name==='Stove01'?2:1;const h=match?Math.min(16,Number(match[2])):1;const cells=[];for(let x=0;x<Math.max(1,w);x++)for(let y=0;y<Math.max(1,h);y++){let dx=x,dy=y;for(let r=0;r<((item.rotation||0)%4+4)%4;r++)[dx,dy]=[-dy,dx];cells.push({x:item.x+dx,y:item.y+dy});}return cells;}
-export function newGame(){return {version:SAVE_VERSION,name:'My Restaurant',width:8,height:8,coins:1000,points:0,gpRaw:0,level:1,popularity:20,time:0,spawn:0,nextId:10,open:true,recipes:{'Tomato and Basil Soup':1},ingredients:{Tomato:3},inventory:[],items:[{id:1,name:'WhiteTable1x1',x:3,y:3,rotation:0},{id:2,name:'Chair01',x:3,y:4,rotation:0},{id:3,name:'Stove01',x:1,y:1,rotation:0},{id:4,name:'WhiteTable1x1',x:5,y:3,rotation:0},{id:5,name:'Chair01',x:5,y:4,rotation:0}],staff:[{id:6,name:'Alex',role:'cook',energy:100,x:1,y:2,path:[],job:null},{id:7,name:'Sam',role:'waiter',energy:100,x:2,y:2,path:[],job:null}],customers:[],served:0,missed:0,stats:{cooked:0,earned:0},floor:'default',wall:'Wall01'};}
+export function newGame(){return {version:SAVE_VERSION,name:'My Restaurant',width:8,height:8,coins:1000,points:0,gpRaw:0,level:1,popularity:20,time:0,spawn:0,nextId:10,open:true,menu:['Tomato and Basil Soup'],recipes:{'Tomato and Basil Soup':1},ingredients:{Tomato:3},inventory:[],items:[{id:1,name:'WhiteTable1x1',x:3,y:3,rotation:0},{id:2,name:'Chair01',x:3,y:4,rotation:0},{id:3,name:'Stove01',x:1,y:1,rotation:0},{id:4,name:'WhiteTable1x1',x:5,y:3,rotation:0},{id:5,name:'Chair01',x:5,y:4,rotation:0}],staff:[{id:6,name:'Alex',role:'cook',energy:100,x:1,y:2,path:[],job:null},{id:7,name:'Sam',role:'waiter',energy:100,x:2,y:2,path:[],job:null}],customers:[],served:0,missed:0,stats:{cooked:0,earned:0},floor:'default',wall:'Wall01',skin:{...SKIN_DEFAULT},skinOwned:Object.keys(SKIN_DEFAULT).map(k=>k+':'+SKIN_DEFAULT[k])};}
 export class Simulation{
- constructor(state=newGame(),options={}){this.state=state;if(!Number.isFinite(state.gpRaw))state.gpRaw=Math.max(0,Math.floor(Number(state.points)||0))*GP_SCALE;state.points=Math.floor(state.gpRaw/GP_SCALE);this.random=options.random||Math.random;this.levels=options.levels||[];this.events=[];this.acc=0;this.grid=null;}
+ constructor(state=newGame(),options={}){this.state=state;if(!Number.isFinite(state.gpRaw))state.gpRaw=Math.max(0,Math.floor(Number(state.points)||0))*GP_SCALE;state.points=Math.floor(state.gpRaw/GP_SCALE);if(!state.recipes||typeof state.recipes!=='object')state.recipes={};const first=Object.keys(state.recipes)[0];if(!Array.isArray(state.menu))state.menu=first?[first]:[];state.menu=state.menu.filter(n=>typeof n==='string'&&Number(state.recipes[n])>0);if(!state.menu.length&&first)state.menu=[first];if(!Array.isArray(state.gifts))state.gifts=[];this.random=options.random||Math.random;this.levels=options.levels||[];this.events=[];this.acc=0;this.grid=null;}
  emit(type,data={}){this.events.push({type,time:this.state.time,...data});if(this.events.length>100)this.events.shift();}
  inside(x,y){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<this.state.width&&y<this.state.height;}
  get door(){return {x:0,y:this.state.height-1};}
@@ -24,11 +44,15 @@ export class Simulation{
  route(actor,target,adjacent=false){const goals=adjacent?this.neighbors(target):[target];let best=null;for(const goal of goals){const p=this.path(actor,goal);if(p!==null&&(best===null||p.length<best.length))best=p;}if(best===null)return false;actor.path=best;return true;}
  move(actor){if(!actor.path?.length)return true;const next=actor.path.shift();actor.x=next.x;actor.y=next.y;return actor.path.length===0;}
  seats(){const items=this.state.items;return items.filter(c=>kind(c.name)==='chair').map(chair=>({chair,table:items.find(t=>kind(t.name)==='table'&&footprint(t).some(p=>distance(chair,p)===1))})).filter(s=>s.table);}
- spawnCustomer(){const s=this.state;const c={id:s.nextId++,x:this.door.x,y:this.door.y,path:[],status:'enter',patience:35,timer:0,chair:null,table:null,recipe:Object.keys(s.recipes)[0]||'Tomato and Basil Soup',claimed:null};for(const seat of this.seats()){if(s.customers.some(v=>v.chair===seat.chair.id&&v.status!=='leave'))continue;if(!this.route(c,seat.chair,true))continue;c.chair=seat.chair.id;c.table=seat.table.id;s.customers.push(c);return c;}this.loseCustomer();return null;}
+ spawnCustomer(){const s=this.state;const c={id:s.nextId++,x:this.door.x,y:this.door.y,path:[],status:'enter',patience:35,timer:0,chair:null,table:null,recipe:this.pickRecipe(),claimed:null};for(const seat of this.seats()){if(s.customers.some(v=>v.chair===seat.chair.id&&v.status!=='leave'))continue;if(!this.route(c,seat.chair,true))continue;c.chair=seat.chair.id;c.table=seat.table.id;s.customers.push(c);return c;}this.loseCustomer();return null;}
  loseCustomer(){this.state.missed++;this.state.popularity=clamp(this.state.popularity-0.5,0,50);}
  leave(c,success){if(!success)this.loseCustomer();c.status='leave';c.claimed=null;c.chair=null;c.table=null;if(!this.route(c,this.door))c.path=[];}
  pay(c){const s=this.state;const reward=10+5*(s.recipes[c.recipe]||1);s.coins+=reward;s.stats.earned+=reward;s.served++;s.popularity=clamp(s.popularity+0.15,0,50);this.emit('paid',{coins:reward});const table=s.items.find(i=>i.id===c.table);this.addGourmetPoints(gourmetPointsFor(c.recipe?this.recipeLevel(c.recipe):1),table?{x:table.x,y:table.y}:null);this.leave(c,true);}
  recipeLevel(name){return Math.max(1,Math.floor(Number(this.state.recipes[name])||1));}
+ menuSlots(){const row=this.levels[this.state.level-1];return Math.max(1,Math.floor(Number(row?.[4])||1));}
+ menuList(){const s=this.state;return (Array.isArray(s.menu)?s.menu:[]).filter(n=>Number(s.recipes?.[n])>0);}
+ pickRecipe(){const s=this.state;const menu=this.menuList();if(!menu.length){const all=Object.keys(s.recipes||{});return all.length?all[0]:null;}const r=typeof this.random==='function'?Number(this.random()):Math.random();const i=Math.min(menu.length-1,Math.max(0,Math.floor((Number.isFinite(r)?r:Math.random())*menu.length)));return menu[i];}
+ setMenu(name,on=true){const s=this.state;if(typeof name!=='string'||!name||!(Number(s.recipes?.[name])>0))return false;if(!Array.isArray(s.menu))s.menu=[];const at=s.menu.indexOf(name);if(on){if(at!==-1)return true;if(s.menu.length>=this.menuSlots())return false;s.menu.push(name);this.emit('menu',{name,on:true});return true;}if(at===-1)return true;if(s.menu.length<=1)return false;s.menu.splice(at,1);this.emit('menu',{name,on:false});return true;}
  getGourmetPoints(){return Math.floor(this.state.gpRaw/GP_SCALE);}
  addGourmetPoints(t,pos=null){const raw=Math.floor((Number(t)||0)*GP_SCALE+1e-9);if(raw<=0)return 0;const s=this.state;s.gpRaw+=raw;s.points=Math.floor(s.gpRaw/GP_SCALE);const delta=raw/GP_SCALE;this.emit('gp',{delta,points:s.points,x:Number.isFinite(pos?.x)?pos.x:null,y:Number.isFinite(pos?.y)?pos.y:null});return delta;}
  levelThreshold(level){const row=this.levels[Math.max(1,Math.floor(Number(level)||1))-1];return row?Number(row[1])||0:0;}
@@ -51,6 +75,55 @@ export class Simulation{
   s.coins+=price;this.invalidateGrid();this.resetTraffic();
   this.emit('sold',{id,name:i.name,price});return price;
  }
+ // Beli furnitur: koin dipotong, item masuk GUDANG (state.inventory) di posisi
+ // kosong pertama supaya pemain bisa menaruhnya lewat place.js (restoreItem).
+ // Tidak langsung state.items agar pembelian tidak menutup jalur/meja pemain.
+ buyFurniture(name,price=null){
+  const s=this.state;
+  name=typeof name==='string'?name.trim().slice(0,64):'';
+  if(!name)return {ok:false,reason:'nama kosong'};
+  const cost=price===null?furniturePrice(name):Number(price);
+  if(!Number.isFinite(cost)||cost<0)return {ok:false,reason:'harga tidak sah'};
+  if(s.coins<cost)return {ok:false,reason:'koin kurang'};
+  let spot=null;
+  for(let y=0;y<s.height&&!spot;y++)for(let x=0;x<s.width;x++){
+    if(this.validPosition(x,y,null,name,0)){spot={x,y};break;}
+  }
+  if(!spot)return {ok:false,reason:'tidak ada ruang kosong'};
+  s.coins-=cost;
+  const item={id:s.nextId++,name,x:spot.x,y:spot.y,rotation:0};
+  s.inventory.push(item);
+  this.emit('furniture',{id:item.id,name,price:cost});
+  return {ok:true,id:item.id,name,price:cost,coins:s.coins,placed:false,inventory:s.inventory.length};
+ }
+ // Ganti skin ruangan: potong koin SEKALI per kelas (skinOwned), lalu simpan
+ // pilihan ke state.skin. Panel (www/room-skin.js) yang menukar kelas di base
+ // scene, bukan menaruh item di lantai.
+ /* Dompet bersama: dipakai Toko Taman (dekor outdoor) dan fitur lain yang tidak
+  * menaruh barang di grid restoran. */
+ spendCoins(amount){
+  const s=this.state;
+  if(!Number.isFinite(amount)||amount<0) return {ok:false,reason:'nominal tidak sah'};
+  if(s.coins<amount) return {ok:false,reason:'koin kurang',coins:s.coins,need:amount};
+  s.coins-=amount;
+  this.emit('spend',{amount,coins:s.coins});
+  return {ok:true,coins:s.coins,amount};
+ }
+ buySkin(role,cls){
+  const s=this.state;
+  role=typeof role==='string'?role.trim():'';
+  cls=typeof cls==='string'?cls.trim().slice(0,64):'';
+  if(!Object.prototype.hasOwnProperty.call(SKIN_PRICE,role)||!cls)return {ok:false,reason:'skin tidak sah'};
+  if(!s.skin||typeof s.skin!=='object')s.skin={...SKIN_DEFAULT};
+  if(!Array.isArray(s.skinOwned))s.skinOwned=[];
+  const key=role+':'+cls, owned=s.skinOwned.indexOf(key)>=0;
+  const cost=owned?0:SKIN_PRICE[role];
+  if(!owned&&s.coins<cost)return {ok:false,reason:'koin kurang',price:cost};
+  if(!owned){s.coins-=cost;s.skinOwned.push(key);}
+  s.skin[role]=cls;
+  this.emit('skin',{role,cls,price:cost});
+  return {ok:true,role,cls,price:cost,owned,coins:s.coins,skin:{...s.skin}};
+ }
  moveItem(id,x,y){const i=this.state.items.find(v=>v.id===id);if(!i||!this.validPosition(x,y,id))return false;i.x=x;i.y=y;this.invalidateGrid();this.resetTraffic();return true;}
  rotateItem(id){const i=this.state.items.find(v=>v.id===id);if(!i)return false;const rotation=(i.rotation+1)%4;if(!this.validPosition(i.x,i.y,id,i.name,rotation))return false;i.rotation=rotation;this.invalidateGrid();this.resetTraffic();return true;}
  storeItem(id){const s=this.state,i=s.items.find(v=>v.id===id);if(!i)return false;s.inventory.push({...i});s.items=s.items.filter(v=>v.id!==id);this.invalidateGrid();this.resetTraffic();return true;}
@@ -61,6 +134,57 @@ export class Simulation{
  fire(id){const s=this.state;if(s.staff.length<=1)return false;const a=s.staff.find(v=>v.id===id);if(!a)return false;for(const c of s.customers)if(c.claimed===id)c.claimed=null;s.staff=s.staff.filter(v=>v.id!==id);this.emit('fire',{id});return true;}
  setRole(id,role){if(!['cook','waiter','rest'].includes(role))return false;const a=this.state.staff.find(v=>v.id===id);if(!a)return false;a.role=role;a.job=null;a.path=[];return true;}
  feed(id,price=30){const a=this.state.staff.find(v=>v.id===id);if(!a||this.state.coins<price||price<0)return false;this.state.coins-=price;a.energy=clamp(a.energy+40,0,100);return true;}
+ // beli bahan dari toko bahan (WorldIngredientShopPopUp). sim tetap murni:
+ // nama bahan tidak divalidasi ke tabel RRC.ING (itu urusan UI/data.js).
+ buyIngredient(name,qty,unitPrice){
+  const s=this.state;
+  if(typeof name!=='string'||!name.trim())return false;
+  if(!Number.isInteger(qty)||qty<=0)return false;
+  if(!Number.isFinite(unitPrice)||unitPrice<0)return false;
+  const cost=qty*unitPrice;if(!Number.isFinite(cost)||cost>s.coins)return false;
+  s.coins-=cost;
+  s.ingredients[name]=(Number(s.ingredients[name])||0)+qty;
+  this.emit('ingredient',{name,qty,unitPrice,cost});
+  return cost;
+ }
+ // Tukar bahan jadi Gourmet Points (WorldTradePanel). Sama seperti buyIngredient,
+ // sim tidak tahu tier bahan — nilai GP per unit dihitung pemanggil dari RRC.ING.
+ // Mengembalikan delta GP yang benar-benar masuk, 0 kalau ditolak.
+ tradeIngredient(name,qty,gpPerUnit){
+  const s=this.state;
+  if(typeof name!=='string'||!name.trim())return 0;
+  if(!Number.isInteger(qty)||qty<=0)return 0;
+  if(!Number.isFinite(gpPerUnit)||gpPerUnit<=0)return 0;
+  const have=Number(s.ingredients[name])||0;
+  if(have<qty)return 0;
+  const gp=Math.floor(qty*gpPerUnit*GP_SCALE+1e-9)/GP_SCALE;
+  if(!(gp>0))return 0;
+  s.ingredients[name]=have-qty;
+  if(s.ingredients[name]===0)delete s.ingredients[name];
+  const delta=this.addGourmetPoints(gp,null);
+  this.emit('trade',{name,qty,gp:delta});
+  return delta;
+ }
+ /* Kirim hadiah ke tetangga (WorldMailCoinBagPopUp/SendGift asli).
+  * Biaya 5 GP = konstanta SEND_GIFT di bundle (@2067166), bukan karangan.
+  * Hadiah = 1 unit bahan dari stok sendiri (tidak ada server teman di remake),
+  * dicatat di state.gifts supaya bisa diperiksa headless. */
+ sendGift(to,item){
+  const s=this.state;
+  if(typeof to!=='string'||!to.trim())return {ok:false,reason:'penerima kosong'};
+  if(typeof item!=='string'||!item)return {ok:false,reason:'hadiah kosong'};
+  const have=Number(s.ingredients[item])||0;
+  if(have<1)return {ok:false,reason:'stok habis'};
+  if(this.getGourmetPoints()<SEND_GIFT)return {ok:false,reason:'GP kurang (butuh '+SEND_GIFT+')'};
+  s.gpRaw-=SEND_GIFT*GP_SCALE;
+  s.points=Math.floor(s.gpRaw/GP_SCALE);
+  s.ingredients[item]=have-1;
+  if(s.ingredients[item]===0)delete s.ingredients[item];
+  if(!Array.isArray(s.gifts))s.gifts=[];
+  s.gifts.push({to:to.trim(),item,at:Date.now()});
+  this.emit('gift',{to:to.trim(),item,points:s.points});
+  return {ok:true,points:s.points,gifts:s.gifts.length};
+ }
  unlockRecipe(name,ingredients){const s=this.state;if(!name||s.recipes[name]>=10||!Array.isArray(ingredients)||!ingredients.length)return false;if(!ingredients.every(([n,q])=>Number.isInteger(q)&&q>0&&(s.ingredients[n]||0)>=q))return false;for(const [n,q] of ingredients)s.ingredients[n]-=q;s.recipes[name]=(s.recipes[name]||0)+1;return true;}
  serialize(){return JSON.stringify(this.state);}
  static load(raw,options={}){if(!raw)return new Simulation(newGame(),options);const s=JSON.parse(raw);if(s.version!==SAVE_VERSION||!Array.isArray(s.items)||!Array.isArray(s.staff))throw Error('Unsupported save');return new Simulation(s,options);}

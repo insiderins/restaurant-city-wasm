@@ -36,6 +36,88 @@
   document.body.append(cv);
   const ctx = cv.getContext('2d');
 
+  /* --------------------------------------------- ikon resep untuk bubble HUD
+   * Ikon makanan ASLI berasal dari game_asset.swf (FoodItem0..92, Soup3..6).
+   * Peta nama resep → kelas sprite hidup di recipe-icons.js yang dimuat
+   * DINAMIS di sini (index.html tidak boleh diubah), jadi bubble digambar
+   * ulang tiap frame dan otomatis berisi ikon begitu peta siap. Kalau peta
+   * gagal dimuat, HUD jatuh ke bubble teks lama — tidak pernah kosong.
+   */
+  const iconsReady = (() => {
+    // Tabel ikon EKSPLISIT (112 resep → FoodItem/DrinkItem asli) harus siap
+    // sebelum recipe-icons.js membaca window.RC_RECIPE_ICON_TABLE.
+    const loadOne = src => new Promise(resolve => {
+      const el = document.createElement('script');
+      el.src = src;
+      el.async = false;
+      el.onload = () => resolve(true);
+      el.onerror = () => resolve(false);
+      document.head.append(el);
+    });
+    const loadScript = async () => {
+      if (window.RC_RECIPE_ICONS) return true;
+      if (!window.RC_RECIPE_ICON_TABLE) await loadOne('recipe-icons-explicit.js');
+      if (!window.RC_RECIPE_ICONS) await loadOne('recipe-icons.js');
+      return !!window.RC_RECIPE_ICONS;
+    };
+    /* Ikon makanan hidup di library `game_asset`, yang TIDAK dimuat saat boot
+     * (app.js default hanya indoor_asset). Tanpa ini `__rcAtlas('FoodItem52')`
+     * mengembalikan RGBA 100% transparan. Jadi library-nya dimuat lazy di sini,
+     * lalu peta resep di-reload supaya verifikasi kelas memakai katalog baru. */
+    const loadFoodLib = async () => {
+      // __rcAddLib/__rcAtlas baru dipasang setelah wasm boot di app.js, sedangkan
+      // script ini bisa dieksekusi lebih dulu — tunggu (maks 30 s) sampai ada.
+      for (let i = 0; i < 600 && typeof window.__rcAddLib !== 'function'; i++) {
+        await new Promise(r => setTimeout(r, 50));
+      }
+      if (typeof window.__rcAddLib !== 'function') return false;
+      try {
+        if (typeof window.__rcAddPack === 'function') await window.__rcAddPack('game_asset');
+        const n = await window.__rcAddLib('game_asset');
+        if (typeof window.__rcLoadTex === 'function') await window.__rcLoadTex('game_asset');
+        if (window.RC_RECIPE_ICONS && window.RC_RECIPE_ICONS.reload) window.RC_RECIPE_ICONS.reload();
+        return n > 0;
+      } catch { return false; }
+    };
+    return loadScript().then(async ok => {
+      if (!ok) return false;
+      await loadFoodLib();
+      return true;
+    });
+  })();
+  let iconsOk = !!window.RC_RECIPE_ICONS;
+  iconsReady.then(v => { iconsOk = v; });
+
+  const ICON_PX = 128;                     // resolusi atlas per ikon (RGBA)
+  const spriteCache = new Map();           // kelas → canvas (hanya yang berisi)
+  let lastIconCls = '';                    // kelas ikon bubble terakhir (probe headless)
+
+  function iconSprite(recipeName) {
+    const map = window.RC_RECIPE_ICONS;
+    if (!map || !iconsOk || typeof window.__rcAtlas !== 'function') return null;
+    let cls;
+    try { cls = map.resolve(recipeName); } catch { return null; }
+    if (!cls) return null;
+    if (spriteCache.has(cls)) return spriteCache.get(cls);
+    try {
+      const px = window.__rcAtlas(cls + ';0;0;1;1', ICON_PX);
+      if (!px || !px.length) return null;      // atlas belum siap: JANGAN cache
+      const c = document.createElement('canvas');
+      c.width = c.height = ICON_PX;
+      const g = c.getContext('2d');
+      g.putImageData(new ImageData(new Uint8ClampedArray(px), ICON_PX, ICON_PX), 0, 0);
+      // Bukti sprite benar-benar berisi (bukan kotak kosong).
+      const data = g.getImageData(0, 0, ICON_PX, ICON_PX).data;
+      let solid = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 8) solid++;
+      if (!solid) return null;                 // kosong: jangan cache, coba lagi nanti
+      c._solid = solid;
+      c._cls = cls;
+      spriteCache.set(cls, c);
+      return c;
+    } catch { return null; }
+  }
+
   let dpr = 1;
   function size() {
     dpr = Math.min(2, devicePixelRatio || 1);
@@ -187,7 +269,8 @@
 
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
+    const dtRaw = Math.max(0, (now - lastTime) / 1000);
+    const dt = Math.min(0.1, dtRaw);   // cap untuk animasi; popup pakai waktu nyata
     lastTime = now;
     if (document.hidden) return;
 
@@ -206,9 +289,20 @@
       ...(snap.customers || []).map(a => ({ ...a, role: 'customer', _key: 'c:' + a.id })),
     ];
 
+    // snapshot() actornya TIDAK membawa recipe/patience → ambil dari state sim
+    // asli. Dibungkus try/catch supaya perubahan bentuk sim tidak mematikan HUD.
+    const live = new Map();
+    try {
+      const cs = sim.sim && sim.sim.state && sim.sim.state.customers;
+      if (Array.isArray(cs)) for (const c of cs) live.set('c:' + c.id, c);
+    } catch { /* abaikan */ }
+
     stamp++;
     // 1) update semua state, lalu 2) urutkan pakai POSISI RENDER
-    for (const a of list) a._s = update(stateOf(a._key, a), a, dt);
+    for (const a of list) {
+      a._s = update(stateOf(a._key, a), a, dt);
+      a._live = live.get(a._key) || null;
+    }
     list.sort((a, b) => (a._s.rx + a._s.ry) - (b._s.rx + b._s.ry));
 
     for (const a of list) {
@@ -255,26 +349,174 @@
       }
       if (!drew) blob(a.role, fx, fy, k, st.dir, 0);
 
+      // --- HUD: bubble ikon pesanan asli + patience bar + popup koin ---
       const topY = fy - h * 0.9;
-      if (a.status === 'waiting') bubble(fx, topY - 8 * k, '…', '#ffffff', '#604421');
-      else if (a.status === 'ready') bubble(fx, topY - 8 * k, '!', '#ffe08a', '#a04f00');
+      const liveC = a._live;
+      const icon = (liveC && liveC.recipe) ? iconSprite(liveC.recipe) : null;
+      let bubbleTop = 0;
+      if (a.status === 'waiting') {
+        const r = icon
+          ? bubble(fx, topY - 6 * k, '', '#ffffff', '#604421', { icon })
+          : bubble(fx, topY - 8 * k, '…', '#ffffff', '#604421');
+        bubbleTop = r.top;
+      } else if (a.status === 'ready') {
+        const r = icon
+          ? bubble(fx, topY - 6 * k, '', '#fff6dc', '#a04f00', { icon, badge: '!' })
+          : bubble(fx, topY - 8 * k, '!', '#ffe08a', '#a04f00');
+        bubbleTop = r.top;
+      }
+      // sisa kesabaran hanya relevan selama pelanggan menunggu
+      if (liveC && (a.status === 'waiting' || a.status === 'ready')) {
+        patienceBar(fx, bubbleTop - 3, liveC.patience);
+      }
+      // posisi duduk direkam SEBELUM pay() mengosongkan table/chair
+      if (liveC && (a.status === 'eating' || a.status === 'ready')) {
+        sitPos.set(a._key, { x: fx, y: topY });
+        lastSitPos = { x: fx, y: topY };
+      }
     }
+
+    pollPaid(dtRaw);
+    drawPopups();
 
     if (now - lastPrune > 2000) {                        // buang aktor yang sudah pergi
       lastPrune = now;
-      for (const [key, s] of states) if (stamp - s.seen > 120) states.delete(key);
+      for (const [key, s] of states) {
+        if (stamp - s.seen > 120) { states.delete(key); sitPos.delete(key); }
+      }
     }
   }
 
-  function bubble(x, y, text, bg, fg) {
-    ctx.save();
-    // Font asli Restaurant City (media/19_...Huggable.ttf via @font-face hud.css),
-    // bukan font sistem: teks canvas harus sama dengan HUD DOM.
-    const face = (window.RCTextLayer && window.RCTextLayer.faceOf('Fontdinerdotcom Huggable'))
+  // Font asli Restaurant City (media/19_...Huggable.ttf via @font-face hud.css),
+  // bukan font sistem: teks canvas harus sama dengan HUD DOM.
+  function bubbleFace() {
+    return (window.RCTextLayer && window.RCTextLayer.faceOf('Fontdinerdotcom Huggable'))
       || "'Huggable', 'Trebuchet MS', sans-serif";
-    ctx.font = `600 16px ${face}`;
-    lastBubbleFont = ctx.font;                           // ctx.restore() mengembalikan font lama, jadi simpan di sini
+  }
+
+  /* Patience bar: sisa kesabaran pelanggan tampil sebagai strip tipis di atas
+   * bubble. Skala 35 dtk mengikuti sim.mjs spawnCustomer() (patience: 35);
+   * lebar ikut menyusut, warna hijau → kuning → merah. */
+  const PATIENCE_MAX = 35;
+  let lastPatienceRect = { x: 0, y: 0, w: 0, h: 0, ratio: 0 };
+
+  function patienceBar(x, yBottom, patience) {
+    const p = Number(patience);
+    if (!Number.isFinite(p)) return null;
+    const ratio = Math.max(0, Math.min(1, p / PATIENCE_MAX));
+    const track = 34, h = 4;
+    const w = Math.max(4, Math.round(track * (0.3 + 0.7 * ratio)));  // menyusut, tetap terlihat
+    const y = Math.round(yBottom - h);
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x - track / 2, y, track, h, 2);
+    ctx.fillStyle = '#00000040'; ctx.fill();                 // track penuh (skala jelas)
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y, w, h, 2);
+    ctx.fillStyle = ratio > 0.5 ? '#38c46a' : ratio > 0.25 ? '#e8b422' : '#e0443c';
+    ctx.fill();
+    ctx.restore();
+    lastPatienceRect = { x: +(x - w / 2).toFixed(2), y, w, h, ratio: +ratio.toFixed(3) };
+    return lastPatienceRect;
+  }
+
+  /* Popup koin "+N": RC_SIM tidak punya .on(), jadi event `paid` di
+   * sim.events dipolling tiap frame dan ditandai WeakSet supaya satu event
+   * hanya jadi satu popup. Posisi memakai kursi terakhir yang ditempati
+   * (pay() mengosongkan c.table/c.chair, jadi posisi pasca-pay tidak valid). */
+  const sitPos = new Map();        // 'c:<id>' → posisi render terakhir saat duduk
+  let lastSitPos = null;
+  const popups = [];               // { x, baseY, value, t, life }
+  const seenPaid = new WeakSet();
+  let lastCoinValue = 0;
+
+  function spawnCoinPopup(value) {
+    const v = Number(value);
+    if (!Number.isFinite(v) || v <= 0) return null;
+    const base = lastSitPos || { x: innerWidth / 2, y: innerHeight / 2 };
+    const p = { x: base.x, baseY: base.y, value: Math.round(v), t: 0, life: 1.2 };
+    popups.push(p);
+    lastCoinValue = p.value;
+    /* Gambar seketika: pada GPU software satu frame bisa 400 ms, jadi tanpa ini
+     * popup bisa lahir setelah frame terakhir dan belum pernah tampak saat
+     * diperiksa. Frame berikutnya tetap menggambar ulang seperti biasa. */
+    try {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawPopups();
+    } catch { /* kanvas belum siap: biarkan frame berikutnya */ }
+    return p;
+  }
+
+  function pollPaid(dt) {
+    const s = window.RC_SIM && window.RC_SIM.sim;
+    const evs = s && s.events;
+    if (Array.isArray(evs)) {
+      for (const ev of evs) {
+        if (!ev || ev.type !== 'paid') continue;
+        if (seenPaid.has(ev)) continue;
+        seenPaid.add(ev);
+        spawnCoinPopup(ev.coins);
+      }
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.t += dt;
+      if (p.t >= p.life) popups.splice(i, 1);
+    }
+  }
+
+  function drawPopups() {
+    if (!popups.length) return;
+    ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 18px ${bubbleFace()}`;
+    for (const p of popups) {
+      const k = Math.max(0, Math.min(1, p.t / p.life));
+      const y = p.baseY - 12 - 28 * k;                  // naik ±30 px
+      const a = k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;   // pudar di 35% terakhir
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff';
+      ctx.strokeText('+' + p.value, p.x, y);
+      ctx.fillStyle = '#f5a623';
+      ctx.fillText('+' + p.value, p.x, y);
+    }
+    ctx.restore();
+  }
+
+  /* Bubble HUD. Tanpa opts = bubble teks (perilaku lama + ekor).
+   * opts.icon = canvas sprite ikon makanan asli; opts.badge = '!' saat siap.
+   * Tanpa ikon (peta belum siap / sprite kosong) otomatis balik ke teks. */
+  function bubble(x, y, text, bg, fg, opts) {
+    const o = opts || {};
+    const face = bubbleFace();
+    const icon = o.icon || null;
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `600 16px ${face}`;
+    lastBubbleFont = ctx.font;        // ctx.restore() mengembalikan font lama, jadi simpan di sini
+
+    if (icon) {
+      const box = 34, bx = x - box / 2, by = y - box - 5;
+      ctx.fillStyle = o.bg || '#ffffff';
+      ctx.strokeStyle = '#00000022'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(bx, by, box, box, 10); ctx.fill(); ctx.stroke();
+      ctx.drawImage(icon, bx + 4, by + 4, box - 8, box - 8);
+      // ekor segitiga menunjuk ke aktor
+      ctx.beginPath();
+      ctx.moveTo(x - 5, by + box - 1);
+      ctx.lineTo(x + 5, by + box - 1);
+      ctx.lineTo(x, by + box + 8);
+      ctx.closePath(); ctx.fill();
+      if (o.badge) {
+        ctx.beginPath(); ctx.arc(bx + box - 5, by + 6, 9, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffb020'; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#7a3d00'; ctx.font = `700 12px ${face}`;
+        ctx.fillText(o.badge, bx + box - 5, by + 7);
+      }
+      lastIconCls = icon._cls || '';
+      ctx.restore();
+      return { w: box, h: box, top: by, icon: true };
+    }
+
     // Ukur dengan font asli; bila font belum selesai dimuat, `fonts.check` false
     // dan lebar fallback dipakai — bubble digambar ulang tiap frame, jadi
     // setelah font siap lebarnya ikut terkoreksi sendiri.
@@ -282,8 +524,14 @@
     ctx.fillStyle = bg;
     ctx.strokeStyle = '#00000022'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(x - w / 2, y - 12, w, 24, 8); ctx.fill(); ctx.stroke();
+    // ekor kecil supaya bubble teks juga menempel ke aktor, bukan mengambang
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y + 11); ctx.lineTo(x + 5, y + 11); ctx.lineTo(x, y + 18);
+    ctx.closePath(); ctx.fill();
     ctx.fillStyle = fg; ctx.fillText(text, x, y + 1);
+    lastIconCls = '';
     ctx.restore();
+    return { w, h: 24, top: y - 12, icon: false };
   }
 
   // Muat font asli sejak awal supaya lebar bubble sudah benar saat frame
@@ -322,7 +570,50 @@
     tuning: { LERP, WALK_EPS, CADENCE, PHASE0 },
     // Uji visual headless: gambar bubble di posisi layar tertentu tanpa
     // menunggu status staff (font asli vs fallback jadi bisa dibuktikan).
-    bubbleAt: (x, y, text) => { bubble(x, y, text, '#ffffff', '#604421'); return lastBubbleFont; },
+    // Bila `text` adalah nama resep dan peta ikon siap → digambar sebagai
+    // bubble ikon asli; kalau tidak, bubble teks seperti sebelumnya.
+    bubbleAt: (x, y, text) => {
+      const icon = text ? iconSprite(text) : null;
+      if (icon) bubble(x, y, '', '#ffffff', '#604421', { icon });
+      else bubble(x, y, text || '…', '#ffffff', '#604421');
+      return lastBubbleFont;
+    },
+    // ---- probe paritas HUD aktor (dipakai tools/actorfxcheck.cjs) ----
+    iconsReady: () => iconsReady,                  // Promise<boolean>
+    iconsLoaded: () => iconsOk,
+    iconSpriteReady: () => spriteCache.size,
+    lastBubbleIcon: () => lastIconCls,             // kelas ikon bubble terakhir ('')
+    recipeIconStats: () => (window.RC_RECIPE_ICONS ? window.RC_RECIPE_ICONS.stats() : null),
+    recipeIconOf: (name) => {
+      try { return window.RC_RECIPE_ICONS ? window.RC_RECIPE_ICONS.resolve(name) : null; }
+      catch { return null; }
+    },
+    // gambar bar kesabaran langsung (tanpa menunggu pelanggan datang)
+    patienceAt: (x, y, patience) => patienceBar(x, y, patience),
+    patienceRect: () => lastPatienceRect,
+    coinPopups: () => popups.map(p => ({ x: +p.x.toFixed(2), y: +p.baseY.toFixed(2), value: p.value, t: +p.t.toFixed(3) })),
+    lastCoinValue: () => lastCoinValue,
+    // popup manual (jalur render sama dengan event `paid`)
+    coinPopupAt: (x, y, value) => {
+      lastSitPos = { x, y };
+      return spawnCoinPopup(value);
+    },
+    /* Langkah waktu popup + gambar ulang sinkron. Dipakai checker karena loop
+     * rAF di GPU software bisa hanya ~2,5 fps sehingga sampel piksel tidak
+     * deterministik; jalur gambar yang diuji tetap drawPopups() yang sama. */
+    coinPopupStep: (seconds) => {
+      const adv = Number(seconds) || 0;
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const p = popups[i];
+        p.t += adv;
+        if (p.t >= p.life) popups.splice(i, 1);
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawPopups();
+      return popups.map(p => ({ x: +p.x.toFixed(2), y: +p.baseY.toFixed(2), value: p.value, t: +p.t.toFixed(3) }));
+    },
     inspect: () => [...states.entries()].map(([key, s]) => ({
       key, mode: s.mode, rx: +s.rx.toFixed(4), ry: +s.ry.toFixed(4),
       tx: s.tx, ty: s.ty, speed: +s.speed.toFixed(4), phase: +s.phase.toFixed(4),

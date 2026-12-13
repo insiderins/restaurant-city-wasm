@@ -145,7 +145,7 @@
 </div>
 
 <div id="rc-wallet" aria-label="Dompet">
-  <div id="rc-coin-pill" class="rc-pill">
+  <div id="rc-coin-pill" class="rc-pill" data-act="info" title="Info restoran (klik)" role="button" tabindex="0">
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
       <circle cx="12" cy="12" r="9" fill="#ffcf5c" stroke="#ffe9a8" stroke-width="1.2"/>
       <circle cx="12" cy="12" r="5.7" fill="none" stroke="#b57d10" stroke-width="1.3" opacity=".85"/>
@@ -160,7 +160,7 @@
     </svg>
     <span class="rc-pill-label">Cash</span><b id="rc-cash">0</b>
   </div>
-  <div id="rc-pop-pill" class="rc-pill">
+  <div id="rc-pop-pill" class="rc-pill" data-act="info" title="Info restoran (klik)" role="button" tabindex="0">
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
       <path d="M12 20.4l-1.5-1.35C5.5 14.6 2.8 12.15 2.8 9.1 2.8 6.6 4.75 4.7 7.2 4.7c1.4 0 2.75.65 3.6 1.7.85-1.05 2.2-1.7 3.6-1.7 2.45 0 4.4 1.9 4.4 4.4 0 3.05-2.7 5.5-7.7 9.95L12 20.4z"
             fill="#ff3d81" stroke="#ffb3cf" stroke-width="1.1" stroke-linejoin="round"/>
@@ -193,38 +193,57 @@
 <!-- Ikon kiri-tengah (hadiah + pita chef) -->
 <div id="rc-side" aria-label="Pintasan">
   <button type="button" class="rc-side-btn" data-act="gift" title="Hadiah" aria-label="Hadiah">
-    <svg viewBox="0 0 48 48"><path d="M24 40C8 28 6 20 10 14c4-5 11-3 14 2 3-5 10-7 14-2 4 6 2 14-14 26z" fill="#e8607a" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/><path d="M24 16c-4-8-12-6-9 0M24 16c4-8 12-6 9 0" fill="#fff" stroke="#3b2a1e" stroke-width="2"/></svg>
+    <img src="assets/ui/ButtonIngredientGift.png" alt="" draggable="false">
   </button>
   <button type="button" class="rc-side-btn" data-act="ribbon" title="Pencapaian" aria-label="Pencapaian">
-    <svg viewBox="0 0 48 48"><path d="M8 6h32v36l-16-9-16 9V6z" fill="#d8344a" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="17" r="7" fill="#fff" stroke="#3b2a1e" stroke-width="1.6"/></svg>
+    <img src="assets/ui/ButtonAwards.png" alt="" draggable="false">
   </button>
 </div>
 
 <!-- Toolbar di atas panel bawah: staf, edit, menu, sale, surat, folder, kamera -->
 <div id="rc-toolbar" aria-label="Toolbar">
+  <!-- ikon asli hasil tools/uiicons.cjs dari library game_asset, bukan SVG karangan -->
   <button type="button" class="rc-tb" data-act="staff" title="Staf" aria-label="Staf">
-    <svg viewBox="0 0 48 48"><circle cx="16" cy="15" r="6" fill="#f3e2c4" stroke="#3b2a1e" stroke-width="2"/><circle cx="32" cy="15" r="6" fill="#f3e2c4" stroke="#3b2a1e" stroke-width="2"/><path d="M5 40c0-9 5-14 11-14s11 5 11 14H5zM21 40c0-9 5-14 11-14s11 5 11 14H21z" fill="#f3e2c4" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/></svg>
+    <img src="assets/ui/game_asset_fla.ButtonChef_552.png" alt="" draggable="false">
   </button>
   <button type="button" class="rc-tb" data-act="edit" title="Edit restoran" aria-label="Edit restoran">
-    <svg viewBox="0 0 48 48"><path d="M10 40L26 24" stroke="#3b2a1e" stroke-width="7" stroke-linecap="round"/><path d="M10 40L26 24" stroke="#c98a3a" stroke-width="4" stroke-linecap="round"/><path d="M22 10l8-4 12 12-4 8-6 0-10-10z" fill="#b9bcc0" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/></svg>
+    <img src="assets/ui/ButtonDecor.png" alt="" draggable="false">
   </button>
   <button type="button" class="rc-tb" data-act="menu" title="Menu" aria-label="Menu">
-    <svg viewBox="0 0 48 48"><rect x="8" y="4" width="32" height="40" rx="3" fill="#f5a53a" stroke="#3b2a1e" stroke-width="2"/><path d="M18 12v24M14 12v8c0 3 8 3 8 0v-8M30 12c-3 4-3 10 0 12v12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <img src="assets/ui/ButtonRecipe.png" alt="" draggable="false">
+  </button>
+  <button type="button" class="rc-tb" data-act="trade" title="Trade — tukar bahan jadi GP" aria-label="Trade">
+    <img src="assets/ui/TradeIcon.png" alt="" draggable="false">
+  </button>
+  <button type="button" class="rc-tb" data-act="foodking" title="Food King" aria-label="Food King">
+    <img src="assets/ui/AwardSymbol.png" alt="" draggable="false">
+  </button>
+  <button type="button" class="rc-tb" data-act="fx" title="Efek &amp; Koleksi" aria-label="Efek dan Koleksi">
+    <img src="assets/ui/RatingsStarButton.png" alt="" draggable="false">
+  </button>
+  <button type="button" class="rc-tb" data-act="look" title="Penampilan staf" aria-label="Penampilan staf">
+    <img src="assets/ui/game_asset_fla.ButtonChef_552.png" alt="" draggable="false">
+  </button>
+  <button type="button" class="rc-tb" data-act="perk" title="Toko Perk" aria-label="Toko Perk">
+    <img src="assets/ui/ButtonIngredientGift.png" alt="" draggable="false">
+  </button>
+  <button type="button" class="rc-tb" data-act="gallery" title="Galeri aset" aria-label="Galeri aset">
+    <img src="assets/ui/ButtonInventory.png" alt="" draggable="false">
   </button>
   <button type="button" class="rc-tb rc-tb-sale" data-act="sale" title="Sale!" aria-label="Sale">
-    <svg viewBox="0 0 48 48"><circle cx="18" cy="20" r="9" fill="#e8453c" stroke="#3b2a1e" stroke-width="2"/><circle cx="30" cy="18" r="8" fill="#f5d33a" stroke="#3b2a1e" stroke-width="2"/><rect x="22" y="26" width="22" height="12" rx="2" fill="#8fcf6a" stroke="#3b2a1e" stroke-width="2"/></svg>
+    <img src="assets/ui/ButtonShopItems.png" alt="" draggable="false">
     <span class="rc-tb-cap">Sale!</span>
   </button>
   <span class="rc-tb-spacer"></span>
   <button type="button" class="rc-tb" data-act="mail" title="Surat" aria-label="Surat">
-    <svg viewBox="0 0 48 48"><path d="M4 12h40v26H4z" fill="#fff8e6" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/><path d="M4 12l20 16 20-16" fill="none" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/></svg>
+    <img src="assets/ui/ButtonMessages.png" alt="" draggable="false">
     <b class="rc-tb-badge" id="rc-mail-n">5</b>
   </button>
   <button type="button" class="rc-tb" data-act="folder" title="Folder" aria-label="Folder">
-    <svg viewBox="0 0 48 48"><path d="M4 10h16l4 5h20v26H4V10z" fill="#4a9be0" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/><path d="M24 22v14M17 29h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+    <img src="assets/ui/ButtonFolder.png" alt="" draggable="false">
   </button>
   <button type="button" class="rc-tb" data-act="camera" title="Kamera" aria-label="Kamera">
-    <svg viewBox="0 0 48 48"><path d="M4 14h10l3-5h14l3 5h10v26H4V14z" fill="#b9bcc0" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="27" r="9" fill="#3b6fb0" stroke="#3b2a1e" stroke-width="2"/><circle cx="24" cy="27" r="4" fill="#9fd0ff"/></svg>
+    <img src="assets/ui/ButtonRoomPhoto.png" alt="" draggable="false">
   </button>
 </div>
 
@@ -250,18 +269,39 @@
 <script src="app.js?v=20261213b"></script>
 <script src="ui.js?v=20261213f"></script>
 <script src="data.js?v=20261213b"></script>
-<script type="module" src="sim-bridge.js?v=20261213b"></script>
+<script type="module" src="sim-bridge.js?v=20261214b"></script>
 <script type="module" src="avatar-sheet.js?v=20261213b"></script>
 <script src="audio.js?v=20261213b"></script>
 <script src="textlayer.js?v=20261213c"></script>
 <script src="actors.js?v=20261213f"></script>
 <script src="staff-bar.js?v=20261213b"></script>
 <script src="scenario-sell.js?v=20261213a"></script>
-<script src="shop.js?v=20261213d"></script>
+<script src="cash-shop.js?v=20261214a"></script>
+<script src="shop.js?v=20261214a"></script>
 <script src="place.js?v=20261213b"></script>
 <script src="gameplay.js?v=20261213c"></script>
 <script src="tutorial.js?v=20261213b"></script>
-<script src="garden.js?v=20261213b"></script>
+<script src="garden.js?v=20261214a"></script>
+<script src="outdoor-shop.js?v=20261214a"></script>
+<script src="perk-shop.js?v=20261214a"></script>
+<script src="wardrobe.js?v=20261214a"></script>
+<script src="room-fx.js?v=20261214a"></script>
+<script type="module" src="asset-gallery.js?v=20261214b"></script>
+<script src="room-items.js?v=20261213g"></script>
+<script src="room-skin.js?v=20261214a"></script>
 <script src="rpc.js?v=20261213b"></script>
+<script src="panel-kit.js?v=20261213a"></script>
+<script src="menu.js?v=20261213a"></script>
+<script src="sell-panel.js?v=20261213a"></script>
+<script src="ingredient-shop.js?v=20261213a"></script>
+<script src="inbox-panel.js?v=20261213a"></script>
+<script src="staff-panel.js?v=20261213a"></script>
+<script src="info-panel.js?v=20261213e"></script>
+<script src="trade-panel.js?v=20261213e"></script>
+<script src="foodking-panel.js?v=20261213e"></script>
+<script src="photo-panel.js?v=20261213f"></script>
+<script src="gift-panel.js?v=20261213f"></script>
+<script src="furniture-panel.js?v=20261214a"></script>
+<script src="toolbar.js?v=20261213a"></script>
 </body>
 </html>

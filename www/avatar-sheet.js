@@ -78,6 +78,15 @@ const HAT_TEX = {
 // tercakup kelas mana pun (maks 70%, topi akan bolong/transparan). Sisanya 100%.
 const HAT_ROTATION = ['hat01', 'hat02', 'hat03', 'hat05', 'hat08', 'hat09', 'hat10'];
 const TEX_MESHES = new Set(['face0', 'shirt01', 'armleft', 'armright', 'pants01', 'dress']);
+
+// ---- look kustom per aktor ------------------------------------------------
+// Dipakai panel Penampilan (www/wardrobe.js): pemain memilih rambut, topi,
+// outfit, dan warna kulit untuk tiap staf. Kunci = seed aktor (id staf), karena
+// renderer memanggil sprite(role, id). Look kosong = perilaku acak seed lama.
+const LOOKS = new Map();
+const SKINS = ['#f6d0a6', '#e8b98d', '#c68642', '#a1662f', '#6b4423'];
+const HAIRS = MESH_GROUPS.hair;
+const HATS = HAT_ROTATION;
 // Atlas bergantung pada (warna kulit + outfit + topi), jadi disimpan per kunci.
 const atlases = new Map();
 const primaryAtlas = new Map();      // skin -> kunci atlas pertama (aksesor lama)
@@ -133,7 +142,7 @@ function hash(s) {
 }
 
 // seed -> variasi rambut + yaw, deterministik supaya cache stabil.
-function variant(preset, seed) {
+function variant(preset, seed, look = null) {
   const h = hash(String(seed));
   let meshes = preset.meshes.slice();
   if (seed) {   // seed 0 = preset apa adanya; seed lain variasi rambut (pelanggan acak)
@@ -142,7 +151,7 @@ function variant(preset, seed) {
     if (i >= 0 && !meshes.includes(hair)) meshes[i] = hair;
   }
   // seed 0 memakai outfit 0 supaya cook/waiter tetap seperti semula.
-  const outfit = OUTFITS[(seed ? (h >>> 16) : 0) % OUTFITS.length];
+  let outfit = OUTFITS[(seed ? (h >>> 16) : 0) % OUTFITS.length];
   if (seed) {
     // Topi: ganti bentuk topi bawaan preset, atau beri topi bila preset belum
     // punya. Semua kandidat ada di HAT_ROTATION (kelas teksturnya sudah 100%).
@@ -150,21 +159,39 @@ function variant(preset, seed) {
     const i = meshes.findIndex(m => m.startsWith('hat'));
     if (i >= 0) meshes[i] = hat; else meshes.push(hat);
   }
+  let yaw = 0.3 + ((h >>> 8) % 100) / 100 * 0.4;
+  if (look) {
+    if (look.hair && MESH_GROUPS.hair.includes(look.hair)) {
+      const i = meshes.findIndex(m => m.startsWith('hair'));
+      if (i >= 0) meshes[i] = look.hair; else meshes.push(look.hair);
+    }
+    if (look.hat !== undefined) {
+      const i = meshes.findIndex(m => m.startsWith('hat'));
+      if (i >= 0) meshes.splice(i, 1);
+      if (look.hat && MESH_GROUPS.hat.includes(look.hat)) meshes.push(look.hat);
+    }
+    if (Number.isInteger(look.outfit) && OUTFITS[look.outfit]) outfit = OUTFITS[look.outfit];
+    if (Number.isFinite(look.yaw)) yaw = look.yaw;
+  }
   if (outfit.dress) {   // gaun menggantikan baju + celana
     meshes = meshes.filter(m => m !== 'shirt01' && m !== 'pants01');
-    meshes.push('dress');
+    if (!meshes.includes('dress')) meshes.push('dress');
+  } else {
+    meshes = meshes.filter(m => m !== 'dress');
+    if (preset.meshes.includes('shirt01') && !meshes.includes('shirt01')) meshes.push('shirt01');
   }
-  return { meshes, yaw: 0.3 + ((h >>> 8) % 100) / 100 * 0.4, outfit, hatMesh: hatOf(meshes) };
+  return { meshes, yaw, outfit, hatMesh: hatOf(meshes), skin: (look && look.skin) || null };
 }
 
 function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false) {
   if (!composer) return null;
   const preset = ROLES[role] || DEFAULT_AVATAR;
-  const { meshes, yaw, outfit, hatMesh } = variant(preset, seed);
-  const skinKey = (colors && colors.face0) || preset.skin;
+  const look = LOOKS.get(String(seed)) || null;
+  const { meshes, yaw, outfit, hatMesh, skin: lookSkin } = variant(preset, seed, look);
+  const skinKey = (colors && colors.face0) || lookSkin || preset.skin;
   const atlas = ensureAtlas(skinKey, outfit, hatMesh);
   const key = role + '|' + seed + '|' + (atlas ? 'T:' + skinKey + '|' + outfitKey(outfit, hatMesh) : 'C')
-    + '|' + (colors ? JSON.stringify(colors) : '') + '|' + poseKey;
+    + '|' + (colors ? JSON.stringify(colors) : '') + '|' + poseKey + (look ? '|L' + JSON.stringify(look) : '');
   const hit = cache.get(key);
   if (hit) return hit;
   if (lazy) { if (spent >= 2) return null; spent++; }   // anggaran build per frame layar
@@ -182,8 +209,8 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false)
   const cy = BOTTOM - fit / 2;     // project(): kaki = cy + fit/2
   const col = {
     ...BASE_COLORS,
-    hair: preset.hair,
-    face0: preset.skin,
+    hair: (look && look.hairColor) || preset.hair,
+    face0: skinKey,
     ...colors,
   };
   const cv = document.createElement('canvas');
@@ -217,9 +244,73 @@ function posed(role, seed = 0, mode = 'walk', phase = 0) {
   return sprite(role, seed, undefined, poseFor(mode, i), mode + i, true) || sprite(role, seed);
 }
 
+// ---- animasi asli (port dari bundle) --------------------------------------
+// Data frame/delay/arah ada di avatar-anim.js + assets/avatar-anim.json, hasil
+// port ANIMATION_FRAME_RANGE / DELAY_MULTIPLIER / CACHE_DIRECTIONS. Animasi asli
+// berupa frame mesh ter-cache per arah (bukan pose bone), jadi pose bone di sini
+// tetap prosedural lewat poseFor(); animasi asli hanya menyumbang jumlah frame,
+// durasi, dan arah cache. Lihat catatan keterbatasan di avatar-anim.js.
+const ROLE_ANIM = Object.freeze({ cook: 'COOKING', waiter: 'WAITOR_WALK', customer: 'WALK' });
+let ANIM = null;
+function animApi() {
+  if (ANIM) return ANIM;
+  const g = typeof window !== 'undefined' ? window.RC_AVATAR_ANIM : null;
+  if (g && g.loaded) ANIM = g;
+  return ANIM;
+}
+if (typeof window !== 'undefined') {
+  import('./avatar-anim.js')
+    .then(() => window.RC_AVATAR_ANIM && window.RC_AVATAR_ANIM.ready)
+    .then((api) => { if (api && api.loaded) ANIM = api; })
+    .catch(() => { /* lab tanpa avatar-anim.js: pakai FRAMES prosedural */ });
+}
+
+// Nama animasi asli untuk sebuah role (cook/waiter/customer).
+function animOf(role) {
+  return ROLE_ANIM[role] || ROLE_ANIM.customer;
+}
+
+// Jumlah frame animasi asli untuk role; fallback ke siklus prosedural.
+export function frames(role, seed = 0, name = null) {
+  const a = animApi();
+  const nm = name || animOf(role);
+  const n = a ? a.frames(nm) : 0;
+  if (n > 0) return n;
+  return FRAMES.walk;
+}
+
+// Durasi satu frame animasi asli (ms) — 80 * delayMultiplier.
+export function delay(role, seed = 0, name = null) {
+  const a = animApi();
+  if (!a) return 80;
+  return a.delay(name || animOf(role)) || 80;
+}
+
+// Sprite untuk frame ke-`frame` animasi role. Fase global -> indeks pose
+// prosedural (pola jalan), di-cache per (role,seed,anim,frame).
+export function spriteFrame(role, seed = 0, frame = 0, name = null, lazy = false) {
+  if (!composer) return null;
+  const a = animApi();
+  const nm = name || animOf(role);
+  const n = frames(role, seed, nm);
+  const f = ((frame | 0) % n + n) % n;
+  const phase = a ? a.phase(nm, a.get(nm).start + f) : f / n;
+  const key = nm + ':' + f;
+  const pose = poseFor('walk', Math.floor(phase * FRAMES.walk));
+  return sprite(role, seed, undefined, pose, key, lazy) || sprite(role, seed);
+}
+
+// Pose bone prosedural untuk (mode, indeks) — dibuka agar checker/lab bisa
+// memverifikasi siklus jalan tanpa membaca piksel.
+export function bones(mode, i) {
+  if (!FRAMES[mode]) return null;
+  return poseFor(mode, i);
+}
+
 // Kaki avatar mendarat di (x, y); scale 1 = tinggi sprite 128 px (skala kanvas).
-function draw(ctx, role, x, y, scale = 1, seed = 0) {
-  const cv = sprite(role, seed);
+// frame < 0 = sprite statis (perilaku lama). frame >= 0 = frame animasi role.
+function draw(ctx, role, x, y, scale = 1, seed = 0, frame = -1, name = null) {
+  const cv = frame >= 0 ? spriteFrame(role, seed, frame, name) : sprite(role, seed);
   if (!cv) return false;
   const w = cv.width * scale, h = cv.height * scale;
   ctx.drawImage(cv, x - w * FOOT_X, y - h * FOOT_Y, w, h);
@@ -231,6 +322,12 @@ window.RC_AVATAR = {
   sprite,
   draw,
   posed,
+  frames,
+  delay,
+  spriteFrame,
+  bones,
+  animOf,
+  get anim() { return animApi(); },
   FRAMES,
   roles: Object.keys(ROLES),
   presets: ROLES,
@@ -239,6 +336,17 @@ window.RC_AVATAR = {
   atlas: (skin) => atlases.get(primaryAtlas.get(skin || (ROLES.cook || DEFAULT_AVATAR).skin)) || null,
   atlases,
   outfits: OUTFITS,
-  outfitOf: (role, seed = 0) => variant(ROLES[role] || DEFAULT_AVATAR, seed),
+  hairs: HAIRS,
+  hats: HATS,
+  skins: SKINS,
+  setLook(seed, look) {
+    if (look) LOOKS.set(String(seed), look); else LOOKS.delete(String(seed));
+    return LOOKS.get(String(seed)) || null;
+  },
+  lookOf: (seed) => LOOKS.get(String(seed)) || null,
+  lookCount: () => LOOKS.size,
+  clearLooks() { LOOKS.clear(); },
+  outfitOf: (role, seed = 0) => variant(ROLES[role] || DEFAULT_AVATAR, seed, LOOKS.get(String(seed))),
+  outfitAt: (i) => OUTFITS[i] || null,
   get composer() { return composer; },
 };

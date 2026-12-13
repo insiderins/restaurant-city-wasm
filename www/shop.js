@@ -161,7 +161,12 @@
         ings: (r[1] || []).map(([n, q]) => `${n} x${q}`).join(', '),
       }));
     }
-    return [];   // cash: remake belum punya item premium, tab ini kosong secara jujur
+    // cash: paket dari kontrak server asli (GET /api/cash/tienda). Tanpa server,
+    // RC_CASH.packs() kosong dan tab menampilkan status jujur, bukan item karangan.
+    return (window.RC_CASH?.packs() || []).map((p) => ({
+      name: p.name, cost: p.usd, cur: 'cash', cash: p.cash, coins: p.coins,
+      packId: p.id, count: 0,
+    }));
   }
 
   async function mount(host) {
@@ -218,6 +223,7 @@
     const g = cv.getContext('2d');
 
     const S = { open: false, tab: 'shop', page: 0, pick: -1, hover: -1, bought: 0, drawn: 0, cat: null,
+      cashNote: '',
       sellMode: false, sold: 0, lastSell: null, refused: 0 };
     let W = 1, H = 1, DPR = 1;
     function size() {
@@ -275,8 +281,13 @@
       const face = 'Fontdinerdotcom Huggable';
       // tf_cost di (-53,18) ukuran 107.9 x 20.55, font 16
       if (item.cost > 0) {
-        RL.draw(g, [{ s: `$${item.cost.toLocaleString('en-US')}`, x: -53, y: 18, w: 107.9,
-          h: 20.55, face, size: 16, color: item.cost <= coins() ? '#ffffff' : '#ff6b6b', align: 'center' }], ox, oy, u);
+        // cash = harga uang nyata (USD) dari server; koin = harga main (GP/koin)
+        const price = item.cur === 'cash'
+          ? `$${Number(item.cost).toFixed(2)}`
+          : `$${item.cost.toLocaleString('en-US')}`;
+        RL.draw(g, [{ s: price, x: -53, y: 18, w: 107.9,
+          h: 20.55, face, size: 16, color: item.cur === 'cash' ? '#ffe6a8'
+            : (item.cost <= coins() ? '#ffffff' : '#ff6b6b'), align: 'center' }], ox, oy, u);
       }
       // tf_count di (30,-45) ukuran 31.95 x 20.55
       if (item.count > 0) {
@@ -299,6 +310,20 @@
     }
 
     function coins() { return window.RC_SIM?.sim?.state?.coins ?? 0; }
+
+    // tab cash = dialog toko cash asli (RC_CASH). Tanpa server /api/cash,
+    // dialog tidak dibuka dan status di pita panel menyatakan alasannya.
+    function openCash(packId) {
+      const R = window.RC_CASH;
+      if (!R) { S.cashNote = 'modul cash tidak dimuat'; return; }
+      Promise.resolve(R.open(() => {
+        S.cashNote = 'katalog cash dihitung server (GET /api/cash/tienda) · offline';
+      })).then((ok) => {
+        if (!ok) return;
+        S.cashNote = 'toko cash dari server';
+        if (packId) R.select?.(packId);
+      }).catch(() => { S.cashNote = 'gagal memuat toko cash'; });
+    }
 
     function draw() {
       if (!S.open) { cv.style.display = 'none'; return; }
@@ -383,7 +408,9 @@
           ? `mode jual · klik slot = jual 1 (+${window.RC_SCENARIO_SELL?.gpPerItem ?? 2} GP)`
           : catRec ? `kategori ${catRec.label} · klik = taruh/simpan`
             : 'klik: gudang = taruh, terpasang = simpan')
-          : S.tab === 'new' ? 'resep katalog asli' : 'belum ada item cash';
+          : S.tab === 'new' ? 'resep katalog asli'
+            : (S.cashNote || (list.length ? 'klik paket = buka toko cash'
+              : 'katalog cash dari server, kosong tanpa /api/cash/tienda'));
       const catNote = S.tab === 'own' ? '' : ' · kategori khusus tab own';
       g.fillText(`${tabLabel} · ${list.length} item · ${S.page + 1}/${pageCount()} · ${hint}${catNote} · klik luar = tutup`,
         sx(320, L), sy(18, L));
@@ -400,6 +427,8 @@
         catItems: S.tab === 'own' ? list.length : null,
         sellMode: S.sellMode, sold: S.sold, lastSell: S.lastSell, refused: S.refused,
         sellScenario: !!window.RC_SCENARIO_SELL?.enabled,
+        cashPacks: (window.RC_CASH?.packs() || []).length,
+        cashNote: S.cashNote || '', cashOpens: window.RC_CASH?.stats?.opens ?? 0,
         sellInk: sellTiles[0]?.ink ?? 0, sellStates: sellTiles.filter(Boolean).length,
         sceneBounds: B, scale: +L.s.toFixed(3),
         bought: S.bought, coins: coins(), canvas: [cv.width, cv.height],
@@ -513,6 +542,7 @@
       const h = hit(e);
       if (h.kind === 'tab') {
         S.tab = h.key; S.page = 0; S.pick = -1; S.cat = null; S.sellMode = false;
+        if (h.key === 'cash') openCash();
         window.RC_AUDIO?.play?.('SfxClick'); return;
       }
       if (h.kind === 'sell') {
@@ -542,6 +572,7 @@
         const item = items()[idx];
         if (item && S.tab === 'shop') { buy(item); return; }
         if (item && S.tab === 'own') ownAction(item);
+        if (item && S.tab === 'cash') openCash(item.packId);
         return;
       }
       // klik di luar chrome panel = tutup (tanpa tombol khusus)

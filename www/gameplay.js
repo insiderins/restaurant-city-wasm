@@ -64,7 +64,7 @@
 
     const btn = document.createElement('button');
     btn.id = 'rc-menu-btn';
-    btn.textContent = 'Menu (M)';
+    btn.textContent = 'Item (B)';
     Object.assign(btn.style, {
       position: 'fixed', right: '16px', top: '16px', zIndex: '7', cursor: 'pointer',
       background: '#12100ecc', color: '#d9cec1', border: '1px solid #ffffff1f',
@@ -79,9 +79,9 @@
       inst.toggle('shop');
     }
 
-    addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') toggle(); });
+    addEventListener('keydown', e => { if (e.key === 'b' || e.key === 'B') toggle(); });
     document.addEventListener('rc-shop-state', e => {
-      btn.textContent = e.detail.open ? 'Tutup (M)' : 'Menu (M)';
+      btn.textContent = e.detail.open ? 'Tutup (B)' : 'Item (B)';
       btn.style.background = e.detail.open ? '#3a2a1acc' : '#12100ecc';
     });
 

@@ -33,8 +33,11 @@
   };
   /* plot kebun menempati kuadran kanan-bawah; jalan silang di gx/gy = 6..7 */
   const PLOTS = [[8, 9], [10, 9], [12, 9], [8, 11], [10, 11], [12, 11]];
+  /* sel tetap yang sudah dipakai dekor bawaan (tidak boleh ditimpa toko) */
+  const FIXED_CELLS = [[2, 2], [1, 3], [3, 3], [4, 1], [0, 0], [5, 0], [1, 1], [0, 2],
+    [4, 2], [2, 4], [0, 4], [4, 4], [5, 5], [5, 8], [13, 13], [0, 13], [13, 8], [13, 0]];
 
-  const defaultState = () => ({ plots: PLOTS.map(() => ({ c: null, t: 0, w: 0 })), coins: 0, harvest: 0, night: false, sit: false });
+  const defaultState = () => ({ plots: PLOTS.map(() => ({ c: null, t: 0, w: 0 })), coins: 0, harvest: 0, night: false, sit: false, decor: [], tiles: null });
   const st = loadState();
 
   function loadState() {
@@ -47,6 +50,12 @@
       });
       d.coins = raw.coins | 0; d.harvest = raw.harvest | 0;
       d.night = !!raw.night; d.sit = !!raw.sit;
+      if (Array.isArray(raw.decor)) {
+        d.decor = raw.decor.filter((o) => o && typeof o.cls === 'string' && /^[A-Za-z0-9_]+$/.test(o.cls) &&
+          Number.isFinite(o.gx) && Number.isFinite(o.gy)).slice(0, 220)
+          .map((o) => ({ cls: o.cls, gx: o.gx | 0, gy: o.gy | 0 }));
+      }
+      if (typeof raw.tiles === 'string' && /^[A-Za-z0-9_]+$/.test(raw.tiles)) d.tiles = raw.tiles;
       return d;
     } catch (e) { return defaultState(); }
   }
@@ -136,7 +145,7 @@
     for (let gy = 0; gy < TW; gy++) {
       for (let gx = 0; gx < TW; gx++) {
         const t = T(gx, gy);
-        const cls = pick(GRASS);
+        const cls = st.tiles || pick(GRASS);
         const bw = bounds(cls)[2] - bounds(cls)[0] || 60;
         const s = (92 + rnd() * 16) / bw;
         add(cls, t.x + 40 + (rnd() - 0.5) * 10, t.y + 20 + (rnd() - 0.5) * 6, s, 1, null, 'center', -9000 + (gx + gy) * 100);
@@ -215,6 +224,14 @@
     for (const [cls, gx, gy, s] of TREES) {
       const t = T(gx, gy);
       add(cls, t.x + 40, t.y + 40, s, 1, null, 'base', (gx + gy) * 100 + 30, { label: 'Pohon rindang' }, true);
+    }
+
+    /* 6b) dekor taman dari Toko Taman (outdoor_asset). Kedalaman mengikuti
+     * posisi grid supaya objek depan menutup yang belakang. */
+    for (const o of st.decor) {
+      const t = T(o.gx, o.gy);
+      add(o.cls, t.x + 40, t.y + 40, 1, 1, null, 'base', (o.gx + o.gy) * 100 + 25,
+        { label: nameOf(o.cls) + ' — dekor taman' }, true);
     }
 
     /* 7) plot kebun + tanaman sesuai tahap */
@@ -487,8 +504,14 @@
     wrap.innerHTML =
       '<button type="button" class="rc-gtab" data-mode="indoor" disabled>Restoran</button>' +
       '<button type="button" class="rc-gtab" data-mode="outdoor" disabled>Taman &amp; Kebun</button>' +
+      '<button type="button" id="rc-gshop" class="rc-gtab">Toko Taman</button>' +
       '<span id="rc-gstats" class="rc-gstats"></span>';
     dock.appendChild(wrap);
+    const shop = wrap.querySelector('#rc-gshop');
+    if (shop) shop.addEventListener('click', () => {
+      if (w().RC_OUTDOOR_SHOP) w().RC_OUTDOOR_SHOP.toggle();
+      else toast('Toko taman belum termuat');
+    });
     wrap.querySelectorAll('.rc-gtab').forEach(b => {
       b.addEventListener('click', () => {
         if (!booted) { toast('Menyiapkan taman…'); return; }
@@ -550,6 +573,81 @@
     }
   }, 150);
 
+  /* ---------- katalog taman: cari sel kosong, bayar, simpan ---------- */
+  function occupied() {
+    const set = new Set();
+    for (const [gx, gy] of FIXED_CELLS) set.add(gx + ',' + gy);
+    for (const [gx, gy] of PLOTS) { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) set.add((gx + dx) + ',' + (gy + dy)); }
+    for (const o of st.decor) set.add(o.gx + ',' + o.gy);
+    for (let i = 0; i < TW; i++) for (const g of [6, 7]) { set.add(i + ',' + g); set.add(g + ',' + i); }
+    return set;
+  }
+  function freeCell() {
+    const used = occupied();
+    const cand = [];
+    for (let gy = 0; gy < TW; gy++) {
+      for (let gx = 0; gx < TW; gx++) {
+        if (used.has(gx + ',' + gy)) continue;
+        cand.push([gx, gy, Math.abs(gx - 2) + Math.abs(gy - 3)]);
+      }
+    }
+    cand.sort((a, b) => a[2] - b[2]);
+    for (const [gx, gy] of cand) if (!used.has(gx + ',' + gy)) return { gx, gy };
+    return null;
+  }
+  function wallet() {
+    const R = w();
+    return R.RC_SIM && R.RC_SIM.sim && R.RC_SIM.sim.state ? R.RC_SIM.sim : null;
+  }
+  /* `cls` divalidasi lewat bounds: kelas yang tidak ada di pack tidak dibeli. */
+  function payable(price) {
+    if (!Number.isFinite(price) || price < 0) return { ok: false, reason: 'harga tidak sah' };
+    const sim = wallet();
+    if (!sim) return { ok: false, reason: 'simulator belum siap' };
+    if (typeof sim.spendCoins !== 'function') return { ok: false, reason: 'dompet tidak tersedia' };
+    const r = sim.spendCoins(price);
+    if (!r || !r.ok) return { ok: false, reason: (r && r.reason) || 'koin kurang', price };
+    return { ok: true, price, coins: r.coins };
+  }
+  function addDecor(cls, price) {
+    if (typeof cls !== 'string' || !cls) return { ok: false, reason: 'kelas kosong' };
+    const b = bounds(cls);
+    if (!b[2] && !b[3]) return { ok: false, reason: 'kelas tidak ada' };
+    const cell = freeCell();
+    if (!cell) return { ok: false, reason: 'taman penuh' };
+    const pay = payable(price);
+    if (!pay.ok) return pay;
+    st.decor.push({ cls, gx: cell.gx, gy: cell.gy });
+    saveState();
+    refresh(true);
+    return { ok: true, cls, gx: cell.gx, gy: cell.gy, price: pay.price, coins: pay.coins, total: st.decor.length };
+  }
+  function setTiles(cls, price) {
+    if (typeof cls !== 'string' || !cls) return { ok: false, reason: 'kelas kosong' };
+    const b = bounds(cls);
+    if (!b[2] && !b[3]) return { ok: false, reason: 'kelas tidak ada' };
+    if (st.tiles === cls) return { ok: true, cls, owned: true, tiles: cls, coins: wallet() ? wallet().state.coins : null };
+    const pay = payable(price);
+    if (!pay.ok) return pay;
+    st.tiles = cls;
+    saveState();
+    refresh(true);
+    return { ok: true, cls, price: pay.price, coins: pay.coins, tiles: cls };
+  }
+  function removeLastDecor() {
+    const o = st.decor.pop();
+    if (!o) return { ok: false, reason: 'tidak ada dekor' };
+    saveState(); refresh(true);
+    return { ok: true, removed: o.cls, total: st.decor.length };
+  }
+  const PRETTY = new Map();
+  function nameOf(cls) {
+    if (PRETTY.has(cls)) return PRETTY.get(cls);
+    const n = String(cls).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/(\d+)/g, ' $1').trim();
+    PRETTY.set(cls, n);
+    return n;
+  }
+
   w().RC_GARDEN = {
     get mode() { return mode; },
     get ready() { return booted; },
@@ -559,5 +657,13 @@
     state: st,
     plots: PLOTS,
     toast,
+    decor: () => st.decor.slice(),
+    tiles: () => st.tiles,
+    freeCell,
+    addDecor,
+    setTiles,
+    removeLastDecor,
+    nameOf,
+    gridWidth: TW,
   };
 })();

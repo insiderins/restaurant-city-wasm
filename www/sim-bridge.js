@@ -122,6 +122,18 @@
     if (now - lastPaint > 120) { paint(); lastPaint = now; }
   };
 
+  /* Penampilan staf disimpan di state.staff[].look; terapkan lagi ke komposer
+   * avatar setiap kali save dimuat (komposer lupa setelah reload). */
+  const syncLooks = () => {
+    const av = window.RC_AVATAR;
+    if (!av || typeof av.setLook !== 'function') return 0;
+    let n = 0;
+    for (const a of (sim.state.staff || [])) {
+      if (a && a.look && typeof a.look === 'object') { av.setLook(a.id, a.look); n++; }
+    }
+    return n;
+  };
+
   const attach = () => {
     if (attached) return;
     attached = true;
@@ -130,12 +142,13 @@
 
   const api = {
     get sim() { return sim; },
-    snapshot, events, save, attach,
+    snapshot, events, save, attach, syncLooks,
     tickStep(dt) { sim.tick(Math.max(0, Math.min(dt, 0.25))); paint(); },
     reset() {
       localStorage.removeItem(SAVE_KEY);
       sim = load();
       paint(true);
+      syncLooks();
       return sim.state;
     },
     get running() { return !!sim.state.open; },
@@ -146,6 +159,9 @@
     const mod = await import('./sim.mjs');
     Simulation = mod.Simulation;
     sim = load();
+    syncLooks();
+    /* harga dipakai panel (furnitur/skin) supaya tidak ada dua tabel harga */
+    api.prices = { furniture: mod.FURNITURE_PRICE, skin: mod.SKIN_PRICE };
     window.RC_SIM = api;
     paint(true);
     attach();

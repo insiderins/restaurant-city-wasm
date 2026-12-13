@@ -135,6 +135,18 @@ async function loadTex(url) {
   return t;
 }
 
+// Indeks basename → library pemilik. `rc_tex_list()` bersifat GLOBAL lintas
+// library, jadi saat library kedua dimuat (mis. game_asset di actors.js) daftar
+// itu ikut memuat tekstur milik library lain; menebak folder dari `lib` yang
+// sedang dimuat menghasilkan 404 (contoh nyata: 577.jpg milik avatar_asset).
+let mediaIndex = null;
+async function mediaOwner(base) {
+  if (!mediaIndex) {
+    try { mediaIndex = await (await fetch('assets/media-index.json')).json(); } catch { mediaIndex = {}; }
+  }
+  return mediaIndex[base] || null;
+}
+
 // Muat semua tekstur yang didaftarkan wasm untuk library ini.
 async function loadTextures(lib) {
   const ptr = wasm.exports.rc_tex_list();
@@ -145,8 +157,10 @@ async function loadTextures(lib) {
     const [idx, , src] = line.split('\t');
     if (texSeen.has(+idx)) continue;
     texSeen.add(+idx);
-    const file = `assets/${lib}/media/${String(src).split('/').pop()}`;
-    const t = await loadTex(file);
+    const base = String(src).split('/').pop();
+    const owner = await mediaOwner(base);
+    if (!owner) continue;                 // tidak diekstrak: jangan tembak 404
+    const t = await loadTex(`assets/${owner}/media/${base}`);
     if (t) texCache.set(+idx, t);
   }
 }
@@ -377,6 +391,9 @@ gulir zoom · seret pan`;
   paintHud();
   loop();
   window.__rcStats = stats;
+  /* render sinkron sekali (dipakai panel foto: buffer WebGL masih valid di task
+   * yang sama, jadi toDataURL tidak butuh preserveDrawingBuffer) */
+  window.__rcRenderNow = () => { render(); };
   // debug: tri untuk satu baris scene (dipakai tools/perobj.cjs)
   window.__rc = wasm;
   // Daftar seluruh kelas terdaftar: "nama<TAB>id" per baris (nama ber-namespace
