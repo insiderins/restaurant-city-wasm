@@ -1,0 +1,39 @@
+{
+  "pass": true,
+  "fired": true,
+  "jsonLoaded": true,
+  "lib": {
+    "frameRate": 25,
+    "coins": 20,
+    "minus": 20,
+    "gp": 20,
+    "color": "#ffd600",
+    "font": "Fontdinerdotcom Huggable"
+  },
+  "texts": [
+    "+40"
+  ],
+  "colors": [
+    "rgb(255, 214, 0)"
+  ],
+  "framesSeen": [
+    0,
+    2,
+    5,
+    10,
+    12,
+    19
+  ],
+  "scales": [
+    1,
+    1.2,
+    1,
+    1,
+    1
+  ],
+  "lastFrame": 19,
+  "played": 1,
+  "removed": true,
+  "problems": [],
+  "shot": "/Users/promac/Projects/rc-lite-wasm/docs/coinfx.png"
+}

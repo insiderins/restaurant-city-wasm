@@ -519,3 +519,148 @@
     refresh: refresh,
   };
 })();
+
+/* =====================================================================
+   Popup angka ASLI — `CoinsAdded` (cid 766), `CoinsSubtractAsset` (769),
+   `GourmetPointAdded` (1929): sprite 20 frame @25 fps yang menganimasikan
+   SKALA + POSISI + ALPHA dari teks `tf_amount`.
+
+   Catatan hasil bedah library: nama "CoinsAdded" di SWF ini BUKAN ikon
+   koin berputar, melainkan popup nominal yang memantul. Bukti: characters
+   '766' berisi place anak 765 → teks 764 "+2" #ffd600 font
+   "Fontdinerdotcom Huggable" 18px, dengan drop shadow #7c5613; seluruh 20
+   frame hanya memuat `move` matrix + color transform (tidak ada shape).
+   Karena itu animasi di sini memutar TIMELINE ASLI (lihat
+   tools/extract-float-anim.py → assets/game_asset/anim-float.json),
+   bukan membuat efek CSS sendiri.
+
+   API: window.RC_FloatFX.play(kind, text, x?, y?)  kind: coins|coinsMinus|gp
+        window.RC_FloatFX.stats  {loaded, played, frames, lastFrame}
+   Alias lama: window.RC_CoinFX.
+   Otomatis terpicu dari RC_UI.showPointGain().
+   ===================================================================== */
+(() => {
+  'use strict';
+
+  const SRC = 'assets/game_asset/anim-float.json';
+  const KIND = { coins: 'CoinsAdded', coinsMinus: 'CoinsSubtractAsset', gp: 'GourmetPointAdded' };
+  const reduceMotion = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : { matches: false };
+
+  const stats = { loaded: false, played: 0, frames: 0, lastFrame: -1 };
+  let data = null;
+  let loading = null;
+  let seq = 0;
+
+  function load() {
+    if (data) return Promise.resolve(data);
+    if (loading) return loading;
+    loading = fetch(SRC, { cache: 'force-cache' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        data = j && j.classes ? j : null;
+        stats.loaded = !!data;
+        if (data) stats.frames = Math.max(...Object.values(data.classes).map((c) => c.totalFrames));
+        return data;
+      })
+      .catch(() => null);
+    return loading;
+  }
+
+  /* teks gaya asli: font Huggable 18px + drop shadow dari data SWF */
+  function styleFor(node, text) {
+    const sh = text && text.shadow;
+    const dist = sh ? (sh.distance || 1) : 1;
+    const ang = sh ? (sh.angle == null ? Math.PI / 2 : sh.angle) : Math.PI / 2;
+    node.style.fontFamily = "'Huggable','Trebuchet MS',system-ui,sans-serif";
+    node.style.fontSize = ((text && text.size) || 18) + 'px';
+    node.style.color = (text && text.color) || '#ffd600';
+    node.style.lineHeight = '1.15';
+    node.style.textAlign = (text && text.align) || 'center';
+    node.style.textShadow = sh
+      ? `${(Math.cos(ang) * dist).toFixed(1)}px ${(Math.sin(ang) * dist).toFixed(1)}px ${(sh.blur || 3)}px ${sh.color}`
+      : '1px 1px 3px #7c5613';
+  }
+
+  function play(kind, text, x, y) {
+    const cls = KIND[kind] || KIND.coins;
+    const label = String(text == null ? '' : text);
+    if (!label) return false;
+    const run = (d) => {
+      const anim = d && d.classes ? d.classes[cls] : null;
+      if (!anim) return false;
+
+      let cx = x, cy = y;
+      if (!isFinite(cx) || !isFinite(cy)) {
+        const pill = document.getElementById('rc-coin-pill');
+        const r = pill ? pill.getBoundingClientRect() : null;
+        cx = r ? r.left + r.width / 2 : window.innerWidth - 90;
+        cy = (r ? r.bottom : 60) + 10 + (seq++ % 4) * 14;
+      }
+
+      const node = document.createElement('div');
+      node.className = 'rc-float-fx';
+      node.dataset.cls = cls;
+      node.textContent = label;
+      Object.assign(node.style, {
+        position: 'fixed', left: cx + 'px', top: cy + 'px',
+        pointerEvents: 'none', zIndex: '2147483000', whiteSpace: 'nowrap',
+        transformOrigin: '50% 50%', willChange: 'transform, opacity',
+      });
+      styleFor(node, anim.text);
+      document.body.appendChild(node);
+
+      const fps = d.frameRate || 25;
+      const n = anim.frames.length;
+      stats.played++;
+      const t0 = performance.now();
+      if (reduceMotion.matches) {
+        setTimeout(() => { if (node.parentNode) node.parentNode.removeChild(node); }, 900);
+        stats.lastFrame = n - 1;
+        return true;
+      }
+      (function step(now) {
+        const k = Math.max(0, (now - t0) / 1000 * fps);
+        const idx = Math.max(0, Math.min(n - 1, Math.floor(k)));
+        const fr = anim.frames[idx];
+        if (!fr) { if (node.parentNode) node.parentNode.removeChild(node); return; }
+        const m = fr.m;
+        /* matrix SWF: a,b,c,d,tx,ty → skala (a,d) + geser (tx,ty) */
+        node.style.transform = `translate(-50%,-50%) translate(${m[4].toFixed(2)}px, ${(-m[5]).toFixed(2)}px) scale(${m[0].toFixed(4)}, ${m[3].toFixed(4)})`;
+        node.style.opacity = String(fr.alpha);
+        stats.lastFrame = idx;
+        if (k < n - 1) requestAnimationFrame(step);
+        else if (node.parentNode) node.parentNode.removeChild(node);
+      })(t0);
+      return true;
+    };
+
+    if (data) return run(data);
+    load().then((d) => { if (d) run(d); });
+    return true;
+  }
+
+  window.RC_FloatFX = { play: play, stats: stats, load: load };
+  window.RC_CoinFX = window.RC_FloatFX;
+  load();
+
+  /* sambungkan ke funnel HUD: setiap "+N koin"/"+N GP" memakai timeline asli */
+  let tries = 0;
+  const hook = setInterval(() => {
+    const ui = window.RC_UI;
+    if (ui && typeof ui.showPointGain === 'function' && !ui.__coinHooked) {
+      const orig = ui.showPointGain.bind(ui);
+      ui.showPointGain = function (n, x, y, unit) {
+        const u = unit == null ? '' : String(unit);
+        const amount = Math.round(Number(n) || 0);
+        if (amount && /gp|gourmet/i.test(u)) play('gp', (amount > 0 ? '+' : '') + amount, x, y);
+        else if (amount && /koin|coin/i.test(u)) play(amount > 0 ? 'coins' : 'coinsMinus', (amount > 0 ? '+' : '') + amount, x, y);
+        return orig(n, x, y, unit);
+      };
+      ui.__coinHooked = true;
+      ui.playFloatFX = play;
+      clearInterval(hook);
+    } else if (++tries > 40) clearInterval(hook);
+  }, 120);
+})();

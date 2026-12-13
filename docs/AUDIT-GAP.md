@@ -48,3 +48,34 @@ Tanggal: 2026-12-12. Target: `/Users/promac/Projects/rc-lite-wasm` (remake) vs b
 - [x] Inventaris remake
 - [x] Bukti asli: HUD, leveling, feedback, animasi, layar
 - [x] Rekomendasi urutan perbaikan
+
+## 6. Status terkini (2026-12-13)
+
+Rekomendasi 1–4 sudah dikerjakan; tabel di §1 dibiarkan sebagai catatan
+kondisi awal.
+
+| Rekomendasi | Status | Bukti |
+|---|---|---|
+| 1. Animasi karakter | **selesai** | `www/actors.js`: interpolasi eksponensial posisi, state walk/work/eat/idle, fase langkah dari jarak tempuh, mirror arah |
+| 2. Leveling akurat | **selesai** | `tools/leveltest.cjs` → `LEVEL PASS` (35 check; GP/dis 1/1.2/1.4, skala ×10, ambang 0/50/70/100/200) |
+| 3. HUD asli | **selesai** | `www/ui.js` + `#rc-hud`: level bar `#rc-lv-fill`, GP sekarang/butuh, pill koin, cash, popularity |
+| 4. Feedback | **selesai** | popup level-up `#rc-levelup`; popup angka asli via `www/assets/game_asset/anim-float.json` + `RC_FloatFX` (`tools/coinfx.cjs` → `COINFX PASS`) |
+| 5. Layar shop bertab | belum | masih panel HTML `#rc-panel` |
+
+### Koreksi penting soal animasi koin
+
+`CoinsAdded` (cid 766) di library ini **bukan ikon koin berputar**, melainkan
+popup nominal 20 frame @25 fps: sprite 766 → anak `mc_content` (765) → teks
+`tf_amount` (764) contoh `"+2"`, warna `#ffd600`, font "Fontdinerdotcom
+Huggable" 18px, drop shadow `#7c5613`. Ke-20 frame hanya berisi
+`place`/`move` matrix + color transform; tidak ada shape.
+
+Karena itu:
+- `__rcBox('CoinsAdded;...')` selalu mengembalikan 0 tri (sprite tersusun),
+  bukan karena library belum termuat. Bukti: setelah `__rcAddLib('game_asset')`
+  kelas naik 894 → 2365, tetapi tri tetap 0, sementara `CoinRewardIcon` (763)
+  memberi 1931 tri.
+- Animasi diputar dari timeline asli hasil `tools/extract-float-anim.py`
+  (matrix skala/geser + alpha per frame), bukan efek CSS buatan.
+- Varian warna asli yang dipakai: `CoinsAdded` gold `#ffd600`,
+  `CoinsSubtractAsset` merah `#ff4f4f`, `GourmetPointAdded` putih `#ffffff`.
