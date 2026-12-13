@@ -215,6 +215,9 @@
       ['bergeometri (tri > 0)', state.built, pct(state.built)],
       ['tampil (piksel > 0)', state.visible, pct(state.visible)],
       ['tanpa geometri', state.empty, pct(state.empty)],
+      ['kelas teks tampil', `${state.textLayer}/${state.textNeed}`,
+        `${state.textNeed ? ((state.textLayer / state.textNeed) * 100).toFixed(2) : 100}%`],
+      ['TextField tanpa string', state.textNoString],
     ];
     statsEl.innerHTML = rows.map(([k, v, p]) =>
       `<div><span class="k">${k}</span><span class="v">${v}${p ? ` <span class="${k === 'tanpa geometri' ? 'warn' : 'ok'}">${p}</span>` : ''}</span></div>`).join('') +
@@ -289,12 +292,23 @@
     state.visible = entries.filter((e) => e.visible > 0).length;
     state.empty = entries.length - state.visible;
     state.textOnly = entries.filter((e) => e.textOnly).length;
-    state.textLayer = entries.filter((e) => e.textOnly && e.visible > 0).length;
+    // Text layer dinilai dari kelas yang PUNYA string awal di SWF. TextField
+    // dengan `text:""` (mis. HiredFriendPanel) diisi ActionScript saat runtime,
+    // jadi tidak punya apa pun untuk dirender statis — dihitung terpisah, bukan
+    // kegagalan cakupan.
+    const textNeed = entries.filter((e) => e.textOnly && (e.texts || []).length > 0);
+    state.textNeed = textNeed.length;
+    state.textLayer = textNeed.filter((e) => e.visible > 0).length;
+    state.textNoString = entries.filter((e) => e.textOnly && !(e.texts || []).length).length;
     // "berkonten" = punya geometri ATAU string teks; sisanya kerangka kosong SWF
-    state.contentTotal = entries.filter((e) => e.tris > 0 || (e.texts && e.texts.length)).length;
+    const withContent = entries.filter((e) => e.tris > 0 || (e.texts && e.texts.length));
+    state.contentTotal = withContent.length;
     state.contentVisible = entries.filter((e) => e.visible > 0).length;
-    state.geometryTotal = entries.length - state.textOnly;
-    state.geometryVisible = entries.filter((e) => !e.textOnly && e.visible > 0).length;
+    // Cakupan geometri hanya menghitung kelas non-teks yang memang punya isi;
+    // kelas kosong (tanpa shape/bitmap/teks) masuk ember "kerangka kosong SWF".
+    const geo = withContent.filter((e) => !e.textOnly);
+    state.geometryTotal = geo.length;
+    state.geometryVisible = geo.filter((e) => e.visible > 0).length;
     state.byLib = {};
     for (const e of entries) {
       const s = state.byLib[e.lib] || (state.byLib[e.lib] = { total: 0, visible: 0, built: 0 });
@@ -329,6 +343,9 @@
       empty: state.empty,
       textOnly: state.textOnly,
       textLayer: state.textLayer,
+      textNeed: state.textNeed,
+      textNoString: state.textNoString,
+      percentTextLayer: state.textNeed ? +(state.textLayer / state.textNeed * 100).toFixed(2) : 100,
       contentTotal: state.contentTotal,
       contentVisible: state.contentVisible,
       percentContent: state.contentTotal ? +(state.contentVisible / state.contentTotal * 100).toFixed(2) : 100,

@@ -123,26 +123,41 @@ def bbox_of(chars, cid, m, depth=0, seen=None):
 
 
 
-def is_text_only(chars, cid, depth=0, seen=None):
-    """True bila pohon kelas tidak punya shape/bitmap sama sekali (TextField)."""
+def tree_types(chars, cid, depth=0, seen=None):
+    """Kumpulan tipe karakter di pohon kelas: {'shape','bitmap','text'}.
+
+    Dipakai untuk membedakan kelas TextField (punya node `text`, tanpa geometri)
+    dari kelas yang benar-benar kosong (sprite tanpa display object sama sekali).
+    """
+    out = set()
+    if depth > MAX_DEPTH:
+        return out
     seen = seen or set()
-    if depth > MAX_DEPTH or cid in seen:
-        return True
+    if cid in seen:
+        return out
     ch = chars.get(str(cid))
     if not ch:
-        return True
+        return out
     t = ch.get("type")
-    if t in ("shape", "bitmap"):
-        return False
-    if t == "text":
-        return True
-    seen = seen | {cid}
+    if t in ("shape", "bitmap", "text"):
+        out.add(t)
+        return out
     for f in ch.get("frames") or []:
         for op in f:
             if op.get("op") in ("place", "replace") and op.get("id") is not None:
-                if not is_text_only(chars, op["id"], depth + 1, seen):
-                    return False
-    return True
+                out |= tree_types(chars, op["id"], depth + 1, seen | {cid})
+    return out
+
+
+def is_text_only(chars, cid):
+    """True bila pohon kelas berisi node TextField TANPA shape/bitmap.
+
+    Kelas kosong (tanpa display object) bukan kelas teks: dulu fungsi ini
+    mengembalikan True untuk sprite kosong, sehingga `ChallengeModeScene`
+    terhitung sebagai text layer yang gagal tampil.
+    """
+    types = tree_types(chars, cid)
+    return "text" in types and "shape" not in types and "bitmap" not in types
 
 
 def frame_layers(frames, idx):
@@ -298,7 +313,8 @@ def build_lib(lib_dir):
         w, h = real_size(bb)
         # teks dinamis: simpan string+font+posisi relatif bbox kelas
         texts = []
-        if is_text_only(chars, cid):
+        text_only = is_text_only(chars, cid)
+        if text_only:
             raw = []
             collect_texts(chars, cid, [1, 0, 0, 1, 0, 0], frame, raw)
             ox, oy = (bb[0], bb[1]) if bb else (0, 0)
@@ -324,7 +340,10 @@ def build_lib(lib_dir):
             "h": h,
             "frames": int(ch.get("totalFrames") or 1),
             "frame": frame,
-            "textOnly": is_text_only(chars, cid),
+            "textOnly": text_only,
+            # TextField tanpa string awal (diisi ActionScript saat runtime):
+            # tidak ada yang bisa dirender statis, tapi bukan kegagalan render.
+            "textEmpty": text_only and not texts,
             "texts": texts,
             "tag": tag_of(name),
         })

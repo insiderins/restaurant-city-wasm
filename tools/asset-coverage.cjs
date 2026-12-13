@@ -129,7 +129,8 @@ function serve() {
     console.log(`\ncakupan semua kelas   : ${stats.visible}/${stats.total} = ${stats.percentVisible}%`);
     console.log(`cakupan bergeometri   : ${stats.geometryVisible}/${stats.geometryTotal} = ${stats.percentGeometry}%`);
     console.log(`cakupan berkonten     : ${stats.contentVisible}/${stats.contentTotal} = ${stats.percentContent}%`);
-    console.log(`TextField (text layer): ${stats.textLayer}/${stats.textOnly} kelas teks tampil`);
+    console.log(`TextField (text layer): ${stats.textLayer}/${stats.textNeed} kelas teks berstring tampil` +
+      ` (${stats.percentTextLayer}%) — ${stats.textNoString} TextField tanpa string awal (diisi runtime)`);
     console.log(`kerangka kosong SWF   : ${stats.total - stats.contentTotal} dari ${stats.total}`);
   }
   console.log(res.pass ? '\nASSET COVERAGE PASS' : `\nASSET COVERAGE FAIL (min ${MIN}%)`);
