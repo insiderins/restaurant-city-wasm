@@ -147,3 +147,33 @@ Hasil terukur (manifest: `docs/refetch-manifest.json`):
 
 Jadi gap media `original/bundle-capture/` tinggal 0 untuk aset yang dilayani server.
 Placeholder lama tetap disimpan di `original/bundle-capture/_refetch/old__*`.
+
+## 10. Hasil: SWF benar-benar dibangun ulang (2026-12-13)
+
+Prediksi di §1 sudah dieksekusi. `tools/swf-rebuild/` menulis SWF biner langsung dari
+`library.json` + `*.pack.json` + media, lalu diverifikasi dua lapis:
+
+1. **Round-trip parser** (`tools/swf-dissect/swfdump`, SWFREtools): jumlah shape/sprite/bitmap
+   hasil baca ulang harus sama dengan yang ditulis.
+2. **Fidelity geometri** (`tools/swf-rebuild/verify-geometry.py`): parser independen membaca
+   kembali setiap `DefineShape3`, merekonstruksi edge absolut, dan membandingkannya dengan path
+   di pack (toleransi 1 px) — termasuk jumlah fill dan gradient.
+
+Hasil: 6 library, **3.606 shape**, semua `OK`.
+
+```
+perk_asset          12,592 B  shapes=   17 sprites=   17
+ingredient_asset    59,811 B  shapes=   89 sprites=  157
+avatar_asset       151,876 B  shapes=  326 sprites=  326 bitmap= 4 grad= 5
+outdoor_asset      439,833 B  shapes=  388 sprites=  411
+indoor_asset     1,659,423 B  shapes= 1645 sprites= 1273 bitmap=21
+game_asset         866,587 B  shapes= 1141 sprites= 1115 bitmap=16 grad=34
+```
+
+Yang masih di luar cakupan (sesuai §5): font/teks (`DefineFont3`/`DefineText2`/`DefineEditText`,
+9 font + 381 teks dihitung di kolom `skipped`), sound (`DefineSound`), filter/blend
+(`PlaceObject3`), dan bitmap fill `@PatternID_*` (data bitmap tidak ikut pack → solid abu-abu).
+ActionScript tetap tidak ada, jadi hasilnya tetap "SWF beku" berisi seni + animasi, bukan game
+yang bisa dijalankan — persis seperti kesimpulan §1.
+
+Detail pemakaian dan gotcha penulis tag: `tools/swf-rebuild/README.md`.
