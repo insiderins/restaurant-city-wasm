@@ -1,0 +1,18 @@
+{
+  "pass": true,
+  "slots": 20,
+  "drawn": 20,
+  "panelInk": 6400,
+  "panelHoverInk": 6400,
+  "friendsInk": 16861,
+  "recipes": 107,
+  "friend": "Chef Budi",
+  "scroll": [
+    0,
+    42
+  ],
+  "maxScroll": 42,
+  "pick": 0,
+  "problems": [],
+  "shot": "/Users/promac/Projects/rc-lite-wasm/docs/challenge.png"
+}
