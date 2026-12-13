@@ -60,7 +60,7 @@ kondisi awal.
 | 2. Leveling akurat | **selesai** | `tools/leveltest.cjs` → `LEVEL PASS` (35 check; GP/dis 1/1.2/1.4, skala ×10, ambang 0/50/70/100/200) |
 | 3. HUD asli | **selesai** | `www/ui.js` + `#rc-hud`: level bar `#rc-lv-fill`, GP sekarang/butuh, pill koin, cash, popularity |
 | 4. Feedback | **selesai** | popup level-up `#rc-levelup`; popup angka asli via `www/assets/game_asset/anim-float.json` + `RC_FloatFX` (`tools/coinfx.cjs` → `COINFX PASS`) |
-| 5. Layar shop bertab | belum | masih panel HTML `#rc-panel` |
+| 5. Layar shop bertab | **selesai** | `www/shop.js` merakit `ItemChooserScene`/`mc_tabShop`/`itemPanel` asli lewat atlas wasm: 4 tab (own/new/shop/cash), 11 tombol kategori, 10 slot `mc_item0..9`, panah halaman; teks slot lewat `RCTextLayer`. `tools/shopcheck.cjs` → `SHOP PASS`, `tools/shopgamecheck.cjs` → `SHOP GAME PASS` (10 slot, 62 item, beli Apple 1000→980, RPC 200, klik luar menutup). `#rc-panel` HTML dihapus dari `www/gameplay.js`. |
 
 ### Koreksi penting soal animasi koin
 
@@ -79,3 +79,19 @@ Karena itu:
   (matrix skala/geser + alpha per frame), bukan efek CSS buatan.
 - Varian warna asli yang dipakai: `CoinsAdded` gold `#ffd600`,
   `CoinsSubtractAsset` merah `#ff4f4f`, `GourmetPointAdded` putih `#ffffff`.
+
+### Catatan implementasi panel shop
+
+- Tata letak diambil dari SWF, bukan dikarang: `tools/gen-shop-layout.py` membaca
+  `game_asset/library.json` → `www/assets/shop-layout.json` (matriks tiap instans
+  `ItemChooserScene` + bbox katalog).
+- Tujuh dari 11 tombol kategori tidak punya geometri ekspor; slot yang tidak
+  punya ikon tetap dirender sebagai `mc_item` kosong + label teks.
+- `game_asset` dimuat lazy di `shop.js` hanya saat panel dibuka, karena halaman
+  game default hanya memuat `indoor_asset` (memuat `game_asset` di awal
+  menambah 1.471 kelas dan pernah mengganggu scene).
+- Isi tab memakai data nyata remake: `new` = 107 resep, `shop` = 62 bahan
+  berharga (harga dari `data.js`), `own` = furnitur `sim.state`. Tab `cash`
+  kosong karena remake belum punya item Playfish Cash.
+- Beli bahan memotong koin di `sim.state` + `save()`, lalu meneruskan event
+  `rc-shop-buy` ke jalur RPC lama di `gameplay.js`.

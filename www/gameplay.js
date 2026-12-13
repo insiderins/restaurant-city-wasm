@@ -53,23 +53,14 @@
   }
   requestAnimationFrame(pump);
 
-  /* Panel sederhana: daftar resep + bahan dari katalog resmi. */
+  /* Menu = panel shop ASLI (ItemChooserScene, www/shop.js).
+   * Panel HTML #rc-panel dan daftar teksnya sudah tidak dipakai. */
   function panel() {
-    if (document.getElementById('rc-panel')) return;
-    const el = document.createElement('div');
-    el.id = 'rc-panel';
-    Object.assign(el.style, {
-      position: 'fixed', right: '16px', top: '16px', width: 'min(320px, 78vw)',
-      maxHeight: '70vh', overflow: 'auto', zIndex: '6', display: 'none',
-      background: '#12100ef2', border: '1px solid #ffffff22', borderRadius: '12px',
-      padding: '12px 14px', color: '#d9cec1', font: '12px/1.6 ui-monospace,Menlo,monospace',
-      backdropFilter: 'blur(8px)',
-    });
-    el.innerHTML = '<b style="color:#59e3ff">Menu &amp; Bahan</b><div id="rc-panel-body"></div>';
-    document.body.append(el);
-
+    if (document.getElementById('rc-menu-btn')) return;
+    if (!window.RC_SHOP) return;                   // shop.js belum dimuat
     const rpc = window.RcRpc ? window.RcRpc.fromBoot() : null;
     const state = { rpc: null };
+    let inst = null;
 
     const btn = document.createElement('button');
     btn.id = 'rc-menu-btn';
@@ -79,84 +70,35 @@
       background: '#12100ecc', color: '#d9cec1', border: '1px solid #ffffff1f',
       borderRadius: '999px', padding: '8px 14px', font: 'inherit', fontSize: '12px',
     });
-    btn.onclick = toggle;
+    btn.onclick = () => toggle();
     document.body.append(btn);
 
+    async function toggle() {
+      inst = inst || await window.RC_SHOP.mount();
+      window.RC_SHOP_INSTANCE = inst;
+      inst.toggle('shop');
+    }
+
     addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') toggle(); });
+    document.addEventListener('rc-shop-state', e => {
+      btn.textContent = e.detail.open ? 'Tutup (M)' : 'Menu (M)';
+      btn.style.background = e.detail.open ? '#3a2a1acc' : '#12100ecc';
+    });
 
-    function toggle() {
-      const open = el.style.display === 'none';
-      el.style.display = open ? 'block' : 'none';
-      el.style.top = open ? '56px' : '16px';
-      if (open) fill();
-    }
-
-    function fill() {
-      const body = el.querySelector('#rc-panel-body');
-      body.replaceChildren();
-      const data = window.RRC;
-      const sim = window.RC_SIM;
-      if (!data || !sim) { body.textContent = 'Katalog belum siap.'; return; }
-      const s = sim.sim.state;
-
-      const head = document.createElement('div');
-      head.style.cssText = 'margin:6px 0 10px;color:#9a8d7e';
-      head.textContent = `koin ${Math.floor(s.coins)} · level ${s.level} · disajikan ${s.served}`;
-      body.append(head);
-
-      const rl = document.createElement('div');
-      rl.style.cssText = 'color:#5f574e;font-size:11px';
-      rl.textContent = rpc
-        ? (state.rpc ? `rpc: ${state.rpc.offline ? 'offline' : 'server'} · ${state.rpc.status ?? '-'}`
-                     : `rpc: ${rpc.offline ? 'offline' : 'server'} siap`)
-        : 'rpc: tidak dimuat';
-      body.append(rl);
-
-      const title = document.createElement('div');
-      title.style.cssText = 'margin:10px 0 4px;color:#ffb454';
-      title.textContent = `Resep dipelajari (${Object.keys(s.recipes).length})`;
-      body.append(title);
-      for (const [name, lvl] of Object.entries(s.recipes)) {
-        const row = document.createElement('div');
-        row.style.cssText = 'padding:4px 0;border-bottom:1px solid #ffffff10';
-        row.textContent = `${name} · lv ${lvl}`;
-        body.append(row);
-      }
-
-      const ings = document.createElement('div');
-      ings.style.cssText = 'margin:12px 0 4px;color:#ffb454';
-      ings.textContent = 'Bahan dimiliki';
-      body.append(ings);
-      const list = Object.entries(s.ingredients).filter(([, q]) => q > 0);
-      if (!list.length) { const p = document.createElement('div'); p.textContent = '—'; body.append(p); }
-      for (const [name, qty] of list) {
-        const row = document.createElement('div');
-        row.style.cssText = 'padding:4px 0;border-bottom:1px solid #ffffff10';
-        row.textContent = `${name} × ${qty}`;
-        body.append(row);
-      }
-
-      const buy = document.createElement('button');
-      buy.textContent = '+ Tomato (10)';
-      buy.style.cssText = 'margin-top:12px;background:#1b1917;color:#d9cec1;border:1px solid #ffffff22;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit';
-      buy.onclick = async () => {
-        if (s.coins < 10) return;
-        s.coins -= 10;
-        s.ingredients.Tomato = (s.ingredients.Tomato || 0) + 1;
-        window.RC_AUDIO?.play?.('SfxCash');
-        sim.save?.();
-        // tanam aksi ke jalur RPC yang sama dengan server asli (offline: lokal)
-        try {
-          const body = new TextEncoder().encode(JSON.stringify([
-            { op: 'saved', data: { coins: s.coins, ingredients: s.ingredients } },
-          ])).buffer;
-          const res = await rpc.post('/g/rpc/cooking', body);
-          state.rpc = { status: res.status, offline: !!res.offline, seq: res.seq };
-        } catch (e) { state.rpc = { error: e.message }; }
-        fill();
-      };
-      body.append(buy);
-    }
+    // beli dari panel tetap lewat jalur RPC server asli (offline: lokal)
+    document.addEventListener('rc-shop-buy', async (e) => {
+      if (!rpc) return;
+      const s = window.RC_SIM?.sim?.state;
+      if (!s) return;
+      try {
+        const body = new TextEncoder().encode(JSON.stringify([
+          { op: 'saved', data: { coins: s.coins, ingredients: s.ingredients } },
+        ])).buffer;
+        const res = await rpc.post('/g/rpc/cooking', body);
+        state.rpc = { status: res.status, offline: !!res.offline, seq: res.seq };
+      } catch (err) { state.rpc = { error: err.message }; }
+      window.__rcShopRpc = { ...state.rpc, item: e.detail?.name, cost: e.detail?.cost };
+    });
   }
 
   document.addEventListener('rc-sim-ready', panel, { once: true });

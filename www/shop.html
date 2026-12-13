@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RC Lite · Shop Panel</title>
+<link rel="stylesheet" href="rc-theme.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #10161e; overflow: hidden; }
+  #stage { position: absolute; inset: 0; }
+  #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- app.js dipakai sebagai host wasm + atlas (sama seperti challenge.html) -->
+  <canvas id="c" width="1280" height="800"></canvas>
+</div>
+<div id="hud" hidden></div>
+<script>window.RC_SCENE_TEXT = '';</script>
+<script src="data.js"></script>
+<script src="app.js?v=shop1"></script>
+<script src="textlayer.js?v=shop1"></script>
+<script src="shop.js?v=shop1"></script>
+<script>
+  (async () => {
+    try {
+      const panel = await window.RC_SHOP.mount();
+      window.RC_SHOP_INSTANCE = panel;
+      panel.open('shop');
+      window.__shopReady = true;
+    } catch (e) {
+      window.__shopError = String(e && e.message || e);
+      console.error('shop.js:', e);
+    }
+  })();
+</script>
+</body>
+</html>
