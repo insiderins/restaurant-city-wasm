@@ -682,3 +682,46 @@ XML `recipe.xsd`** berisi 112 resep, masing-masing dengan atribut kelas ikon.
 `tools/run-regress.sh` kini ikut menjalankan `reccheck` (19 checker total).
 `actorfxcheck`/`shopcheck`/`parity1to1` diperbarui dari penguncian 107 → 112;
 `parity1to1` juga melaporkan `explicit`/`derived` sebagai bukti asal data.
+
+## Gelombang 7 — regresi dijalankan ke situs LIVE (rc.vaanhub.net)
+
+Sampai gelombang 6 seluruh checker hanya pernah dijalankan ke server lokal
+(`http://127.0.0.1:8973/`). Gelombang ini menjalankan suite yang sama langsung
+ke hasil deploy Cloudflare Workers (`https://rc.vaanhub.net/`), dan hasilnya
+menemukan **tiga race di checker**, bukan bug game — semuanya terbukti dari
+pengukuran, bukan dugaan.
+
+### Bukti isi deploy = sumber lokal
+`find www -type f ! -name '*.bak*'` vs `worker/public` → **0 selisih** file,
+jadi hasil uji live memang mewakili build sekarang. Satu-satunya selisih:
+`app.js.bak2` nyasar ke staging karena `stage-public.sh` hanya mengecualikan
+`*.bak` dan `*.bak-*`; pola diperbaiki jadi `--exclude '*.bak*'`.
+
+### Tiga race yang ditemukan dan diperbaiki
+1. **`gapcheck5` — scene indoor belum diterapkan.**
+   Checker menunggu modul + jeda tetap 1200 ms. Diukur dengan probe 250 ms:
+   `RC_SIM` siap 0,84 s, tetapi `__rcSetScene`/`__rcBox` baru ada **3,97 s**
+   dan scene `applied` **4,39 s** (aset live lebih besar dari lokal).
+   Perbaikan: `waitForFunction(__roomStats.applied === true)` batas 30 s;
+   regresi nyata tetap gagal di cek "scene indoor diterapkan".
+   → 17/17 PASS (sebelumnya 4 FAIL, `before=141` vs `base=141`).
+2. **`gardencheck` — scene taman belum penuh di viewport mobile.**
+   Cek `lines > 300` dievaluasi setelah `waitForTimeout(1800)`. Perbaikan:
+   tunggu `RC_SCENE_TEXT` benar-benar > 300 baris (batas 30 s) + settle 400 ms.
+3. **`paritycheck` — "aktor belum glide".**
+   Probe hanya 60 sampel × 16 ms (≈1 s); bila detik itu semua aktor idle,
+   cek glide gagal palsu. Perbaikan: sampling adaptif sampai terlihat aktor
+   `walk` yang tertinggal >0,02 tile dari target (maks 20 s), lalu analisis
+   yang sama dijalankan. Bukti live: `1/1 glide`, `speedMax=4,08 grid/s`
+   (cap 12), `stepMax=0,259 tile`, `arah=1`, `fase+4`.
+
+### Hasil akhir (live)
+`bash tools/run-regress.sh https://rc.vaanhub.net/` → **18/18 `[0]`,
+REG RESI HIJAU**, termasuk `gallerycheck` (2476 kelas), `avataranimcheck`
+(22 animasi / 135 frame), `reccheck` (19 cek, tabel ikon 112/112), dan
+`gapcheck5` 17/17.
+
+### Pelajaran
+Jeda tetap setelah `page.goto` adalah sumber kegagalan palsu saat target
+pindah dari localhost ke CDN. Checker harus menunggu **kondisi** yang memang
+diuji, bukan durasi. Batas waktu tetap dipakai agar regresi nyata tetap merah.

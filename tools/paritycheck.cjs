@@ -45,8 +45,36 @@ const SETTLE_MS = 900;
   const probeOk = await p.evaluate(() => typeof window.RC_ACTORS.inspect === 'function');
   const samples = [];
   if (probeOk) {
-    for (let i = 0; i < 60; i++) {
+    // JANGAN sampel dengan jumlah tetap: jendela 60x16 ms (~1 s) bisa jatuh di
+    // saat semua aktor idle, sehingga cek glide gagal palsu (terlihat saat
+    // dijalankan ke situs live yang boot-nya lebih lambat). Sampel terus
+    // sampai benar-benar terlihat aktor berjalan yang tertinggal dari target,
+    // dengan batas waktu supaya regresi nyata tetap gagal.
+    const LAG_MIN = 0.02;
+    const enough = () => {
+      const byId = new Map();
+      for (const s of samples) for (const a of (Array.isArray(s) ? s : [])) {
+        const id = a && (a.key ?? a.id ?? a.role);
+        if (id == null) continue;
+        if (!byId.has(id)) byId.set(id, []);
+        byId.get(id).push(a);
+      }
+      for (const rows of byId.values()) {
+        if (rows.length < 3) continue;
+        for (let i = 1; i < rows.length; i++) {
+          const c = rows[i];
+          if (c.mode !== 'walk') continue;
+          const rx = c.rx ?? c.renderX ?? c.x, ry = c.ry ?? c.renderY ?? c.y;
+          const g = Math.hypot((c.tx ?? c.targetX ?? c.x) - rx, (c.ty ?? c.targetY ?? c.y) - ry);
+          if (g > LAG_MIN) return true;
+        }
+      }
+      return false;
+    };
+    const t0 = Date.now();
+    while (samples.length < 2000 && Date.now() - t0 < 20000) {
       samples.push(await p.evaluate(() => window.RC_ACTORS.inspect()));
+      if (samples.length % 20 === 0 && enough()) break;
       await p.waitForTimeout(16);
     }
   }

@@ -58,7 +58,14 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.RC_SIM && window.RC_SIM.sim && window.RC_ROOM && window.RC_FURN,
     null, { timeout: 30000 });
-  await page.waitForTimeout(1200);
+  // JANGAN pakai jeda tetap: modul RC_ROOM terpasang <1 s, tetapi rebuild scene
+  // baru bisa jalan setelah runtime wasm mengekspos __rcSetScene/__rcBox
+  // (di live ~4 s karena unduhan aset lebih lambat daripada lokal). Tunggu
+  // sampai scene indoor benar-benar diterapkan, dengan batas supaya regresi
+  // nyata tetap gagal di cek #2 di bawah.
+  await page.waitForFunction(() => window.__roomStats && window.__roomStats.applied === true,
+    null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(300);
 
   // 1. modul
   const mods = await page.evaluate(() => ({

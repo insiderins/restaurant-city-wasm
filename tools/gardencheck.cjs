@@ -104,7 +104,12 @@ const ok = (name, cond, extra) => { OUT.push({ name, pass: !!cond, extra }); if 
   await mp.goto(URL, { waitUntil: 'domcontentloaded' });
   await mp.waitForFunction(() => window.RC_GARDEN && window.RC_GARDEN.ready, null, { timeout: 60000 });
   await mp.evaluate(() => window.RC_GARDEN.setMode('outdoor'));
-  await mp.waitForTimeout(1800);
+  // JANGAN jeda tetap: di bawah beban CPU (SwiftShader + checker beruntun)
+  // scene taman bisa butuh >1,8 s untuk terbangun penuh, sehingga cek baris
+  // gagal palsu. Tunggu kondisi sebenarnya, lalu beri waktu satu-dua frame.
+  await mp.waitForFunction(() => (window.RC_SCENE_TEXT || '').split('\n').length > 300,
+    null, { timeout: 30000 }).catch(() => {});
+  await mp.waitForTimeout(400);
   const mob = await mp.evaluate(() => {
     const tab = document.querySelector('#rc-dock .rc-gtab[data-mode="outdoor"]').getBoundingClientRect();
     return { lines: (window.RC_SCENE_TEXT || '').split('\n').length, dock: tab.top < innerHeight && tab.bottom > 0, w: document.getElementById('c').clientWidth };
