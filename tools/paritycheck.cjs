@@ -19,6 +19,10 @@ const SETTLE_MS = 900;
   const errs = [];
   p.on('pageerror', e => errs.push(String(e)));
 
+  // onboarding (tutorial.js) mengosongkan staf & menahan simulasi → lewati agar aktor terukur
+  await p.addInitScript(() => {
+    try { localStorage.setItem('rc.firsttime.v1', JSON.stringify({ done: ['Tutorial1','Tutorial2','Tutorial3','Tutorial4','Tutorial5'], bits: {}, onboardingDone: true, avatar: 0 })); } catch (e) {}
+  });
   await p.goto(URL, { waitUntil: 'load', timeout: 60000 });
   await p.waitForFunction(() => window.RC_ACTORS && window.RC_ACTORS.stats, { timeout: 120000 });
   await p.waitForTimeout(1200);

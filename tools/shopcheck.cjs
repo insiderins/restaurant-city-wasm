@@ -91,6 +91,10 @@ const sceneToScreen = (stats, x, y, vw, vh) => {
   await page.waitForTimeout(400);
 
   const stats = () => page.evaluate(() => window.__shopStats);
+  /* Jumlah bahan ikut data runtime (ING di www/data.js) supaya checker tidak
+   * usang saat katalog bahan bertambah. */
+  const ING_N = await page.evaluate(() => (window.RC_ING || window.RRC.ING).length);
+  if (ING_N !== 75) bad.push(`katalog bahan runtime ${ING_N} (harus 75)`);
   const s0 = await stats();
   if (!s0) throw new Error('__shopStats tidak ada');
   if (s0.drawn !== 10) bad.push(`slot tergambar ${s0.drawn}/10`);
@@ -101,7 +105,7 @@ const sceneToScreen = (stats, x, y, vw, vh) => {
   if (s0.catTiles !== 11) bad.push(`kategori tergambar ${s0.catTiles}/11`);
   if (!(s0.catTris > 0)) bad.push(`kategori tanpa geometri (catTris=${s0.catTris})`);
   if (!s0.catInk.every((n) => n > 0)) bad.push('ada tombol kategori tanpa piksel: ' + JSON.stringify(s0.catInk));
-  if (s0.items !== 62) bad.push(`tab shop berisi ${s0.items} item (harus 62 bahan)`);
+  if (s0.items !== ING_N) bad.push(`tab shop berisi ${s0.items} item (harus ${ING_N} bahan)`);
 
   // tab own -> furnitur milik pemain
   await page.evaluate(() => window.RC_SHOP_INSTANCE.open('own'));
@@ -160,13 +164,13 @@ const sceneToScreen = (stats, x, y, vw, vh) => {
   await page.waitForTimeout(200);
   const sShopCat = await stats();
   if (sShopCat.cat !== null) bad.push('kategori aktif di tab shop (harus diabaikan)');
-  if (sShopCat.items !== 62) bad.push(`tab shop terfilter jadi ${sShopCat.items} item`);
+  if (sShopCat.items !== ING_N) bad.push(`tab shop terfilter jadi ${sShopCat.items} item (harus ${ING_N})`);
 
   // tab new -> resep katalog asli
   await page.evaluate(() => window.RC_SHOP_INSTANCE.open('new'));
   await page.waitForTimeout(250);
   const sNew = await stats();
-  if (sNew.items !== 107) bad.push(`tab new berisi ${sNew.items} item (harus 107 resep)`);
+  if (sNew.items !== 112) bad.push(`tab new berisi ${sNew.items} item (harus 112 resep)`);
   if (sNew.pages < 10) bad.push(`pagination resep cuma ${sNew.pages} halaman`);
 
   // panah halaman via klik nyata (klik kiri dari titik layar panah kanan)
@@ -179,7 +183,7 @@ const sceneToScreen = (stats, x, y, vw, vh) => {
   await page.waitForTimeout(250);
   const after = (await stats()).page;
   if (after !== before + 1) bad.push(`panah kanan tidak pindah halaman (${before} -> ${after})`);
-  if ((await stats()).pages < 2) bad.push('shop harus >1 halaman (62 bahan / 10)');
+  if ((await stats()).pages < 2) bad.push(`shop harus >1 halaman (${ING_N} bahan / 10)`);
 
   // kembali ke halaman 0 lalu beli 1 bahan lewat klik slot
   await page.evaluate(() => window.RC_SHOP_INSTANCE.open('shop'));

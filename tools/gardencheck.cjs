@@ -93,12 +93,16 @@ const ok = (name, cond, extra) => { OUT.push({ name, pass: !!cond, extra }); if 
   const after = await page.evaluate(() => ({ coins: window.RC_GARDEN.state.coins, harvest: window.RC_GARDEN.state.harvest }));
   ok('simpan rc.garden.v1', saved && after.coins > 0 && after.harvest > 0, after);
 
+  /* Tutup halaman desktop dulu: dua scene (indoor+outdoor) yang beranimasi di
+   * SwiftShader software renderer membuat boot halaman mobile melewati timeout
+   * 40s (gagal hanya saat dijalankan beruntun, lolos bila sendirian). */
+  await page.close();
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const mp = await m.newPage();
   const mbad = []; mp.on('pageerror', e => mbad.push(e.message));
   await mp.addInitScript(() => localStorage.setItem('rc.tutorial.v1', JSON.stringify({ done: true })));
   await mp.goto(URL, { waitUntil: 'domcontentloaded' });
-  await mp.waitForFunction(() => window.RC_GARDEN && window.RC_GARDEN.ready, null, { timeout: 40000 });
+  await mp.waitForFunction(() => window.RC_GARDEN && window.RC_GARDEN.ready, null, { timeout: 60000 });
   await mp.evaluate(() => window.RC_GARDEN.setMode('outdoor'));
   await mp.waitForTimeout(1800);
   const mob = await mp.evaluate(() => {

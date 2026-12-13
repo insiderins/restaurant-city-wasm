@@ -23,7 +23,7 @@ const SIZE = 512;
   // Kelas UI (mc_*, LevelGating, ikon) ada di library game_asset, bukan library
   // scene: daftarkan dulu + resolusi teksturnya, kalau tidak __rcAtlas kosong.
   const lib = process.argv.includes('--lib') ? process.argv[process.argv.indexOf('--lib') + 1] : 'game_asset';
-  await p.evaluate(async (lib) => { await window.__rcAddLib(lib); await window.__rcLoadTex(lib); }, lib);
+  await p.evaluate(async (lib) => { await window.__rcAddPack(lib); await window.__rcAddLib(lib); await window.__rcLoadTex(lib); }, lib);
   await p.waitForTimeout(600);
 
   const res = await p.evaluate(({ names, SIZE }) => {

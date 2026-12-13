@@ -240,7 +240,20 @@ def parse_path(d: str):
                 out.append(("Q", qx, qy, x, y))
                 cx, cy = x, y
             elif c == "C":
-                i += 6  # tidak dipakai pack ini; abaikan supaya tidak salah gambar
+                # Kubik (SVG hasil ekspor font): ratakan jadi potongan garis.
+                # Pack RC memakai Q, tapi SVG `<defs>` glyph FFDec memakai C.
+                x0, y0 = cx, cy
+                c1x, c1y, c2x, c2y, x, y = vals[i:i + 6]
+                i += 6
+                for k in range(1, 7):
+                    t = k / 6.0
+                    mt = 1.0 - t
+                    px = (mt ** 3 * x0 + 3 * mt * mt * t * c1x
+                          + 3 * mt * t * t * c2x + t ** 3 * x)
+                    py = (mt ** 3 * y0 + 3 * mt * mt * t * c1y
+                          + 3 * mt * t * t * c2y + t ** 3 * y)
+                    out.append(("L", px, py))
+                cx, cy = x, y
             else:
                 break
 
@@ -555,9 +568,19 @@ def _contour_edges(pts):
 
 
 def glyph_shape(contours) -> bytes:
-    """SHAPEWITHSTYLE glyph DefineFont3: NumFillBits=1, NumLineBits=0."""
+    """Glyph DefineFont3: bukan SHAPEWITHSTYLE.
+
+    Ruffle (`read_define_font_2`) TIDAK membaca FillStyleArray/LineStyleArray
+    untuk glyph. Ia melakukan `read_u8()` lalu memecah byte itu menjadi
+    `num_fill_bits = b >> 4` dan `num_line_bits = b & 0xF`, lalu langsung
+    membaca shape record. Header 7 byte (array fill/line) membuat seluruh
+    bitstream desync: hasil parse jadi sampah yang kadang membentuk blob kecil
+    (terlihat seperti "glyph kotak tampil") dan biasanya tidak menggambar apa
+    pun. Glyph tidak punya style array sama sekali; pemain memakai satu style
+    default, sehingga indeks fill yang valid hanyalah 0.
+    """
     w = BitWriter()
-    w.ub(1, 4)  # NumFillBits
+    w.ub(1, 4)  # NumFillBits (1 bit cukup untuk indeks 0/1)
     w.ub(0, 4)  # NumLineBits
     first = True
     for cont in contours:
@@ -581,6 +604,9 @@ def glyph_shape(contours) -> bytes:
         w.sb(sx, nb)
         w.sb(sy, nb)
         if first:
+            # Indeks fill di SWF 1-based: 0 = tanpa fill. Ruffle membangun
+            # ulang glyph lewat `swf_glyph_to_shape`, yang menyuntik tepat satu
+            # FillStyle::Color putih, jadi indeks yang terisi adalah 1.
             w.ub(1, 1)  # FillStyle0 = 1
             w.ub(1, 1)  # FillStyle1 = 1
             first = False
@@ -683,11 +709,13 @@ def define_font3(font_id: int, name: str, font: "object", codes,
         body += sh
     for code, _gid in uniq:
         body += struct.pack("<H", code)
-    body += struct.pack("<hhh", int(round(font.ascent * scale)),
-                        int(round(font.descent * scale)),
+    # FontLayout di spec: ascent UI16, descent UI16, leading SI16. Descent
+    # disimpan sebagai magnitudo positif (TTF memakai nilai negatif).
+    body += struct.pack("<HHh", abs(int(round(font.ascent * scale))),
+                        abs(int(round(font.descent * scale))),
                         int(round(font.leading * scale)))
     for a in advances:
-        body += struct.pack("<h", max(-32768, min(32767, a)))
+        body += struct.pack("<H", max(0, min(65535, a)))
     bw = BitWriter()
     for b in bounds:
         write_rect(bw, b[0], b[1], b[2], b[3])
@@ -698,6 +726,101 @@ def define_font3(font_id: int, name: str, font: "object", codes,
 
 
 ALIGN_CODE = {"left": 0, "right": 1, "center": 2, "justify": 3}
+
+
+def _flatten_contour(contour, steps: int = 4):
+    """Kontur TrueType (on/off curve) -> poligon titik (x, y)."""
+    if not contour:
+        return []
+    pts = [(p[0], p[1], p[2]) for p in contour]
+    # mulai dari titik on-curve; TrueType boleh mulai dari off-curve
+    start = next((i for i, p in enumerate(pts) if p[2]), None)
+    if start is None:
+        return [(p[0], p[1]) for p in pts]
+    pts = pts[start:] + pts[:start]
+    out = [(pts[0][0], pts[0][1])]
+    i = 1
+    cx = cy = None
+    while i <= len(pts):
+        x, y, on = pts[i % len(pts)]
+        if on:
+            if cx is None:
+                out.append((x, y))
+            else:
+                sx, sy = out[-1]
+                for s in range(1, steps + 1):
+                    t = s / float(steps)
+                    mt = 1.0 - t
+                    out.append((mt * mt * sx + 2 * mt * t * cx + t * t * x,
+                                mt * mt * sy + 2 * mt * t * cy + t * t * y))
+                cx = cy = None
+        else:
+            if cx is not None:
+                # dua kontrol berurutan: titik tengah implisit on-curve
+                mx, my = (cx + x) / 2.0, (cy + y) / 2.0
+                sx, sy = out[-1]
+                for s in range(1, steps + 1):
+                    t = s / float(steps)
+                    mt = 1.0 - t
+                    out.append((mt * mt * sx + 2 * mt * t * cx + t * t * mx,
+                                mt * mt * sy + 2 * mt * t * cy + t * t * my))
+                out.append((mx, my))
+            cx, cy = x, y
+        i += 1
+    return out
+
+
+def text_shape(txt, font, size_px: float, color: str = "#000000",
+               line_height: float | None = None, x0: float = 0.0,
+               baseline: float = 0.0):
+    """Teks -> item DefineShape3 (outline glyph, satuan piksel).
+
+    Ruffle 0.8 tidak menggambar DefineEditText ber-`useOutlines` dengan font
+    hasil writer ini (glyph terparse tapi tanpa ink), sementara DefineShape3
+    terbukti render. Untuk artefak arsip/verifikasi, teks jadi vektor lebih
+    aman dan tidak butuh DefineFont3 sama sekali.
+
+    Return `(items, bounds, advance_px)`.
+    """
+    scale = float(size_px) / float(font.units_per_em)
+    lh = float(line_height) if line_height else float(size_px) * 1.2
+    items: list[list] = []
+    xmin = ymin = float("inf")
+    xmax = ymax = float("-inf")
+    widest = 0.0
+    lines = txt.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    for li, line in enumerate(lines):
+        pen = 0.0
+        base = baseline + li * lh
+        for ch in line:
+            gid = font.cmap.get(ord(ch))
+            if gid is None:
+                continue
+            for contour in font.glyph_contours(gid):
+                poly = _flatten_contour(contour)
+                if len(poly) < 3:
+                    continue
+                parts = []
+                for i, (px, py) in enumerate(poly):
+                    X = x0 + pen + px * scale
+                    Y = base - py * scale
+                    parts.append(("M" if i == 0 else "L")
+                                 + " %.2f %.2f" % (X, Y))
+                    if X < xmin:
+                        xmin = X
+                    if X > xmax:
+                        xmax = X
+                    if Y < ymin:
+                        ymin = Y
+                    if Y > ymax:
+                        ymax = Y
+                parts.append("Z")
+                items.append([" ".join(parts), color])
+            pen += font.advances[gid] * scale
+        widest = max(widest, pen)
+    if not items:
+        return [], [0, 0, max(1.0, widest), max(1.0, float(size_px))], widest
+    return items, [xmin, ymin, max(xmax, xmin + 1), max(ymax, ymin + 1)], widest
 
 
 def define_edit_text(cid: int, bounds, spec: dict, font_ids: dict) -> bytes:

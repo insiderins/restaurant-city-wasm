@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import struct
 import subprocess
@@ -39,6 +40,140 @@ LIBS = ["perk_asset", "ingredient_asset", "avatar_asset", "outdoor_asset",
 SOUND_LIB = "sound_asset"
 
 
+def _shift_path(d: str, dx: float, dy: float) -> str:
+    """Geser path `M/L x y ...` sebesar (dx, dy) dalam piksel."""
+    if not dx and not dy:
+        return d
+    out = []
+    for tok in d.split():
+        out.append(tok)
+    it = iter(out)
+    res = []
+    for tok in it:
+        if tok in ("M", "L", "Q"):
+            res.append(tok)
+        elif tok == "Z":
+            res.append(tok)
+        else:
+            res.append("%.2f" % (float(tok) + dx))
+            res.append("%.2f" % (float(next(it)) + dy))
+    return " ".join(res)
+
+
+# --------------------------------------------------------------- statictext
+def _svg_transform(spec: str):
+    """Parse atribut `transform` SVG jadi matriks 2x3 (a,b,c,d,e,f)."""
+    m = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    for name, args in re.findall(r"(matrix|translate|scale|rotate)\s*\(([^)]*)\)", spec or ""):
+        v = [float(x) for x in re.split(r"[,\s]+", args.strip()) if x]
+        if name == "matrix" and len(v) == 6:
+            t = tuple(v)
+        elif name == "translate":
+            t = (1.0, 0.0, 0.0, 1.0, v[0], v[1] if len(v) > 1 else 0.0)
+        elif name == "scale":
+            sx = v[0]
+            sy = v[1] if len(v) > 1 else sx
+            t = (sx, 0.0, 0.0, sy, 0.0, 0.0)
+        elif name == "rotate":
+            import math
+            a = math.radians(v[0])
+            t = (math.cos(a), math.sin(a), -math.sin(a), math.cos(a), 0.0, 0.0)
+        else:
+            continue
+        a1, b1, c1, d1, e1, f1 = m
+        a2, b2, c2, d2, e2, f2 = t
+        m = (a1 * a2 + c1 * b2, b1 * a2 + d1 * b2,
+             a1 * c2 + c1 * d2, b1 * c2 + d1 * d2,
+             a1 * e2 + c1 * f2 + e1, b1 * e2 + d1 * f2 + f1)
+    return m
+
+
+def _svg_static_text(path):
+    """Ubah SVG `statictext` (FFDec: <defs><g id=glyph><path>… + <use>) jadi item shape.
+
+    Glyph disimpan sebagai `<g id="font_X_letter"><path d=…/></g>`; koordinat glyph
+    memakai satuan font dan sudah y-negatif-ke-atas, `<use>` membawa matriks skala/geser.
+    Mengembalikan `(items, bounds)` dalam koordinat SWF (y ke atas).
+    """
+    import xml.etree.ElementTree as ET
+
+    root = ET.parse(str(path)).getroot()
+    ns = "{http://www.w3.org/2000/svg}"
+    xlink = "{http://www.w3.org/1999/xlink}href"
+    glyphs = {el.get("id"): el for el in root.iter() if el.get("id")}
+
+    raw = []  # (d, mat, fill, alpha)
+
+    def compose(m1, m2):
+        a1, b1, c1, d1, e1, f1 = m1
+        a2, b2, c2, d2, e2, f2 = m2
+        return (a1 * a2 + c1 * b2, b1 * a2 + d1 * b2,
+                a1 * c2 + c1 * d2, b1 * c2 + d1 * d2,
+                a1 * e2 + c1 * f2 + e1, b1 * e2 + d1 * f2 + f1)
+
+    def emit(el, mat, fill, alpha):
+        """Kumpulkan path dari subtree glyph (matriks sudah dikompos)."""
+        tag = el.tag.replace(ns, "")
+        mat = compose(mat, _svg_transform(el.get("transform")))
+        fill = el.get("fill") or fill
+        if el.get("fill-opacity"):
+            try:
+                alpha = float(el.get("fill-opacity"))
+            except ValueError:
+                pass
+        if tag == "path" and el.get("d"):
+            raw.append((el.get("d"), mat, fill, alpha))
+        for child in el:
+            emit(child, mat, fill, alpha)
+
+    def walk(el, mat, fill, alpha):
+        tag = el.tag.replace(ns, "")
+        mat = compose(mat, _svg_transform(el.get("transform")))
+        fill = el.get("fill") or fill
+        if el.get("fill-opacity"):
+            try:
+                alpha = float(el.get("fill-opacity"))
+            except ValueError:
+                pass
+        if tag == "defs":
+            return
+        if tag == "use":
+            g = glyphs.get((el.get(xlink) or el.get("href") or "").lstrip("#"))
+            if g is not None:
+                emit(g, mat, fill, alpha)
+        for child in el:
+            walk(child, mat, fill, alpha)
+
+    walk(root, (1.0, 0.0, 0.0, 1.0, 0.0, 0.0), "#000000", 1.0)
+
+    items = []
+    xs = []
+    ys = []
+    for d, mat, fill, alpha in raw:
+        a, b, c, dd, e, f = mat
+        out = []
+        for cmd in W.parse_path(d):
+            if cmd[0] == "Z":
+                out.append("Z")
+                continue
+            out.append(cmd[0])
+            for i in range(1, len(cmd), 2):
+                px, py = float(cmd[i]), float(cmd[i + 1])
+                sx = a * px + c * py + e
+                sy = b * px + dd * py + f
+                xs.append(sx)
+                ys.append(sy)
+                out.append("%.2f" % sx)
+                out.append("%.2f" % sy)
+        if len(out) < 3:
+            continue
+        color = fill if str(fill).startswith("#") else "#000000"
+        if len(color) == 7:
+            color = color + "%02x" % int(round(max(0.0, min(1.0, alpha)) * 255))
+        items.append([" ".join(out), color])
+    if not items:
+        return [], []
+    return items, [min(xs), min(ys), max(xs), max(ys)]
 def find_library(lib: str) -> Path | None:
     """Library capture lebih lengkap (ada width/height/root/backgroundColor)."""
     hits = sorted(CAPTURE.glob(f"_swflib_{lib}.swf_library.json.bin_*"))
@@ -174,7 +309,7 @@ def build_sound_asset(verbose: bool = True) -> tuple[bytes, dict]:
     return data, stats
 
 
-def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
+def build(lib: str, verbose: bool = True, showcase: bool = False) -> tuple[bytes, dict]:
     lib_path = find_library(lib)
     if lib_path is None:
         raise SystemExit(f"library untuk {lib} tidak ditemukan")
@@ -210,6 +345,7 @@ def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
         need.setdefault(int(fid), set()).update(ord(c) for c in txt if c not in "\r\n")
 
     font_ids: dict[int, int] = {}
+    font_paths: dict[int, str] = {}
     for cid_s, ch in sorted(chars.items(), key=lambda kv: int(kv[0])):
         if ch.get("type") != "font":
             continue
@@ -232,6 +368,7 @@ def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
             continue
         tags_head.append(W.tag(75, body))
         font_ids[cid] = cid
+        font_paths[cid] = str(path)
         stats["font"] = stats.get("font", 0) + 1
         stats["glyph"] = stats.get("glyph", 0) + len(codes)
 
@@ -266,14 +403,70 @@ def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
         elif t in ("sprite", "font"):
             pass  # sprite: setelah dependensi urut; font: sudah di pre-pass
         elif t == "text":
-            try:
-                body = W.define_edit_text(cid, ch["bounds"], ch, font_ids)
-            except Exception as exc:  # noqa: BLE001
-                stats["skipped"]["text"] = stats["skipped"].get("text", 0) + 1
-                warns.append(f"text {cid} gagal: {exc}")
-                continue
-            tags_head.append(W.tag(37, body))
+            # Teks ber-`embedFonts` dipancarkan sebagai outline vektor
+            # (DefineShape3): Ruffle 0.8 mem-parse DefineFont3 + DefineEditText
+            # kita tapi tidak menghasilkan ink, sementara DefineShape3 render.
+            fid = int(ch.get("fontId") or -1)
+            fp = font_paths.get(fid)
+            body = None
+            if ch.get("embedFonts") and fp:
+                try:
+                    tf = TTFLIB.load(fp)
+                    html = ch.get("text") or ""
+                    html = re.sub(r"(?i)<br\s*/?>", "\n", html)
+                    html = re.sub(r"(?i)</p\s*>", "\n", html)
+                    plain = re.sub(r"<[^>]+>", "", html)
+                    plain = (plain.replace("&amp;", "&").replace("&lt;", "<")
+                             .replace("&gt;", ">").replace("&quot;", '"')
+                             .replace("&#39;", "'")).strip("\n")
+                    size = float(ch.get("size") or 12.0)
+                    bx = ch["bounds"]
+                    upem = float(getattr(tf, "units_per_em", 1000) or 1000)
+                    asc = float(getattr(tf, "ascent", 0)) / upem * size
+                    items, tb, _adv = W.text_shape(
+                        plain, tf, size, ch.get("color") or "#000000",
+                        ch.get("lineHeight") or None,
+                        x0=float(bx[0]), baseline=float(bx[1]) + asc)
+                    if items:
+                        if ch.get("align") == "center":
+                            dx = ((bx[2] - bx[0]) - (_adv or 0)) / 2.0
+                            items = [[_shift_path(p, dx, 0.0), c] for p, c in items]
+                            tb = [tb[0] + dx, tb[1], tb[2] + dx, tb[3]]
+                        elif ch.get("align") == "right":
+                            dx = (bx[2] - bx[0]) - (_adv or 0)
+                            items = [[_shift_path(p, dx, 0.0), c] for p, c in items]
+                            tb = [tb[0] + dx, tb[1], tb[2] + dx, tb[3]]
+                        body = W.define_shape3(cid, tb, items)
+                        stats["text_vector"] = stats.get("text_vector", 0) + 1
+                except Exception as exc:  # noqa: BLE001
+                    warns.append(f"text {cid} vektor gagal: {exc}")
+            if body is not None:
+                tags_head.append(W.tag(32, body))
+            else:
+                try:
+                    body = W.define_edit_text(cid, ch["bounds"], ch, font_ids)
+                except Exception as exc:  # noqa: BLE001
+                    stats["skipped"]["text"] = stats["skipped"].get("text", 0) + 1
+                    warns.append(f"text {cid} gagal: {exc}")
+                    continue
+                tags_head.append(W.tag(37, body))
             stats["text"] = stats.get("text", 0) + 1
+        elif t == "statictext":
+            # `texts/<id>.svg` tidak ikut ter-capture; exporter menyimpannya di media/.
+            sp = lib_dir / str(ch.get("svg") or "")
+            if not sp.exists():
+                sp = lib_dir / "media" / Path(str(ch.get("svg") or "")).name
+            try:
+                items, tb = _svg_static_text(sp)
+            except Exception as exc:  # noqa: BLE001
+                items, tb = [], []
+                warns.append(f"statictext {cid} gagal: {exc}")
+            if not items:
+                stats["skipped"]["statictext"] = stats["skipped"].get("statictext", 0) + 1
+                warns.append(f"statictext {cid} {sp.name} tanpa glyph")
+                continue
+            tags_head.append(W.tag(32, W.define_shape3(cid, tb, items)))
+            stats["statictext"] = stats.get("statictext", 0) + 1
         elif t == "sound":
             mp = find_sound(lib_dir, ch)
             if mp is None:
@@ -362,7 +555,57 @@ def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
     if not root_frames:
         root_frames = [[]]
     root_ctl = bytearray()
-    for frame in root_frames:
+
+    if showcase:
+        # Contact sheet: taruh aset nyata di grid supaya bisa dirender Ruffle
+        # (library SWF aslinya tidak punya isi di root timeline).
+        def _grad(cid_s):
+            it = pack.get(cid_s) or {}
+            return bool(it.get("d"))
+
+        def _bnd(cid_s):
+            b = chars[cid_s].get("bounds")
+            if not isinstance(b, list) or len(b) != 4:
+                return None
+            # bounds = [xMin, yMin, xMax, yMax] (lihat write_rect di define_shape3)
+            return (float(b[0]), float(b[2]), float(b[1]), float(b[3]))
+
+        grads = [c for c, ch in chars.items() if ch.get("type") == "shape" and _grad(c)]
+        plain = [c for c, ch in chars.items() if ch.get("type") == "shape" and not _grad(c)]
+        bmaps = [c for c, ch in chars.items()
+                 if ch.get("type") == "bitmap" and _bnd(c)]
+        sprts = [c for c, ch in chars.items()
+                 if ch.get("type") == "sprite" and _bnd(c)]
+        txts = [c for c, ch in chars.items()
+                if ch.get("type") == "text" and _bnd(c)]
+        _one = os.environ.get("RC_SHOWCASE_ONLY")
+        if _one:
+            picks = [(_one, "one")]
+        else:
+            picks = ([(c, "grad") for c in grads[:8] if _bnd(c)]
+                     + [(c, "shape") for c in plain[:16] if _bnd(c)]
+                     + [(c, "bitmap") for c in bmaps[:4]]
+                     + [(c, "sprite") for c in sprts[:6]]
+                     + [(c, "text") for c in txts[:6]])
+        if picks:
+            cols = 1 if _one else 6
+            cell_w = cell_h = 400.0 if _one else 260.0
+            width = cols * cell_w
+            height = ((len(picks) + cols - 1) // cols) * cell_h
+            for i, (cid_s, kind) in enumerate(picks):
+                x0, x1, y0, y1 = _bnd(cid_s)
+                bw_, bh_ = max(1.0, x1 - x0), max(1.0, y1 - y0)
+                sc = min((cell_w - 20) / bw_, (cell_h - 20) / bh_) * 0.9
+                sc = min(max(sc, 0.02), 8.0)  # bounds degenerat jangan sampai meledak
+                cx_ = (i % cols) * cell_w + cell_w / 2
+                cy_ = (i // cols) * cell_h + cell_h / 2
+                # write_matrix menerima px (konversi twips internal)
+                matrix = [sc, 0, 0, sc,
+                          cx_ - (x0 + bw_ / 2) * sc, cy_ - (y0 + bh_ / 2) * sc]
+                root_ctl += W.place2(i + 1, int(cid_s), matrix)
+            root_ctl += W.tag(1, b"")
+            root_frames = [None]
+    for frame in ([] if showcase else root_frames):
         for op in frame:
             matrix = op.get("matrix") or [1, 0, 0, 1, 0.0, 0.0]
             if op.get("op") == "place":
@@ -407,7 +650,8 @@ def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
               f"sprites={stats['sprite']:5d} bitmap={stats['bitmap']:3d} "
               f"grad={stats.get('grad', 0):4d} pattern~={stats.get('pat', 0):3d} "
               f"font={stats.get('font', 0):2d}/{stats.get('glyph', 0):4d}g "
-              f"text={stats.get('text', 0):3d} sound={stats.get('sound', 0):2d} "
+              f"text={stats.get('text', 0):3d} stext={stats.get('statictext', 0):2d} "
+              f"sound={stats.get('sound', 0):2d} "
               f"po3={stats.get('place3', 0):3d}(f{stats.get('filter', 0)},b{stats.get('blend', 0)}) "
               f"skipped: {sk}")
         for w_ in warns[:5]:
@@ -449,13 +693,19 @@ def check_with_swfdump(path: Path, data: bytes, stats: dict) -> bool:
     nfont = sum(1 for t in allt if t.get("code") == 75)
     ntext = sum(1 for t in allt if t.get("code") == 37)
     nsound = sum(1 for t in allt if t.get("code") == 14)
-    ok = (nshape == stats.get("shape", 0) and nsprite == stats.get("sprite", 0)
+    # Teks ber-embedFonts dipancarkan sebagai DefineShape3, jadi shape bertambah
+    # dan text berkurang sejumlah `text_vector`.
+    nvec = stats.get("text_vector", 0)
+    nstext = stats.get("statictext", 0)
+    shape_exp = stats.get("shape", 0) + nvec + nstext
+    text_exp = stats.get("text", 0) - nvec
+    ok = (nshape == shape_exp and nsprite == stats.get("sprite", 0)
           and nbitmap == stats.get("bitmap", 0) and nfont == stats.get("font", 0)
-          and ntext == stats.get("text", 0) and nsound == stats.get("sound", 0))
-    print(f"  swfdump: shapes={nshape}/{stats.get('shape', 0)} "
+          and ntext == text_exp and nsound == stats.get("sound", 0))
+    print(f"  swfdump: shapes={nshape}/{shape_exp} "
           f"sprites={nsprite}/{stats.get('sprite', 0)} "
           f"bitmaps={nbitmap}/{stats.get('bitmap', 0)} fonts={nfont}/{stats.get('font', 0)} "
-          f"texts={ntext}/{stats.get('text', 0)} sounds={nsound}/{stats.get('sound', 0)} "
+          f"texts={ntext}/{text_exp}(+{nvec}v) sounds={nsound}/{stats.get('sound', 0)} "
           f"frames={dump.get('frames')} {'OK' if ok else 'MISMATCH'}")
     return ok
 
@@ -467,6 +717,8 @@ def main() -> int:
     ap.add_argument("--out", default=str(ROOT / "build" / "swf"))
     ap.add_argument("--check", action="store_true", help="verifikasi round-trip via swfdump")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--showcase", action="store_true",
+                    help="tulis <lib>_showcase.swf: grid aset nyata untuk uji render")
     args = ap.parse_args()
 
     libs = args.lib or (LIBS if args.all else ["perk_asset"])
@@ -476,8 +728,8 @@ def main() -> int:
     outdir.mkdir(parents=True, exist_ok=True)
     bad = 0
     for lib in libs:
-        data, stats = build(lib, verbose=not args.quiet)
-        p = outdir / f"{lib}.swf"
+        data, stats = build(lib, verbose=not args.quiet, showcase=args.showcase)
+        p = outdir / (f"{lib}_showcase.swf" if args.showcase else f"{lib}.swf")
         p.write_bytes(data)
         if args.check and not check_with_swfdump(p, data, stats):
             bad += 1
