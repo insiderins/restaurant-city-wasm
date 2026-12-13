@@ -177,3 +177,42 @@ ActionScript tetap tidak ada, jadi hasilnya tetap "SWF beku" berisi seni + anima
 yang bisa dijalankan — persis seperti kesimpulan §1.
 
 Detail pemakaian dan gotcha penulis tag: `tools/swf-rebuild/README.md`.
+
+## 11. v2: font, teks, sound, PlaceObject3 (2026-12-13)
+
+Bagian yang di §10 masih "di luar cakupan" sekarang dibangun, sehingga hanya sisa dua gap.
+
+| Bagian | Status v2 | Bukti |
+|---|---|---|
+| `DefineFont3` (75) | 8 font / 286 glyph di `game_asset`, 2 font / 12 glyph di `outdoor_asset`, dari TTF asli `_swflib_*_swf_fonts_<id>_*.ttf` | 10 TTF diuji penuh lewat `swfdump`, semuanya `OK` |
+| `DefineText2` (33) | 371 teks di `game_asset`, 7 di `outdoor_asset` | `swfdump: texts=371/371` |
+| `DefineSound` (14) | 18 sound (music 1–7, SFX 8–18) di `sound_asset` | `swfdump: sounds=18/18` |
+| `PlaceObject3` (70) | 150 di `game_asset` (146 filter, 4 blend), 43 di `indoor_asset`, 1 di `outdoor_asset` | `swfdump: po3=150(f146,b4)` |
+
+Hasil akhir (semua `--check` OK, `verify-geometry.py --all` OK, **0** peringatan parser):
+
+```
+perk_asset          12,592 B  shapes=   17 sprites=   17
+ingredient_asset    59,811 B  shapes=   89 sprites=  157
+avatar_asset       151,876 B  shapes=  326 sprites=  326 bitmap=4 grad=5
+outdoor_asset      442,378 B  shapes=  388 sprites=  411 font=2/12g text=7 po3=1
+indoor_asset     1,660,493 B  shapes= 1645 sprites= 1273 bitmap=21 po3=43
+game_asset         990,986 B  shapes= 1141 sprites= 1115 bitmap=16 font=8/286g text=371 po3=150
+sound_asset        508,541 B  sound=18
+```
+
+Tiga bug penulis tag yang ditemukan dan diperbaiki di v2:
+
+1. **MATRIX gradient wajib byte-aligned** sebelum header `Spread/Interp/NumGradients`.
+   Sebelumnya ditulis menyambung bit → `FillStyleArray` membaca jumlah entri sampah.
+2. **`NumGradients` = jumlah stop apa adanya** (bukan `n-1`).
+3. **`DefineFont3` glyph**: `FillStyle0/1` hanya di record pertama; subpath lanjutan cukup
+   `MoveTo`. `Shape3Parser` SWFREtools mengosongkan `numFillBits` setelah `StyleChangeRecord`
+   pertama, jadi bit tambahan membuat glyph desync (glyph 52 byte terbaca 30 byte).
+
+Gap yang tetap ada:
+
+- `statictext` (game 3, outdoor 1) butuh `texts/<id>.svg` yang tidak ada di artefak capture;
+  saat ini di-skip dan dilaporkan di kolom `skipped`.
+- Font `2628 Arial Black` dipakai teks tapi TTF-nya tidak ikut ter-capture.
+- Bitmap fill `@PatternID_*` (game 4 shape) tetap jatuh ke solid abu-abu.

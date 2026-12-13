@@ -164,8 +164,12 @@ def _fill_array(styles) -> bytes:
         else:
             w.ub(0x12 if fill["kind"] == "radial" else 0x10, 8)
             write_matrix(w, *fill["matrix"])
+            # MATRIX di dalam FILLSTYLE diakhiri padding ke batas byte (SWF spec §2.2).
+            # Tanpa ini header gradient (Spread/Interp/NumGradients) terbaca bergeser
+            # dan FillStyleArray membaca jumlah entri sampah.
+            w.align()
             stops = fill["stops"]
-            w.ub(((fill.get("spread") or 0) << 6) | (len(stops) - 1), 8)
+            w.ub(((fill.get("spread") or 0) << 6) | (len(stops) & 0x0F), 8)
             for ratio, rgba in stops:
                 w.ub(max(0, min(255, int(round(ratio * 255)))), 8)
                 for v in rgba:
@@ -485,3 +489,428 @@ def file_header(version: int, width: float, height: float, fps: float,
     body = rect_b + rst + struct.pack("<H", frame_count) + tail
     total = 8 + len(body)
     return b"FWS" + bytes([version]) + struct.pack("<I", total) + body
+
+
+# ---------------------------------------------------------------- font & teks
+EM_TWIPS = 20480.0  # 1024 unit em -> 20480 twips (DefineFont3)
+
+
+def _contour_to_twips(contour, scale: float):
+    """(x, y, on_curve) satuan font -> twips SWF (y dibalik)."""
+    return [(x * scale, -y * scale, on) for (x, y, on) in contour]
+
+
+def _contour_edges(pts):
+    """Kontur -> (titik_awal, edge absolut) dalam twips.
+
+    Edge: ("L", x, y) atau ("Q", cx, cy, ax, ay), koordinat absolut.
+    """
+    n = len(pts)
+    if n < 2:
+        return None, []
+    idx = None
+    for i, p in enumerate(pts):
+        if p[2]:
+            idx = i
+            break
+    if idx is None:
+        # semua titik off-curve: sisipkan titik tengah sebagai on-curve
+        new = []
+        for i in range(n):
+            ax, ay = pts[i][0], pts[i][1]
+            bx, by = pts[(i + 1) % n][0], pts[(i + 1) % n][1]
+            new.append((ax, ay, 0))
+            new.append(((ax + bx) / 2.0, (ay + by) / 2.0, 1))
+        pts = new
+        idx = 0
+    ordered = list(pts[idx:]) + list(pts[:idx])
+    start = (ordered[0][0], ordered[0][1])
+    edges = []
+    cur = start
+    i = 1
+    while i < len(ordered):
+        p = ordered[i]
+        if p[2]:
+            edges.append(("L", p[0], p[1]))
+            cur = (p[0], p[1])
+            i += 1
+            continue
+        if i + 1 < len(ordered):
+            nxt = ordered[i + 1]
+            if nxt[2]:
+                ax, ay = nxt[0], nxt[1]
+                i += 2
+            else:
+                ax = (p[0] + nxt[0]) / 2.0
+                ay = (p[1] + nxt[1]) / 2.0
+                i += 1
+        else:
+            ax, ay = start
+            i += 1
+        edges.append(("Q", p[0], p[1], ax, ay))
+        cur = (ax, ay)
+    if abs(cur[0] - start[0]) > 1e-9 or abs(cur[1] - start[1]) > 1e-9:
+        edges.append(("L", start[0], start[1]))
+    return start, edges
+
+
+def glyph_shape(contours) -> bytes:
+    """SHAPEWITHSTYLE glyph DefineFont3: NumFillBits=1, NumLineBits=0."""
+    w = BitWriter()
+    w.ub(1, 4)  # NumFillBits
+    w.ub(0, 4)  # NumLineBits
+    first = True
+    for cont in contours:
+        start, edges = _contour_edges(cont)
+        if not edges:
+            continue
+        w.ub(0, 1)  # TypeFlag = non-edge
+        w.ub(0, 1)  # StateNewStyles
+        w.ub(0, 1)  # StateLineStyle
+        # FillStyle hanya ditulis sekali: setelah record pertama, SWFREtools
+        # mengosongkan numFillBits (bug Shape3Parser) sehingga bit tambahan
+        # membuat stream desync. Sesuai spec, fill tetap berlaku sampai diubah.
+        w.ub(1 if first else 0, 1)  # StateFillStyle1
+        w.ub(1 if first else 0, 1)  # StateFillStyle0
+        w.ub(1, 1)  # StateMoveTo
+        sx, sy = int(round(start[0])), int(round(start[1]))
+        nb = max(1, min(31, max(signed_bits(sx), signed_bits(sy))))
+        sx = max(-(1 << (nb - 1)), min((1 << (nb - 1)) - 1, sx))
+        sy = max(-(1 << (nb - 1)), min((1 << (nb - 1)) - 1, sy))
+        w.ub(nb, 5)
+        w.sb(sx, nb)
+        w.sb(sy, nb)
+        if first:
+            w.ub(1, 1)  # FillStyle0 = 1
+            w.ub(1, 1)  # FillStyle1 = 1
+            first = False
+        px, py = sx, sy
+        for e in edges:
+            if e[0] == "L":
+                ex, ey = int(round(e[1])), int(round(e[2]))
+                dx, dy = ex - px, ey - py
+                n = max(2, min(17, max(signed_bits(dx), signed_bits(dy))))
+                dx = max(-(1 << (n - 1)), min((1 << (n - 1)) - 1, dx))
+                dy = max(-(1 << (n - 1)), min((1 << (n - 1)) - 1, dy))
+                w.ub(1, 1)
+                w.ub(1, 1)  # StraightFlag
+                w.ub(n - 2, 4)
+                w.ub(1, 1)  # GeneralLineFlag
+                w.sb(dx, n)
+                w.sb(dy, n)
+                px, py = ex, ey
+            else:
+                qx, qy = int(round(e[1])), int(round(e[2]))
+                ax, ay = int(round(e[3])), int(round(e[4]))
+                n = max(2, min(17, max(signed_bits(qx - px), signed_bits(qy - py),
+                                       signed_bits(ax - px), signed_bits(ay - py))))
+                lim = (1 << (n - 1)) - 1
+                qx, qy, ax, ay = (max(-lim - 1, min(lim, v))
+                                  for v in (qx, qy, ax, ay))
+                w.ub(1, 1)
+                w.ub(0, 1)  # StraightFlag = kurva
+                w.ub(n - 2, 4)
+                w.sb(qx - px, n)
+                w.sb(qy - py, n)
+                w.sb(ax - px, n)
+                w.sb(ay - py, n)
+                px, py = ax, ay
+    w.ub(0, 1)
+    w.ub(0, 1)
+    w.ub(0, 1)
+    w.ub(0, 1)
+    w.ub(0, 1)
+    w.ub(0, 1)  # EndShapeRecord
+    return w.getvalue()
+
+
+def define_font3(font_id: int, name: str, font: "object", codes,
+                 bold: bool = False, italic: bool = False) -> bytes:
+    """DefineFont3 dari objek ttf.TTF. `codes` = daftar codepoint yang dipakai."""
+    scale = EM_TWIPS / float(font.units_per_em)
+    pairs = [(c, font.cmap[c]) for c in codes if c in font.cmap]
+    seen = set()
+    uniq = []
+    for c, g in pairs:
+        if g in seen:
+            continue
+        seen.add(g)
+        uniq.append((c, g))
+    uniq.sort(key=lambda p: p[0])
+
+    shapes = []
+    advances = []
+    bounds = []
+    for _code, gid in uniq:
+        contours = [[tuple(p) for p in _contour_to_twips(cont, scale)]
+                    for cont in font.glyph_contours(gid)]
+        shapes.append(glyph_shape(contours))
+        advances.append(int(round(font.advances[gid] * scale)))
+        xs = [p[0] for cont in contours for p in cont]
+        ys = [p[1] for cont in contours for p in cont]
+        bounds.append((min(xs), max(xs), min(ys), max(ys)) if xs else (0, 0, 0, 0))
+
+    name_b = name.encode("latin-1", "replace")[:255]
+    flags = 0x80  # HasLayout
+    flags |= 0x08  # WideOffsets (UI32)
+    flags |= 0x04  # WideCodes (UI16)
+    if italic:
+        flags |= 0x02
+    if bold:
+        flags |= 0x01
+
+    head = bytearray()
+    head += struct.pack("<H", font_id)
+    head += bytes([flags])
+    head += bytes([0])          # LanguageCode
+    head += bytes([len(name_b)]) + name_b
+    head += struct.pack("<H", len(uniq))
+
+    # Offset dihitung dari awal field OffsetTable (4*N + 4 untuk WideOffsets),
+    # bukan dari 0 — Flash/Ruffle melakukan seek memakai nilai ini.
+    off = 4 * len(uniq) + 4
+    offsets = []
+    for sh in shapes:
+        offsets.append(off)
+        off += len(sh)
+    code_table_offset = off
+
+    body = bytearray()
+    for o in offsets:
+        body += struct.pack("<I", o)
+    body += struct.pack("<I", code_table_offset)
+    for sh in shapes:
+        body += sh
+    for code, _gid in uniq:
+        body += struct.pack("<H", code)
+    body += struct.pack("<hhh", int(round(font.ascent * scale)),
+                        int(round(font.descent * scale)),
+                        int(round(font.leading * scale)))
+    for a in advances:
+        body += struct.pack("<h", max(-32768, min(32767, a)))
+    bw = BitWriter()
+    for b in bounds:
+        write_rect(bw, b[0], b[1], b[2], b[3])
+        body += bw.getvalue()
+        bw = BitWriter()
+    body += struct.pack("<H", 0)  # KerningCount
+    return bytes(head) + bytes(body)
+
+
+ALIGN_CODE = {"left": 0, "right": 1, "center": 2, "justify": 3}
+
+
+def define_edit_text(cid: int, bounds, spec: dict, font_ids: dict) -> bytes:
+    """DefineEditText dari entri `text` di library.json."""
+    import re
+
+    html = bool(spec.get("html"))
+    raw = spec.get("text") or ""
+    plain = re.sub(r"<[^>]+>", "", raw)
+    plain = (plain.replace("&amp;", "&").replace("&lt;", "<")
+             .replace("&gt;", ">").replace("&quot;", '"').replace("&#39;", "'"))
+
+    font_id = None
+    fid = spec.get("fontId")
+    if fid in font_ids:
+        font_id = font_ids[fid]
+    elif spec.get("font") in font_ids:
+        font_id = font_ids[spec["font"]]
+
+    w, _h = bounds[2] - bounds[0], bounds[3] - bounds[1]
+    text_w = max(0.0, w)
+
+    has_text = 1
+    word_wrap = 1 if spec.get("wordWrap") else 0
+    multiline = 1 if spec.get("multiline") else 0
+    password = 1 if spec.get("password") else 0
+    readonly = 1 if spec.get("readOnly", True) else 0
+    has_color = 1
+    has_max = 1 if (spec.get("maxChars") or 0) > 0 else 0
+    has_font = 1 if font_id is not None else 0
+    has_class = 0
+    auto_size = 0
+    has_layout = 1
+    no_select = 1 if not spec.get("selectable") else 0
+    border = 1 if spec.get("border") else 0
+    was_static = 0
+    is_html = 1 if html else 0
+    use_outlines = 1 if (spec.get("embedFonts") and has_font) else 0
+
+    bits = BitWriter()
+    for v in (has_text, word_wrap, multiline, password, readonly, has_color,
+              has_max, has_font, has_class, auto_size, has_layout, no_select,
+              border, was_static, is_html, use_outlines):
+        bits.ub(v, 1)
+
+    body = bytearray()
+    body += struct.pack("<H", cid)
+    br = BitWriter()
+    write_rect(br, bounds[0], bounds[2], bounds[1], bounds[3])
+    body += br.getvalue()
+    body += bits.getvalue()
+    if has_font:
+        body += struct.pack("<H", font_id)
+        body += struct.pack("<H", int(round((spec.get("size") or 12.0) * TWIPS)))
+    rgba = _hex_rgba(spec.get("color") or "#000000", spec.get("alpha", 1.0))
+    body += bytes(rgba)
+    if has_max:
+        body += struct.pack("<H", int(spec["maxChars"]))
+    body += bytes([ALIGN_CODE.get(spec.get("align") or "left", 0)])
+    body += struct.pack("<HHH", int(round((spec.get("leftMargin") or 0) * TWIPS)),
+                        int(round((spec.get("rightMargin") or 0) * TWIPS)),
+                        int(round((spec.get("indent") or 0) * TWIPS)))
+    body += struct.pack("<h", int(round((spec.get("leading") or 0) * TWIPS)))
+    body += pstr("")  # VariableName
+    if has_text:
+        body += pstr(plain if not is_html else raw)
+    del text_w
+    return bytes(body)
+
+
+# ---------------------------------------------------------------- sound
+def _mp3_info(data: bytes):
+    """(sample_count, rate_idx, stereo) dari frame MP3."""
+    RATES = {44100: 3, 48000: 3, 32000: 2, 22050: 2, 24000: 2, 16000: 1,
+             11025: 1, 12000: 1, 8000: 0}
+    i = 0
+    if data[:3] == b"ID3":
+        size = ((data[6] & 0x7F) << 21) | ((data[7] & 0x7F) << 14) | \
+               ((data[8] & 0x7F) << 7) | (data[9] & 0x7F)
+        i = 10 + size
+    rate = 44100
+    stereo = 1
+    samples = 0
+    frames = 0
+    while i + 4 <= len(data):
+        if data[i] != 0xFF or (data[i + 1] & 0xE0) != 0xE0:
+            i += 1
+            continue
+        h = data[i:i + 4]
+        ver = (h[1] >> 3) & 3
+        lsf = (h[1] >> 1) & 1
+        brate = (h[2] >> 4) & 0xF
+        srate = (h[2] >> 2) & 3
+        pad = (h[2] >> 1) & 1
+        ch = (h[3] >> 6) & 3
+        if srate == 3 or brate in (0, 15) or ver == 1:
+            i += 1
+            continue
+        base = [44100, 48000, 32000][srate]
+        rate = base // (2 if ver == 2 else (4 if ver == 0 else 1))
+        stereo = 0 if ch == 3 else 1
+        kbps = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224,
+                256, 320, 0][brate]
+        if kbps == 0:
+            i += 1
+            continue
+        if lsf:
+            samples += 576
+            flen = int(72 * 1000 * kbps / rate) + pad
+        else:
+            samples += 1152
+            flen = int(144 * 1000 * kbps / rate) + pad
+        frames += 1
+        i += max(24, flen)
+    return samples, RATES.get(rate, 3), stereo
+
+
+def define_sound(sound_id: int, mp3: bytes) -> bytes:
+    """DefineSound (tag 14) format MP3."""
+    samples, rate_idx, stereo = _mp3_info(mp3)
+    flags = (2 << 4) | (rate_idx << 2) | (1 << 1) | stereo
+    return (struct.pack("<H", sound_id) + bytes([flags]) +
+            struct.pack("<I", samples) + mp3)
+
+
+# ---------------------------------------------------------------- PlaceObject3
+BLEND_CODE = {"normal": 1, "layer": 2, "multiply": 3, "screen": 4, "lighten": 5,
+              "darken": 6, "difference": 7, "add": 8, "subtract": 9,
+              "invert": 10, "alpha": 11, "erase": 12, "overlay": 13,
+              "hardlight": 14}
+
+
+def _fixed(v: float) -> bytes:
+    return struct.pack("<i", int(round(v * 65536.0)))
+
+
+def filter_list(filters) -> tuple[bytes, int]:
+    """FilterList untuk PlaceObject3. Kembalikan (bytes, jumlah tidak didukung)."""
+    out = bytearray()
+    used = 0
+    unsupported = 0
+    for f in filters or []:
+        t = (f.get("type") or "").lower()
+        if t != "dropshadow":
+            unsupported += 1
+            continue
+        rgba = _hex_rgba(f.get("color") or "#000000", f.get("alpha", 1.0))
+        out += bytes([0])  # FILTER_DROPSHADOW
+        out += bytes(rgba)
+        out += _fixed(f.get("blurX") or 0.0)
+        out += _fixed(f.get("blurY") or 0.0)
+        out += _fixed(f.get("angle") or 0.0)
+        out += _fixed(f.get("distance") or 0.0)
+        out += struct.pack("<h", int(round((f.get("strength") or 1.0) * 256.0)))
+        bits = BitWriter()
+        bits.ub(1 if f.get("inner") else 0, 1)
+        bits.ub(1 if f.get("knockout") else 0, 1)
+        bits.ub(1, 1)   # CompositeSource
+        bits.ub(int(f.get("quality") or 1) & 0x1F, 5)
+        out += bits.getvalue()
+        used += 1
+    if not used:
+        return b"", unsupported
+    return bytes([used]) + bytes(out), unsupported
+
+
+def place3(depth: int, char_id: int | None, matrix, cx=None, ratio=None,
+           name: str | None = None, clip_depth: int | None = None,
+           move: bool = False, filters=None, blend: str | None = None) -> bytes:
+    f1 = 0
+    if clip_depth is not None:
+        f1 |= 0x40
+    if name is not None:
+        f1 |= 0x20
+    if ratio is not None:
+        f1 |= 0x10
+    if cx is not None:
+        f1 |= 0x08
+    if matrix is not None:
+        f1 |= 0x04
+    if char_id is not None:
+        f1 |= 0x02
+    if move:
+        f1 |= 0x01
+
+    flist, _unsup = filter_list(filters)
+    blend_code = BLEND_CODE.get((blend or "").lower(), 0) if blend else 0
+    f2 = 0
+    if flist:
+        f2 |= 0x01
+    if blend_code:
+        f2 |= 0x02
+
+    body = bytearray([f1, f2])
+    body += struct.pack("<H", depth)
+    if char_id is not None:
+        body += struct.pack("<H", char_id)
+    if matrix is not None:
+        bw = BitWriter()
+        write_matrix(bw, *matrix)
+        body += bw.getvalue()
+    if cx is not None:
+        bw = BitWriter()
+        write_cxform(bw, cx)
+        body += bw.getvalue()
+    if ratio is not None:
+        body += struct.pack("<H", int(ratio))
+    if name is not None:
+        body += pstr(name)
+    if clip_depth is not None:
+        body += struct.pack("<H", clip_depth)
+    if flist:
+        body += flist
+    if blend_code:
+        body += bytes([blend_code])
+    return tag(70, bytes(body))

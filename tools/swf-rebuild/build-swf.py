@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import struct
 import subprocess
 import sys
@@ -27,12 +28,15 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 
-import swf_writer as W  # noqa: E402
+import swf_writer as W
+import ttf as TTFLIB  # noqa: E402
 
 CAPTURE = ROOT / "original" / "bundle-capture"
+ORIG = ROOT / "original" / "imported-assets"
 ASSETS = ROOT / "www" / "assets"
 LIBS = ["perk_asset", "ingredient_asset", "avatar_asset", "outdoor_asset",
         "indoor_asset", "game_asset"]
+SOUND_LIB = "sound_asset"
 
 
 def find_library(lib: str) -> Path | None:
@@ -120,6 +124,56 @@ def find_media(lib_dir: Path, src: str) -> Path | None:
     return None
 
 
+def find_font(lib: str, font_id: int, name: str) -> Path | None:
+    """TTF hasil ekstraksi: _swflib_<lib>.swf_fonts_<id>_<nama>.ttf"""
+    pat = f"_swflib_{lib}.swf_fonts_{font_id}_*.ttf"
+    hits = sorted(ORIG.glob(pat))
+    if hits:
+        return hits[0]
+    safe = re.sub(r"[^A-Za-z0-9]+", "_", name)
+    for p in ORIG.glob(f"_swflib_{lib}.swf_fonts_{font_id}*"):
+        return p
+    return ORIG.glob(f"*fonts_{font_id}*_{safe}*")[0] if list(ORIG.glob(f"*fonts_{font_id}*")) else None
+
+
+def find_sound(lib_dir: Path, ch: dict) -> Path | None:
+    src = ch.get("src") or ""
+    if src:
+        p = find_media(lib_dir, src)
+        if p:
+            return p
+    hits = sorted(ORIG.glob("_swflib_sound_asset.swf_sounds_*"))
+    if ch.get("name"):
+        for p in hits:
+            if ch["name"] in p.name:
+                return p
+    return None
+
+
+def build_sound_asset(verbose: bool = True) -> tuple[bytes, dict]:
+    """Rakit sound_asset.swf dari MP3 hasil ekstraksi (tanpa library.json)."""
+    stats = {"sound": 0, "skipped": {}}
+    tags: list[bytes] = []
+    for p in sorted(ORIG.glob("_swflib_sound_asset.swf_sounds_*.mp3")):
+        m = re.match(r"_swflib_sound_asset\.swf_sounds_(\d+)_(.*)\.mp3$", p.name)
+        if not m:
+            continue
+        sid = int(m.group(1))
+        try:
+            tags.append(W.tag(14, W.define_sound(sid, p.read_bytes())))
+        except Exception as exc:  # noqa: BLE001
+            stats["skipped"]["sound"] = stats["skipped"].get("sound", 0) + 1
+            if verbose:
+                print(f"  sound {sid} gagal: {exc}")
+            continue
+        stats["sound"] += 1
+        if verbose:
+            print(f"  sound {sid:<4} {p.name.split('_')[-1][:-4]}")
+    main = W.tag(1, b"")  # ShowFrame
+    data = W.file_header(9, 550, 400, 24, 1, b"".join(tags) + main + W.tag(0, b""))
+    return data, stats
+
+
 def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
     lib_path = find_library(lib)
     if lib_path is None:
@@ -135,10 +189,51 @@ def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
     fps = library.get("frameRate") or 24
     version = max(10, int(library.get("swfVersion") or 10))
 
-    stats = {"shape": 0, "sprite": 0, "bitmap": 0, "skipped": {}}
+    stats = {"shape": 0, "sprite": 0, "bitmap": 0, "font": 0, "text": 0,
+             "sound": 0, "glyph": 0, "place3": 0, "filter": 0, "blend": 0,
+             "skipped": {}}
     warns: list[str] = []
     tags_head: list[bytes] = []   # define tags non-sprite
     tags_sprite: dict[int, bytes] = {}
+
+    # ---- 0. font: kumpulkan codepoint yang dipakai teks untuk font tersebut
+    need: dict[int, set[int]] = {}
+    for ch in chars.values():
+        if ch.get("type") != "text":
+            continue
+        fid = ch.get("fontId")
+        if fid is None:
+            continue
+        raw = ch.get("text") or ""
+        txt = re.sub(r"<[^>]+>", "", raw)
+        txt = txt.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+        need.setdefault(int(fid), set()).update(ord(c) for c in txt if c not in "\r\n")
+
+    font_ids: dict[int, int] = {}
+    for cid_s, ch in sorted(chars.items(), key=lambda kv: int(kv[0])):
+        if ch.get("type") != "font":
+            continue
+        cid = int(cid_s)
+        path = find_font(lib, cid, ch.get("name") or "")
+        if path is None:
+            stats["skipped"]["font"] = stats["skipped"].get("font", 0) + 1
+            warns.append(f"font {cid} {ch.get('name')} TTF tidak ada")
+            continue
+        try:
+            font = TTFLIB.load(str(path))
+            codes = sorted(need.get(cid, set()) & set(font.cmap))
+            if not codes:
+                codes = sorted(font.cmap)[:128]
+            body = W.define_font3(cid, ch.get("family") or path.stem, font, codes,
+                                  bold=bool(ch.get("bold")), italic=bool(ch.get("italic")))
+        except Exception as exc:  # noqa: BLE001
+            stats["skipped"]["font"] = stats["skipped"].get("font", 0) + 1
+            warns.append(f"font {cid} gagal: {exc}")
+            continue
+        tags_head.append(W.tag(75, body))
+        font_ids[cid] = cid
+        stats["font"] = stats.get("font", 0) + 1
+        stats["glyph"] = stats.get("glyph", 0) + len(codes)
 
     # ---- 1. tag definisi untuk shape/bitmap/font/text/sound
     for cid_s, ch in sorted(chars.items(), key=lambda kv: int(kv[0])):
@@ -168,8 +263,24 @@ def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
                 bw, bh, rgba = payload
                 tags_head.append(W.define_bits_lossless2(cid, rgba, bw, bh))
             stats["bitmap"] += 1
-        elif t == "sprite":
-            pass  # ditangani setelah dependensi urut
+        elif t in ("sprite", "font"):
+            pass  # sprite: setelah dependensi urut; font: sudah di pre-pass
+        elif t == "text":
+            try:
+                body = W.define_edit_text(cid, ch["bounds"], ch, font_ids)
+            except Exception as exc:  # noqa: BLE001
+                stats["skipped"]["text"] = stats["skipped"].get("text", 0) + 1
+                warns.append(f"text {cid} gagal: {exc}")
+                continue
+            tags_head.append(W.tag(37, body))
+            stats["text"] = stats.get("text", 0) + 1
+        elif t == "sound":
+            mp = find_sound(lib_dir, ch)
+            if mp is None:
+                stats["skipped"]["sound"] = stats["skipped"].get("sound", 0) + 1
+                continue
+            tags_head.append(W.tag(14, W.define_sound(cid, mp.read_bytes())))
+            stats["sound"] = stats.get("sound", 0) + 1
         else:
             stats["skipped"][t] = stats["skipped"].get(t, 0) + 1
 
@@ -214,20 +325,30 @@ def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
                 matrix = op.get("matrix")
                 if matrix is None:
                     matrix = [1, 0, 0, 1, 0.0, 0.0]
+                extra = {"filters": op.get("filters"), "blend": op.get("blend")}
+                use3 = bool(op.get("filters") or op.get("blend"))
+                emit = W.place3 if use3 else W.place2
+                if use3:
+                    stats["place3"] = stats.get("place3", 0) + 1
+                    stats["filter"] = stats.get("filter", 0) + len(op.get("filters") or [])
+                    if op.get("blend"):
+                        stats["blend"] = stats.get("blend", 0) + 1
+                else:
+                    extra = {}
                 if kind == "place":
-                    ctl += W.place2(depth, int(op["id"]), matrix,
-                                    cx=op.get("cx"), ratio=op.get("ratio"),
-                                    name=op.get("name"),
-                                    clip_depth=op.get("clipDepth"))
+                    ctl += emit(depth, int(op["id"]), matrix,
+                                cx=op.get("cx"), ratio=op.get("ratio"),
+                                name=op.get("name"),
+                                clip_depth=op.get("clipDepth"), **extra)
                 elif kind == "replace":
-                    ctl += W.place2(depth, int(op["id"]), matrix,
-                                    cx=op.get("cx"), ratio=op.get("ratio"),
-                                    name=op.get("name"),
-                                    clip_depth=op.get("clipDepth"), move=True)
+                    ctl += emit(depth, int(op["id"]), matrix,
+                                cx=op.get("cx"), ratio=op.get("ratio"),
+                                name=op.get("name"),
+                                clip_depth=op.get("clipDepth"), move=True, **extra)
                 elif kind == "move":
-                    ctl += W.place2(depth, None, matrix, cx=op.get("cx"),
-                                    ratio=op.get("ratio"), name=op.get("name"),
-                                    clip_depth=op.get("clipDepth"), move=True)
+                    ctl += emit(depth, None, matrix, cx=op.get("cx"),
+                                ratio=op.get("ratio"), name=op.get("name"),
+                                clip_depth=op.get("clipDepth"), move=True, **extra)
                 elif kind == "remove":
                     ctl += W.remove2(depth, op.get("id"))
             ctl += W.tag(1, b"")  # ShowFrame
@@ -284,7 +405,11 @@ def build(lib: str, verbose: bool = True) -> tuple[bytes, dict]:
         sk = ", ".join(f"{k}={v}" for k, v in stats["skipped"].items()) or "—"
         print(f"{lib:16s} {stats['size']:9,d} B  shapes={stats['shape']:5d} "
               f"sprites={stats['sprite']:5d} bitmap={stats['bitmap']:3d} "
-              f"grad={stats.get('grad', 0):4d} pattern~={stats.get('pat', 0):3d} skipped: {sk}")
+              f"grad={stats.get('grad', 0):4d} pattern~={stats.get('pat', 0):3d} "
+              f"font={stats.get('font', 0):2d}/{stats.get('glyph', 0):4d}g "
+              f"text={stats.get('text', 0):3d} sound={stats.get('sound', 0):2d} "
+              f"po3={stats.get('place3', 0):3d}(f{stats.get('filter', 0)},b{stats.get('blend', 0)}) "
+              f"skipped: {sk}")
         for w_ in warns[:5]:
             print("   ! " + w_)
     return data, stats
@@ -321,11 +446,17 @@ def check_with_swfdump(path: Path, data: bytes, stats: dict) -> bool:
     nshape = sum(1 for t in allt if t.get("code") == 32)
     nsprite = sum(1 for t in allt if t.get("code") == 39)
     nbitmap = sum(1 for t in allt if t.get("code") in (21, 35, 36, 20))
-    ok = (nshape == stats["shape"] and nsprite == stats["sprite"]
-          and nbitmap == stats["bitmap"])
-    print(f"  swfdump: shapes={nshape}/{stats['shape']} sprites={nsprite}/{stats['sprite']} "
-          f"bitmaps={nbitmap}/{stats['bitmap']} frames={dump.get('frames')} "
-          f"{'OK' if ok else 'MISMATCH'}")
+    nfont = sum(1 for t in allt if t.get("code") == 75)
+    ntext = sum(1 for t in allt if t.get("code") == 37)
+    nsound = sum(1 for t in allt if t.get("code") == 14)
+    ok = (nshape == stats.get("shape", 0) and nsprite == stats.get("sprite", 0)
+          and nbitmap == stats.get("bitmap", 0) and nfont == stats.get("font", 0)
+          and ntext == stats.get("text", 0) and nsound == stats.get("sound", 0))
+    print(f"  swfdump: shapes={nshape}/{stats.get('shape', 0)} "
+          f"sprites={nsprite}/{stats.get('sprite', 0)} "
+          f"bitmaps={nbitmap}/{stats.get('bitmap', 0)} fonts={nfont}/{stats.get('font', 0)} "
+          f"texts={ntext}/{stats.get('text', 0)} sounds={nsound}/{stats.get('sound', 0)} "
+          f"frames={dump.get('frames')} {'OK' if ok else 'MISMATCH'}")
     return ok
 
 
@@ -339,12 +470,24 @@ def main() -> int:
     args = ap.parse_args()
 
     libs = args.lib or (LIBS if args.all else ["perk_asset"])
+    if args.all or SOUND_LIB in libs:
+        libs = [x for x in libs if x != SOUND_LIB]
     outdir = Path(args.out)
     outdir.mkdir(parents=True, exist_ok=True)
     bad = 0
     for lib in libs:
         data, stats = build(lib, verbose=not args.quiet)
         p = outdir / f"{lib}.swf"
+        p.write_bytes(data)
+        if args.check and not check_with_swfdump(p, data, stats):
+            bad += 1
+        elif args.check:
+            print(f"  -> {p.relative_to(ROOT)}")
+    if args.all or SOUND_LIB in libs:
+        if not args.quiet:
+            print(f"[{SOUND_LIB}]")
+        data, stats = build_sound_asset(verbose=not args.quiet)
+        p = outdir / f"{SOUND_LIB}.swf"
         p.write_bytes(data)
         if args.check and not check_with_swfdump(p, data, stats):
             bad += 1

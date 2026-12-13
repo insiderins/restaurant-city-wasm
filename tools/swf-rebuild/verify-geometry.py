@@ -98,8 +98,9 @@ def read_shape(body: bytes):
                 r.sd(m), r.sd(m)
             m = r.u(5)
             r.sd(m), r.sd(m)
+            r.align()  # MATRIX dalam FILLSTYLE berakhir di batas byte
             g = r.u(8)
-            for _ in range((g & 0xF) + 1):
+            for _ in range(g & 0xF):
                 r.u(8)
                 for _ in range(4):
                     r.u(8)
