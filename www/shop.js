@@ -139,11 +139,18 @@
       }));
     }
     if (tab === 'own') {
-      // furnitur milik pemain (terpasang + gudang), dikelompokkan per nama
-      const all = [...(st?.items || []), ...(st?.inventory || [])];
+      // furnitur milik pemain, dipisah terpasang vs gudang: klik item gudang =
+      // letakkan (sim.restoreItem), klik item terpasang = simpan ke gudang.
       const by = new Map();
-      for (const it of all) if (it && it.name) by.set(it.name, (by.get(it.name) || 0) + 1);
-      const rows = [...by].map(([name, count]) => ({ name, count, cost: 0 }));
+      const add = (it, where) => {
+        let r = by.get(it.name);
+        if (!r) by.set(it.name, r = { name: it.name, count: 0, placed: 0, stored: 0, cost: 0, placedIds: [], storedIds: [] });
+        r.count++; r[where]++;
+        (where === 'stored' ? r.storedIds : r.placedIds).push(it.id);
+      };
+      for (const it of (st?.items || [])) if (it && it.name) add(it, 'placed');
+      for (const it of (st?.inventory || [])) if (it && it.name) add(it, 'stored');
+      const rows = [...by.values()];
       // filter kategori hanya di tab own: isinya item nyata milik pemain,
       // diklasifikasi dari nama kelas furnitur SWF (bukan data karangan)
       return cat ? rows.filter((r) => catOf(r.name) === cat) : rows;
@@ -359,7 +366,8 @@
       const tabLabel = (TABS.find((t) => t.key === S.tab) || {}).label || S.tab;
       const catRec = CATS.find((c) => c.cat === S.cat);
       const hint = S.tab === 'shop' ? 'klik slot = beli 1'
-        : S.tab === 'own' ? (catRec ? `kategori ${catRec.label}` : 'furnitur milik pemain')
+        : S.tab === 'own' ? (catRec ? `kategori ${catRec.label} · klik = taruh/simpan`
+          : 'klik: gudang = taruh, terpasang = simpan')
           : S.tab === 'new' ? 'resep katalog asli' : 'belum ada item cash';
       const catNote = S.tab === 'own' ? '' : ' · kategori khusus tab own';
       g.fillText(`${tabLabel} · ${list.length} item · ${S.page + 1}/${pageCount()} · ${hint}${catNote} · klik luar = tutup`,
@@ -428,6 +436,28 @@
       return true;
     }
 
+    // aksi tab own: gudang -> mode penempatan (place.js), terpasang -> gudang
+    function ownAction(item) {
+      const sim = window.RC_SIM?.sim;
+      if (!sim || !item) return false;
+      if (item.storedIds && item.storedIds.length) {
+        window.RC_AUDIO?.play?.('SfxClick');
+        api.close();
+        document.dispatchEvent(new CustomEvent('rc-shop-place', {
+          detail: { id: item.storedIds[0], name: item.name },
+        }));
+        return true;
+      }
+      if (item.placedIds && item.placedIds.length) {
+        if (!sim.storeItem?.(item.placedIds[0])) return false;
+        S.bought++;
+        window.RC_AUDIO?.play?.('SfxCamera');
+        window.RC_SIM?.save?.();
+        return true;
+      }
+      return false;
+    }
+
     function onMove(e) { if (S.open) hoverOf(e); }
     function onLeave() { S.hover = -999; }
     function onClick(e) {
@@ -452,7 +482,8 @@
         const idx = S.page * PAGE + h.i;
         S.pick = idx;
         const item = items()[idx];
-        if (item && S.tab === 'shop') buy(item);
+        if (item && S.tab === 'shop') { buy(item); return; }
+        if (item && S.tab === 'own') ownAction(item);
         return;
       }
       // klik di luar chrome panel = tutup (tanpa tombol khusus)
@@ -489,6 +520,8 @@
       },
       toggle(tab) { return S.open ? api.close() : api.open(tab); },
       items: () => items(),
+      /** rect tiap slot dalam css px — dipakai checker headless untuk klik nyata */
+      slotRects: () => { const L = fit(); return slots.map((inst) => ({ ...slotRect(inst, L) })); },
     };
     return api;
   }

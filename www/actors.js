@@ -297,9 +297,28 @@
 
   requestAnimationFrame(frame);
 
+  // grid -> css px (center tile), dipakai juga oleh mode penempatan furnitur
+  function screenOf(gx, gy) {
+    const p = project((gx - gy) * ART.tileW + ART.tileW, (gx + gy) * ART.tileH + ART.tileH);
+    return p ? { x: p.x, y: p.y, k: p.k } : null;
+  }
+  // css px -> grid (kebalikan artCenter + project)
+  function tileAt(cssX, cssY) {
+    const v = window.RCView;
+    if (!v) return null;
+    const sc = cv.width / innerWidth || 1;         // device px per css px
+    const ax = (cssX * sc - v.view.x) / v.view.s;
+    const ay = (cssY * sc - v.view.y) / v.view.s;
+    const u = (ax - ART.tileW) / ART.tileW;        // x - y
+    const w = (ay - ART.tileH) / ART.tileH;        // x + y
+    return { x: Math.round((u + w) / 2), y: Math.round((w - u) / 2) };
+  }
+
   // Probe untuk verifikasi headless: posisi render vs target, kecepatan, fase.
   window.RC_ACTORS = {
     canvas: cv,
+    screenOf,
+    tileAt,
     tuning: { LERP, WALK_EPS, CADENCE, PHASE0 },
     // Uji visual headless: gambar bubble di posisi layar tertentu tanpa
     // menunggu status staff (font asli vs fallback jadi bisa dibuktikan).
