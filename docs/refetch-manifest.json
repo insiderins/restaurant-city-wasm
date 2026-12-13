@@ -1,0 +1,111 @@
+{
+ "base": "https://restaurantcity.fbgamesweb.com",
+ "fetchedAt": "2026-12-13T08:48:30.786Z",
+ "items": [
+  {
+   "file": "_appointment.bin_v_8ec1532b0a",
+   "url": "https://restaurantcity.fbgamesweb.com/appointment.bin?v=8ec1532b0a?v=8ec1532b0a",
+   "status": 200,
+   "ct": "application/octet-stream",
+   "bytes": 508
+  },
+  {
+   "file": "_avatar.bin_v_8ec1532b0a",
+   "url": "https://restaurantcity.fbgamesweb.com/avatar.bin?v=8ec1532b0a?v=8ec1532b0a",
+   "status": 200,
+   "ct": "application/octet-stream",
+   "bytes": 8805
+  },
+  {
+   "file": "_challenge.bin_v_8ec1532b0a",
+   "url": "https://restaurantcity.fbgamesweb.com/challenge.bin?v=8ec1532b0a?v=8ec1532b0a",
+   "status": 200,
+   "ct": "application/octet-stream",
+   "bytes": 400
+  },
+  {
+   "file": "_front.bin",
+   "url": "https://restaurantcity.fbgamesweb.com/front.bin?v=8ec1532b0a?v=8ec1532b0a",
+   "status": 200,
+   "ct": "application/octet-stream",
+   "bytes": 11585
+  },
+  {
+   "file": "_g_cara_1237.png",
+   "url": "https://restaurantcity.fbgamesweb.com/g/cara/1237.png?v=8ec1532b0a",
+   "status": 200,
+   "ct": "image/png",
+   "bytes": 3736
+  },
+  {
+   "file": "_g_cara_193.png_v_1795622892",
+   "url": "https://restaurantcity.fbgamesweb.com/g/cara/193.png?v=1795622892",
+   "status": 200,
+   "ct": "image/png",
+   "bytes": 3596
+  },
+  {
+   "file": "_g_cara_344.png_v_1794669948",
+   "url": "https://restaurantcity.fbgamesweb.com/g/cara/344.png?v=1794669948",
+   "status": 200,
+   "ct": "image/png",
+   "bytes": 3685
+  },
+  {
+   "file": "_g_cara_351.png_v_1794681698",
+   "url": "https://restaurantcity.fbgamesweb.com/g/cara/351.png?v=1794681698",
+   "status": 200,
+   "ct": "image/png",
+   "bytes": 3718
+  },
+  {
+   "file": "_ingredient.bin_v_8ec1532b0a",
+   "url": "https://restaurantcity.fbgamesweb.com/ingredient.bin?v=8ec1532b0a?v=8ec1532b0a",
+   "status": 200,
+   "ct": "application/octet-stream",
+   "bytes": 2764
+  },
+  {
+   "file": "_model.bin_v_8ec1532b0a",
+   "url": "https://restaurantcity.fbgamesweb.com/model.bin?v=8ec1532b0a?v=8ec1532b0a",
+   "status": 200,
+   "ct": "application/octet-stream",
+   "bytes": 94407
+  },
+  {
+   "file": "_perk.bin_v_8ec1532b0a",
+   "url": "https://restaurantcity.fbgamesweb.com/perk.bin?v=8ec1532b0a?v=8ec1532b0a",
+   "status": 200,
+   "ct": "application/octet-stream",
+   "bytes": 2337
+  },
+  {
+   "file": "_quiz.bin_v_8ec1532b0a",
+   "url": "https://restaurantcity.fbgamesweb.com/quiz.bin?v=8ec1532b0a?v=8ec1532b0a",
+   "status": 200,
+   "ct": "application/octet-stream",
+   "bytes": 3455
+  },
+  {
+   "file": "_recipe.bin",
+   "url": "https://restaurantcity.fbgamesweb.com/recipe.bin?v=8ec1532b0a?v=8ec1532b0a",
+   "status": 200,
+   "ct": "application/octet-stream",
+   "bytes": 9111
+  },
+  {
+   "file": "_restaurant.bin",
+   "url": "https://restaurantcity.fbgamesweb.com/restaurant.bin?v=8ec1532b0a?v=8ec1532b0a",
+   "status": 200,
+   "ct": "application/octet-stream",
+   "bytes": 23889
+  },
+  {
+   "file": "_ui_img_brand_icon-64.png",
+   "url": "https://restaurantcity.fbgamesweb.com/ui/img/brand/icon-64.png?v=8ec1532b0a",
+   "status": 200,
+   "ct": "image/png",
+   "bytes": 2298
+  }
+ ]
+}

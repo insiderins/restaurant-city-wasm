@@ -20,3 +20,6 @@ npm-debug.log*
 test-results/
 .playwright/
 *.log
+
+# karantina backup placeholder saat refetch (tools/refetch-media.cjs)
+original/bundle-capture/_refetch/

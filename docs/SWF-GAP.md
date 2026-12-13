@@ -118,3 +118,32 @@ python3 tools/swf-gap-audit.py --root /Users/promac/Projects/rc-recon/remake/ass
   (kurva + fill style), lalu sprite/place dari `frames`. Estimasi ±400–600 baris Python.
 - Yang **tidak** layak dikejar: memulihkan AS3. Logikanya sudah ada sebagai JS; merekonstruksi
   ABC dari transpile = menulis ulang kompiler.
+
+## 9. Pemulihan media yang di capture cuma placeholder (refetch)
+
+Capture awal menyimpan body non-teks sebagai string `<<binary N>>` → 92 file di
+`original/bundle-capture/` cuma 15 byte. Ternyata **semuanya masih bisa diambil ulang**:
+`curl` ke `restaurantcity.fbgamesweb.com` kena Cloudflare 403, tapi `fetch()` same-origin dari
+konteks halaman Chromium (cookies + TLS nyata) dapat 200.
+
+```bash
+node tools/refetch-media.cjs --list         # rencana nama-capture -> URL (tanpa unduh)
+node tools/refetch-media.cjs                # media library (bitmap/font/mp3)
+node tools/refetch-media.cjs --only=data    # data bin XML + ikon (/recipe.bin, /g/cara/*.png)
+```
+
+Pemetaan nama tidak ditebak: kunci placeholder dibangun ulang dari `src`/`file` di
+`library.json` dengan sanitasi yang sama seperti capture (`encodeURIComponent` per segmen, lalu
+non `[A-Za-z0-9._-]` → `_`), jadi `fonts/9_Fontdinerdotcom Huggable.ttf` ↔
+`fonts_9_Fontdinerdotcom_20Huggable.ttf`.
+
+Hasil terukur (manifest: `docs/refetch-manifest.json`):
+
+| Kelompok | Jumlah | Status |
+|---|---|---|
+| media library (jpg/png/ttf/mp3) | 70 | 70 ok, magic byte valid |
+| data bin + ikon (`recipe`, `avatar`, `model`, `restaurant`, `ingredient`, `perk`, `quiz`, `challenge`, `appointment`, `front`, `g/cara/*`, `ui/img/brand`) | 15 | 15 ok; `.bin` inflate jadi XML (mis. `model.bin` 94 KB → COLLADA 668 KB) |
+| tak bisa diambil | 3 + 4 sesi | `lang/en.bin` & `lang/fr.bin` 404; `api/rendimiento` 404; `g/rpc/cooking` + `rpc/res-*` butuh sesi game |
+
+Jadi gap media `original/bundle-capture/` tinggal 0 untuk aset yang dilayani server.
+Placeholder lama tetap disimpan di `original/bundle-capture/_refetch/old__*`.
