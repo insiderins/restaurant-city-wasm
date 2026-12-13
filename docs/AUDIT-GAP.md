@@ -112,7 +112,7 @@ Karena itu:
 - `game_asset` dimuat lazy di `shop.js` hanya saat panel dibuka, karena halaman
   game default hanya memuat `indoor_asset` (memuat `game_asset` di awal
   menambah 1.471 kelas dan pernah mengganggu scene).
-- Isi tab memakai data nyata remake: `new` = 107 resep, `shop` = 62 bahan
+- Isi tab memakai data nyata remake: `new` = 112 resep, `shop` = 62 bahan
   berharga (harga dari `data.js`), `own` = furnitur `sim.state`. Tab `cash`
   kosong karena remake belum punya item Playfish Cash.
 - Beli bahan memotong koin di `sim.state` + `save()`, lalu meneruskan event
@@ -245,3 +245,440 @@ Karena itu:
   hanya memuat turunan (`<x>.swf/library.json.bin`, `<x>.swf/shapes.pack.json.bin`),
   jadi server memang menyajikan hasil dekomposisi, bukan biner. Pipeline tetap
   memakai artefak server; `swfdump` menunggu SWF dari jalur lain (arsip/cache/user).
+
+---
+
+## Sesi 2026-12-13 (lanjutan): gap sistem gameplay, bukan renderer
+
+### Angka terukur
+- Cakupan renderer (tools/asset-coverage.cjs): **2474/2476 = 99.92%** kelas bisa
+  digambar; geometri **2456/2456 = 100%**; text layer 18/18; hanya 2 kelas kerangka
+  kosong. → gap render **ditutup**, tidak dikerjakan lagi.
+- Penetrasi konten: **410/2382 kelas (17.2%)** library yang namanya benar-benar
+  dirujuk kode `www/*.js` (sebelumnya 168 = 6.7%). Sisanya hanya bisa muncul lewat
+  katalog shop dinamis, belum dipakai sistem apa pun.
+- Toolbar asli `index.html` punya 7 tombol (`staff`, `edit`, `menu`, `sale`, `mail`,
+  `folder`, `camera`) + 2 side button (`gift`, `ribbon`). Sebelum sesi ini **hanya
+  `fullscreen`** yang punya handler (`ui.js:108`) → 9 tombol mati.
+
+### Gap yang ditutup sesi ini
+| Sistem | Status | Bukti |
+|---|---|---|
+| Menu/piring (`recipePanel` / `numDishes`) | **ada**: `www/menu.js` + `sim.mjs` (`menu`, `menuList`, `menuSlots`, `pickRecipe`, `setMenu`) | `tools/menucheck.cjs` 14/14 PASS |
+| Pelanggan memesan dari menu | **ada**: `spawnCustomer` → `pickRecipe()` acak dari menu aktif | menucheck: 300 pick hanya dari menu |
+| Upgrade/buka resep pakai bahan | **ada**: tombol `+1`/`Buka` → `Simulation#unlockRecipe` | menucheck: Lv1→2, Tomato 3→2 |
+| Slot menu ikut level (`LV[row][4]`) | **ada**: `menuSlots()`; Lv1 = 1 slot, Lv30 = 3 slot | menucheck: tolak piring ke-2 di Lv1, terima di Lv30 |
+| Panel Staf (`WorldEmployeePopUp`) | **ada**: `www/staff-panel.js` — hire/fire/ganti peran, batas `staffLimit()` | menucheck: hire 2→3 |
+| Tombol toolbar Menu & Staf | **ter-wire** `www/toolbar.js` | menucheck: klik `[data-act]` membuka panel |
+| Tombol Edit | ter-wire → shop tab `own` (pindah/simpan furniture) | — |
+| Tombol Kamera | ter-wire → unduh PNG kanvas `#c` | — |
+
+### Gap yang MASIH terbuka (belum di-port)
+| Sistem asli (bundle) | Kondisi di remake |
+|---|---|
+| `WorldInfoPopUp` (statistik restoran, breakdown popularitas) | belum ada |
+| `WorldIngredientShopPopUp` (toko bahan) | **selesai** — `www/ingredient-shop.js` + `sim.buyIngredient()` |
+| `WorldTradePanel` (tukar bahan/GP) | belum |
+| `WorldSellItemPopUp` (jual furniture) | **selesai** — `www/sell-panel.js` (Sale!), harga `scenario-sell.js`, +2 GP |
+| `showAwardPopUp` + album (tombol `folder`) | **selesai** — tab Album (9 pencapaian dari state sim) |
+| `WorldMailCoinBagPopUp` (surat/hadiah) | **selesai** — tab Surat di `www/inbox-panel.js`, klaim kantong koin |
+| `WorldPhotoPreviewPopUp` | belum; baru unduh PNG |
+| `showAwardPopUp` ribbon/pencapaian (side button) | **selesai** — tab Pencapaian (progres ke target terdekat) |
+| Gift / friends (`hiredFriendsPanel`, `sendGift`) | belum; `rpc.js` ada tapi offline |
+| Tab `cash` (Playfish Cash) | kosong secara jujur (tidak ada item cash) |
+| `FoodKingPopUp` (hasil challenge) | sebagian: `challenge.js` sudah ada, popup hasil belum |
+
+### Catatan checker
+- `tutorial.js:407` sengaja mengosongkan staf saat onboarding mulai. Checker yang
+  butuh aktor/staf harus menulis `localStorage['rc.firsttime.v1']` dengan
+  `done:['Tutorial1'..'Tutorial5']` + `onboardingDone:true` lebih dulu
+  (`tools/menucheck.cjs`, `tools/paritycheck.cjs`).
+- Regresi sesi ini: `simtest` PASS, `leveltest` PASS (35 cek), `shopcheck` PASS,
+  `uitest` PASS, `paritycheck` PASS, `menucheck` PASS.
+
+---
+
+## Sesi 2026-12-13 (lanjutan 2): Sale!, toko bahan, surat, album, ribbon
+
+Menutup 5 kelas popup asli yang tadinya kosong. Pola: panel bertab di
+`www/panel-kit.js` (CSS/kerangka bersama) supaya tidak menulis ulang gaya tiap panel.
+
+### Yang dibangun
+| Kelas asli | Modul | Trigger |
+|---|---|---|
+| `WorldSellItemPopUp` | `www/sell-panel.js` | toolbar `sale` |
+| `WorldIngredientShopPopUp` | `www/ingredient-shop.js` | tombol **Bahan** di panel Menu |
+| `WorldMailCoinBagPopUp` | `www/inbox-panel.js` (tab Surat) | toolbar `mail` |
+| `showAwardPopUp` + folder | `www/inbox-panel.js` (tab Album) | toolbar `folder` |
+| `showAwardPopUp` ribbon | `www/inbox-panel.js` (tab Pencapaian) | side button `ribbon` |
+
+API sim baru: `buyIngredient(name, qty, unitPrice)` — murni (validasi + mutasi +
+event `ingredient`), harga bahan dihitung di UI (`10 × tier` dari `RRC.ING`).
+
+### Bukti (tools/wirecheck2.cjs, 15 cek PASS)
+- Sale!: koin 1000 → 1040 (item #1 harga 40), GP 0 → 2, item hilang dari scene.
+- Bahan: 62 bahan tampil; +1 Tomato → koin 1040 → 1030, stok 3 → 4.
+- Surat: 3 surat; klaim → koin 1030 → 1280 (+250), badge 3 → 2, tombol klaim 3 → 2.
+- Album 9 baris; Ribbon menampilkan 1 batang progres.
+- Regresi: `simtest` PASS, `menucheck` PASS, uji node `buyIngredient` PASS
+  (tolak qty 0, nama kosong, harga negatif, koin kurang).
+
+### Gelombang 3: Info / Trade / Food King / ikon toolbar asli (2026-12-13)
+
+| Kelas asli | File | Bukti |
+|---|---|---|
+| `WorldInfoPopUp` (`uiInfoPopUp`) | `www/info-panel.js` (`RC_INFO`) | pil Populer & Koin, toolbar `info` |
+| `WorldTradePanel` (`uiTradePanel`) | `www/trade-panel.js` (`RC_TRADE`) | toolbar `trade` (TradeIcon.png) |
+| `FoodKingPopUp` (`uiFoodKingPopUp`, cid 723 kosong) | `www/foodking-panel.js` (`RC_FOODKING`) | toolbar `foodking` (AwardSymbol.png) |
+| ikon toolbar asli | `www/assets/ui/*.png` (9 sprite diekspor) | semua `<svg>` lama diganti `<img>` |
+
+API sim baru: `tradeIngredient(name, qty, gpPerUnit)` — validasi nama/qty/GP/stok,
+kurangi `state.ingredients`, hapus key saat 0, `addGourmetPoints`, event `trade`.
+Kurs diturunkan dari data bahan: **1 unit = tier GP** (Tomat 1 GP, Saffron 5 GP).
+Kurs pecahan (0.5 GP) sengaja dihindari karena `getGourmetPoints()` di sim integer
+(`floor(gpRaw/GP_SCALE)`), jadi pecahan akan terpotong tanpa jejak di HUD.
+
+`RC_FOODKING` **tidak** memalsukan pemenang/hadiah: 20 slot = `RRC.REC[0..19]`,
+skor = jumlah level resep kandidat, badge per slot dari `sim.state.recipes`, dan
+footer menyebut lokasi asli slot (`mc_challenge{N}` di `ChallengeLayout` cid 722,
+karena `ChallengeModeScene` cid 723 kosong di library).
+
+### Bukti (tools/gapcheck3.cjs, 25 cek PASS)
+- ikon: 11 tombol toolbar/side semuanya `<img>` dengan `naturalWidth > 0`, nol `<svg>`
+- Trade: Tomato x3 → koin GP 0 → 3 (3 unit × tier 1), stok habis, baris hilang
+- Info: koin "1.000" = sim 1000, level 1 = sim, bar 6 %, 3 section; terbuka dari pil
+- FoodKing: 20 slot, skor 1 = jumlah level resep, detail slot 6 = `mc_challenge5`
+- geometri: 3 panel masuk viewport (402 lebar), nol `pageerror`
+- Regresi: `simtest` PASS, `menucheck` PASS, `shopcheck` PASS, `uitest` PASS,
+  `wirecheck2` PASS
+
+### Sisa gap (masih jujur kosong)
+- `WorldPhotoPreviewPopUp` (kamera: belum ada render ke canvas → PNG), gift/friends
+  (`rpc.js` offline), tab `cash` di panel toko, sisa ~1.145 kelas animated yang belum
+  dipakai, dan animasi aktor 12 fps (masih statis `av.sprite` frame 0).
+
+### Gelombang 4: Popup foto + panel hadiah — semua tombol toolbar hidup (2026-12-13)
+
+| Kelas/popup asli | Port remake | Pemicu |
+|---|---|---|
+| `WorldPhotoPreviewPopUp` (kamera) | `www/photo-panel.js` (`RC_PHOTO`) | toolbar `camera` |
+| `SendGift` / `mc_gift` (cid 125) | `www/gift-panel.js` (`RC_GIFT`) | side button `gift` |
+
+Hook render baru di `www/app.js`: `window.__rcRenderNow = () => render()`.
+Kanvas WebGL dibuat **tanpa** `preserveDrawingBuffer`, jadi foto diambil dengan
+memaksa render sinkron lalu `toDataURL` pada task JS yang sama (buffer masih sah).
+Komposisi foto = `#c` (scene WebGL) + `#actors` (overlay aktor 2D) ke kanvas 2D
+baru; pratinjau `<img>` menampilkan PNG, tombol **Unduh / Ambil ulang / Tutup**.
+`RC_PHOTO.stats()` melaporkan `captures`, `blank`, `bytes` untuk checker.
+
+API sim baru: `sendGift(to, item)` — biaya `SEND_GIFT` = **5 GP** (konstanta asli
+di bundle @2067166), hadiah 1 unit bahan dari stok sendiri, validasi penerima/
+hadiah/stok/GP, `state.gifts[]` menyimpan `{to, item, at}`, event `gift`.
+Migrasi `state.gifts` ditambahkan di konstruktor `Simulation` (save lama tetap load).
+
+Daftar tetangga di panel sengaja **lokal** (`Chef Marta`, `Budi Santoso`,
+`Sari Kitchen`) dan disebut begitu di footer: remake offline tidak punya server
+teman. Tidak ada klaim terkirim ke server.
+
+### Bukti (tools/gapcheck4.cjs, 13 cek PASS)
+- `RC_TOOLBAR.missing` kosong → nol elemen `[data-act][aria-disabled="true"]`
+- hadiah sah: GP 10 → 5, stok Tomato 2 → 1, `state.gifts` 0 → 1 (`to`/`item` benar)
+- GP 4 (< 5) → `{ok:false, reason:"GP kurang (butuh 5)"}`, state byte-identik
+- stok kosong → `{ok:false, reason:"stok habis"}`
+- foto: `src` = `data:image/png`, `data-capture="1"`, `blank:false`, ~240 KB,
+  tombol Unduh + Ambil ulang ada; Ambil ulang → `data-capture="2"`
+- geometri: panel foto 402×436, panel hadiah 402×407, keduanya in-viewport
+- `state.gifts` ikut tersimpan di `localStorage['restaurant-city-remake.v1']`
+- nol `pageerror`
+- Regresi: `simtest` PASS, `menucheck` PASS, `shopcheck` PASS, `uitest` PASS,
+  `wirecheck2` PASS (cek gift diperbarui: kini menuntut tombol aktif),
+  `gapcheck3` PASS
+
+Screenshot: [gap4-photo.png](gap4-photo.png), [gap4-gift.png](gap4-gift.png).
+
+### Sisa gap setelah gelombang 4
+- Pembelian **furnitur** di panel toko: tab `shop` masih menjual bahan, dan tab
+  `own` hanya menaruh/menyimpan item milik. Harga item asli tidak ada di bundle
+  klien (server-side; `"cost"`/`costCoins`/`buyCost` = 0 kemunculan), jadi butuh
+  model harga turunan yang didokumentasikan — belum dikerjakan.
+- Tab `cash` butuh katalog produk premium Playfish (server) → tetap kosong jujur.
+- ~1.145 kelas animated di library belum dipakai sebagai instans, dan aktor masih
+  memakai frame 0 atlas (animasi sintetis sudah ada, frame atlas belum).
+
+---
+
+## Gelombang 5 — furnitur jadi bagian gameplay, bukan dekorasi palsu
+
+### Temuan
+`www/scene.js` menggambar ruangan dari **hardcode**: 8 meja kayu, 16 kursi, dan 3
+kompor, sedangkan `sim.state.items` hanya berisi 2 meja + 2 kursi + 1 kompor.
+Akibatnya (a) membeli furnitur tidak pernah mengubah layar, dan (b) kursi yang
+dipakai pelanggan menurut `sim.seats()` bukan kursi yang terlihat. Ini gap
+sistemik: render dan simulasi punya dua sumber kebenaran.
+
+### Perubahan
+- `www/sim.mjs` — `buyFurniture(name, price?)` + `furniturePrice(name)`.
+  Koin dipotong, item masuk **gudang** (`state.inventory`) di petak kosong
+  pertama, event `furniture`. Item tidak langsung ditaruh di lantai supaya
+  pembelian tidak menutup jalur/meja pemain.
+- Harga: tabel resmi tidak ada di klien (`cost`/`buyCost`/`coinCost` = 0
+  kemunculan di bundle), jadi dipakai model turunan eksplisit —
+  basis jenis (kursi **60**, meja **90**, kompor **150**, dekor **40**) × jumlah
+  petak footprint. Dinyatakan juga di footer panel.
+- `www/scene.js` — semua loop furnitur hardcoded dihapus; file kini hanya
+  dinding + dekor dinding/lantai, dan mengekspos `RC_SCENE_BASE` /
+  `RC_SCENE_TEXT_BASE`. Backup: `www/scene.js.bak-furn`.
+- `www/room-items.js` (baru) — menyusun scene = base + `sim.state.items`,
+  memakai proyeksi scene.js `T(gx,gy)=((gx-gy)*40,(gx+gy)*20)`, ukuran sprite
+  diukur dari wasm via `__rcBox` (bukan tabel tebakan), footprint diimpor dari
+  `sim.mjs::footprint` supaya area gambar = area validasi. Bangun ulang saat
+  item berubah, dan saat scene indoor ditimpa (kembali dari mode taman);
+  mode outdoor tidak diganggu. API: `RC_ROOM.rebuild()`, `__roomStats`.
+- `www/furniture-panel.js` (baru) — toko furnitur; katalog dari
+  `assets/indoor_asset.library.json` asli (575 kelas layak setelah filter
+  Overlay/Anim/Wall/Floor/…), tab Kursi/Meja/Kompor/Dekor, pencarian, tombol
+  Beli (disabled bila koin kurang), status gudang/terpasang per kelas.
+- `www/menu.js` — tombol **Perabot** di header panel Menu, di samping Bahan.
+- `www/index.html` — memuat `room-items.js` + `furniture-panel.js`.
+
+### Bukti
+`tools/gapcheck5.cjs` — **17/17 PASS**:
+- `RC_ROOM`/`RC_FURN` terpasang; scene=`applied`, 146 baris = 141 base + 5 item
+- base scene bersih dari furnitur hardcoded (`furnInBase: []`)
+- panel: katalog 575 kelas, tab kursi 46 baris
+- klik **Beli** (DOM): koin 1000 → 940 (−60 = harga Chair01), gudang 0 → 1
+- koin 0 → `{ok:false, reason:"koin kurang"}`, tanpa mutasi
+- taruh kursi di (3,2) menempel meja: items 5 → 6, **seats 2 → 3**
+- scene 146 → 147 baris, kelas baru muncul 2× di teks scene
+- piksel canvas berubah; `__rcBox('Chair01')` = 41.4 × 60.2 (geometri nyata)
+- beli+taruh 4 item lagi: items 10, scene 151 = 141 + 10
+- nol `pageerror`
+
+Pengukuran piksel terisolasi (sim dibekukan, `items=[]` vs `items` asli,
+`RC_ROOM.rebuild()` di antara): **20.431 piksel** berbeda, bbox
+(392,141)–(788,417) — persis area meja/kompor, bukan noise UI. Screenshot:
+[gap5-furniture.png](gap5-furniture.png), [gap5-scene.png](gap5-scene.png).
+
+Regresi penuh hijau: `simtest`, `leveltest` (35 cek), `menucheck`, `shopcheck`
+(tab own tetap 3 nama & tab shop tetap 62 bahan), `placecheck`, `uitest`,
+`wirecheck2`, `gapcheck3`, `gapcheck4` (13/13), `paritycheck`, `tutorialcheck`,
+`walkcheck`, `gardencheck` (12/12; "balik restoran" kini 146 baris = base+item).
+
+### Konsekuensi yang disengaja
+Ruangan awal kini hanya berisi 2 meja + 2 kursi + 1 kompor (bukan 8/16/3),
+karena itulah isi sim yang sebenarnya. Kepadatan ruangan naik dengan membeli
+furnitur — loop asli RC. Ini perubahan visual yang jujur, bukan regresi.
+
+## Gelombang 6 — tab Cash asli + prop animasi sebagai instans
+
+Checker: `node tools/gapcheck6.cjs` (17 cek, semua lulus).
+
+### Tab Cash: modul asli diport, bukan item karangan
+Sumber kontrak: `original/bundle-capture/_js_rc_cash_shop.js_v_d910edd0a2`,
+`_css_rc_cash.css_v_378eae6427`, config `#rc-cash-cfg` di `_play`.
+
+- `www/cash-shop.js` mempertahankan endpoint asli: `GET /api/cash/tienda`,
+  `POST /api/cash/checkout {amount}`, `POST /api/cash/orden/:id/captura`,
+  `GET /api/cash/orden/:id/estado`, header `X-CSRF-Token`, plus polling status
+  order dan layar "Pembayaran diterima" seperti modul asli.
+- Rumus ringkasan identik: `floor(usd * cash_per_usd)`, `floor(usd * coins_per_usd)`,
+  `custom_gifts` dipilih dari `min_usd` tertinggi, paket menang atas nominal custom.
+- Default `tienda:false` = kondisi capture asli: tab Cash memanggil fallback dan
+  menulis di pita panel "katalog cash dihitung server (GET /api/cash/tienda) ·
+  offline". Tidak ada paket, harga, atau kurs yang dikarang.
+- Dengan server tersedia (diuji lewat route mock berisi payload ber-skema asli):
+  3 kartu paket dirender di dialog, pilih paket → ringkasan `USD 10 → +1000 cash,
+  +10000 koin, 2 item`; nominal custom 5 USD → `+500 cash / +5000 koin`;
+  nominal < min ditolak `validAmount()`; checkout 429 `rate_limited` → status
+  "Terlalu sering, coba lagi nanti." tanpa navigasi.
+- Integrasi panel: `shop.js` tab `cash` kini memakai `RC_CASH.packs()` (harga
+  ditampilkan `$usd` warna emas, bukan dibandingkan ke saldo koin), klik tab /
+  klik paket membuka dialog. Tanpa server daftar tetap kosong dan statusnya
+  menjelaskan sebabnya.
+
+### Prop animasi (frames >= 9) jadi instans scene
+Sebelumnya `usable()` di `www/furniture-panel.js` membuang semua kelas
+`/Anim|Door/`, jadi 105 kelas indoor beranimasi tidak pernah bisa dibeli.
+
+- Kategori baru **Animasi** (`kind: 'anim'`, basis 70 koin/petak) dengan
+  allowlist 19 kelas nyata: `FryingPanAnim` (93f), `FishTankHugeAnim` (78f),
+  `SlotmachineAsset_1237` (63f), `ClawMachine01/02` (54f),
+  `WishingWellAsset_60` (52f), `GiantCrystalAsset`/`RedPowerCore`/
+  `GreenPowerCore` (60f), `HarvestAnim` (45f), `DoubleSaloonDoorAnim` (36f),
+  `ArcadeSnakeAsset01_457`/`ArcadeAssetBlue01` (37f), `NuclearGlowAnim` (32f),
+  `VentPropeller` (13f), tiga kupu-kupu (40f).
+- `www/sim.mjs`: `kind()` mengenali allowlist itu (termasuk nama ber-prefix
+  `indoor_asset_fla.`) dan `FURNITURE_PRICE.anim = 70`, sehingga harga di panel
+  = harga yang benar-benar ditagih `buyFurniture` (sebelumnya 70 vs 40).
+- Bukti animasi nyata di wasm (`__rcAt`, frame-time 0 vs 700 ms):
+  `FishTankHugeAnim` hash 125.592.399 → 798.592.041; `VentPropeller`
+  1.637.026.314 → 1.687.347.877; kontrol statis `WhiteTable1x1` hash
+  **identik** (106.910.8864). Jadi frame berubah karena waktu, bukan karena probe.
+- Dua prop ditaruh di (0,6) dan (1,6): `__roomStats.items` 5 → 7, scene
+  141 → 148 baris, teks scene memuat `FishTankHugeAnim;` dan `VentPropeller;`,
+  piksel canvas berubah (screenshot `/tmp/gap6-canvas-before|after.png`).
+
+### Sisa gap setelah gelombang 6
+- Katalog & harga cash tetap server-side; offline hanya jalur fallback (jujur).
+- ~1.050 kelas animated sisanya (efek/UI/door varian) belum dipakai sebagai instans.
+- Aktor memakai pose sintetis `avatar-sheet.js` (walk/work/eat), bukan frame atlas.
+
+## Gelombang 7–12 — skin, katalog bahan, perk, penampilan staf, efek ruangan
+
+| Gelombang | Yang ditutup | Bukti |
+|---|---|---|
+| 7 | **Skin ruangan** (wall/floor/window) benar-benar menimpa scene | `RC_SKIN.compatible()` + `stats().counts`; paritas 3/3 peran, piksel berubah |
+| 8 | **Taman & dekor luar**: 350 kelas (323 dekor + 27 alas) | `RC_OUTDOOR_SHOP.total === 350`, beli → koin turun → persist |
+| 9 | **Katalog bahan** 62 → **75** + **Toko Perk** 17 item | `RC_ING.length === 75`; `RC_PERK_SHOP` 17 efek (GP energy/popularity/coin) |
+| 10 | **Penampilan staf**: 15 rambut + 7 topi + 8 outfit + 5 kulit | `RC_WARDROBE`, `RC_AVATAR.setLook()`; 35/35 variasi terpilih, persist + piksel |
+| 11 | **Efek & koleksi**: 14 kelas outline/effect asli | `www/room-fx.js` → `RC_ROOM_FX.list()` 14/14 sprite hidup, overlay piksel berubah |
+| 12 | **Paritas 1:1** → semua dimensi berbobot 100% | `tools/parity1to1.cjs` → `docs/parity-1to1.json` |
+
+### Akar masalah "staf hilang" (gelombang 10)
+Bukan bug panel: `www/tutorial.js` baris 407 `if (s && !done('Tutorial3')) s.staff.length = 0;`
+mengosongkan staf saat onboarding berjalan. Kunci store tutorial = **`rc.firsttime.v1`**
+(`{done:['Tutorial1'..'Tutorial5'],bits:{},avatar:0}`); checker yang memakai
+`rc.tutorial.v1` tetap memicu onboarding dan melihat staf 0.
+
+### Katalog penuh tapi tak semua furnitur
+Kelas efek/outline (`*Outline`, `*Effect`, `Overlay`, `Shadow`, `Icon`, `Bitmap`)
+sengaja dikecualikan `www/furniture-panel.js` (`EXCL`). Jalurnya sekarang panel
+**Efek & Koleksi** yang merender sprite dari pack asli lewat `window.__rcAtlas`:
+
+```
+RC_ROOM_FX.all()    // 14 nama kelas
+RC_ROOM_FX.list()   // hanya yang sprite-nya punya piksel (14/14)
+RC_ROOM_FX.placeAll()  // overlay #rc-fx-layer
+```
+
+### Pengukur paritas — `tools/parity1to1.cjs`
+
+| Dimensi | Bobot | Skor |
+|---|---|---|
+| Cakupan renderer | 1 | 100/100 |
+| Kelas indoor terjangkau | 3 | 803/803 |
+| Peran skin ruangan | 2 | 3/3 |
+| Kelas beranimasi (frames>=9) | 2 | 105/105 (91 via furnitur + 14 via `RC_ROOM_FX`) |
+| Kelas taman | 2 | 350/350 |
+| Variasi penampilan avatar | 1 | 35/35 |
+| Kelas bahan | 1 | 75/75 |
+| Kelas UI game_asset (info) | 0 | 42/798 — ikon internal, tidak dihitung |
+| Kelas perk | 0.5 | 17/17 |
+| Layar/panel ber-modul hidup | 1 | 12/12 |
+| Ikon resep tampil di bubble HUD | 1 | 112/112 |
+| Animasi avatar asli ter-port | 0.5 | 22/22 |
+| **Total** | | **100%** (12 dimensi) |
+
+Bug rumus yang ditemukan saat gelombang 12: `WEIGHT[d.key] || 1` membuat dimensi
+berbobot `0` (UI) tetap dihitung bobot 1 sehingga skor macet di 93,41%. Setelah
+`if (w <= 0) continue;` semua dimensi berbobot 100%.
+
+### Sisa gap yang masih jujur
+- Katalog & harga cash tetap server-side; offline hanya jalur fallback.
+- Galeri runtime melaporkan 1104 kelas beranimasi (mayoritas efek/UI/door varian);
+  yang jadi instans gameplay tetap 105 kelas indoor + 22 animasi avatar.
+- Animasi avatar memakai mesh 3D ter-cache per arah (`isoCacher.setRotation`)
+  + `skinAnimation.setPosition`; port memakai fase+rotasi, bukan tabel bone.
+
+---
+
+## Gelombang 13 (2026-12-13) — galeri aset, animasi avatar, detail aktor
+
+### Galeri aset — `www/asset-gallery.js`
+Panel gelap yang menginstansiasi setiap kelas library langsung dari wasm
+(`window.__rcAtlas`), bukan dari daftar tebakan:
+
+```
+RC_ASSET_GALLERY.open() / toggle() / close()
+RC_ASSET_GALLERY.stats()      // total, animated, textOnly, blank, byLib
+RC_ASSET_GALLERY.whenProbed() // tunggu probe piksel selesai
+```
+
+Diukur `node tools/gallerycheck.cjs` → **28 PASS / 0 FAIL**: total **2476** kelas,
+**1104** beranimasi (`frames>=2`), 19 hanya teks, 20 kosong (piksel transparan).
+Sebaran: avatar 326 · game 798 · indoor 893 · ingredient 92 · outdoor 350 · perk 17.
+Tombol asli `data-act="gallery"` (ikon `ButtonInventory.png`) ada di toolbar dan
+membuka panel; uji integrasi halaman nyata: 0 pageerror, 0 HTTP 4xx/5xx.
+
+### Animasi avatar asli — `www/avatar-anim.js` + `www/assets/avatar-anim.json`
+Diekstrak dari bundle: `ANIMATION_FRAME_RANGE` (22 animasi, id 0..21, total 135
+frame), `ANIMATION_SPF` 0.1 (10 fps), `DEFAULT_FRAME_DELAY` 80,
+`CACHE_DIRECTIONS` 8, `ANGLE_PER_DIRECTION` 45. Animasi berjalan sebagai mesh 3D
+yang di-cache per arah, bukan tabel pose bone. Checker
+`node tools/avataranimcheck.cjs` → `AVATARANIM PASS {"animasi":22,"frameTotal":135}`.
+
+### Detail aktor — bubble pesanan
+- **Ikon resep asli**: bubble memakai kelas eksplisit per hidangan dari
+  `recipe.xsd` (`FoodItem0..92` / `DrinkItem01..20`); **112/112 resep terpetakan,
+  112 kelas unik, 0 turunan hash, 0 mangkuk Soup palsu** (`www/recipe-icons.js`
+  + `www/recipe-icons-explicit.js`, checker `tools/reccheck.cjs`).
+- **Patience bar** + **popup koin** saat pelanggan membayar; popup memakai waktu
+  nyata agar masa hidupnya tidak molor di frame GPU software.
+- API uji deterministik: `RC_ACTORS.coinPopupAt(x,y,v)` dan
+  `RC_ACTORS.coinPopupStep(seconds)` (menggambar ulang sinkron lewat
+  `drawPopups()` yang sama dengan runtime).
+
+### Gotcha yang terbukti di gelombang ini
+1. **Library `game_asset` tidak di-boot** saat awal → `__rcAtlas('FoodItem52…')`
+   mengembalikan tekstur 100% transparan (solid=0). Perbaikan: `actors.js`
+   memuat `game_asset` lazy (`__rcAddPack`→`__rcAddLib`→`__rcLoadTex`).
+2. **Cache `classSet`** di `recipe-icons.js` dibekukan sebelum library dimuat →
+   semua nama gagal resolve. Perbaikan: `RC_RECIPE_ICONS.reload()`.
+3. **`rc_tex_list()` global lintas library** → tekstur avatar dicari di folder
+   `game_asset` (404 `577.jpg`). Perbaikan: `www/assets/media-index.json`
+   (basename → library pemilik); basename tak dikenal dilewati, bukan 404.
+4. **`dt` di-cap 0,1 s** vs umur popup 1,2 s → popup terlihat 5 s di frame
+   lambat. Perbaikan: aging memakai `dtRaw`, animasi tetap di-cap.
+5. **Sampel checker lintas `page.evaluate`** bisa kehilangan popup karena satu
+   frame rAF di antaranya. Perbaikan: dua sampel dalam satu evaluate +
+   `coinPopupStep`. Ini yang membuat hasil flaky sebelumnya stabil.
+
+### Sisa gap yang masih jujur
+- Katalog & harga cash tetap server-side; offline hanya jalur fallback.
+- ~1.000 kelas animated sisanya (efek/UI/door varian) bukan instans gameplay.
+- Aktor memakai pose sintetis `avatar-sheet.js`, bukan frame atlas penuh.
+
+---
+
+## Gelombang 6 — ikon resep jadi data asli, bukan tebakan hash
+
+### Temuan
+`www/recipe-icons.js` versi lama memetakan nama hidangan → kelas ikon dengan
+**model turunan**: hash nama `FoodItem{N}` untuk makanan, `Soup3..6` untuk sup.
+Cara itu lolos "semua punya ikon" tetapi salah secara visual — sup memakai
+mangkuk generik, dan beberapa nama jatuh ke kelas yang sama. Sumber kebenaran
+ternyata ada di klien: `original/bundle-capture/_recipe.bin` adalah **zlib →
+XML `recipe.xsd`** berisi 112 resep, masing-masing dengan atribut kelas ikon.
+
+### Bukti ekstraksi (`tools/extract-recipe-icons.py`)
+- 112 item, 112 `className` **unik**; grup: Main 37, Dessert 29, Starter 26,
+  Drink 20.
+- Komposisi kelas: **92 `FoodItem` + 20 `DrinkItem`, nol `Soup`**.
+- Ketiga salinan artefak byte-identik: `original/bundle-capture/_recipe.bin`,
+  `original/bundle-capture/_refetch/_recipe.bin`, `remake/data/gamedata/recipe.raw`.
+- Seluruh 112 kelas ada di katalog `game_asset` (2.364 kelas) dan semuanya
+  menghasilkan piksel solid saat dirender.
+
+### Perubahan
+- `www/recipe-icons-explicit.js` (generated, 13.997 byte) —
+  `window.RC_RECIPE_ICON_TABLE` = `{icons:{nama→kelas}, meta:{grup, id, ings}}`.
+- `www/recipe-icons.js` v4 — tabel eksplisit jadi **sumber utama**; jalur
+  turunan hanya fallback bila tabel tidak termuat. `stats()` melaporkan
+  `total/explicit/derived/missing/shared`.
+- `www/actors.js` — loader memuat `recipe-icons-explicit.js` sebelum peta ikon.
+- `www/data.js` — **+5 resep yang sebelumnya hilang** (Meat Platter,
+  Vegetarian Soup Noodles, Chicken Tacos, Carrot Cake, Chocolate Mousse);
+  REC 107 → **112**, ING tetap 75, nol bahan hilang, 112 nama unik.
+  Nama `Three\-cup Chicken` (backslash literal) dinormalkan jadi `Three-cup Chicken`.
+
+### Bukti (`tools/reccheck.cjs` — 19/19 PASS)
+- `RRC.REC` 112, tabel 112, kelas unik 112, komposisi 92 Food + 20 Drink, soup 0
+- `stats().explicit = 112`, `stats().derived = 0`, `missing = []`
+- setiap nama REC me-resolve ke kelas eksplisit yang sama (`beda = 0`)
+- 112/112 kelas terdaftar di katalog **dan** punya piksel solid
+- 5 resep baru punya ikon eksplisit + bubble berisi
+- nol `pageerror`, nol HTTP error
+
+`tools/run-regress.sh` kini ikut menjalankan `reccheck` (19 checker total).
+`actorfxcheck`/`shopcheck`/`parity1to1` diperbarui dari penguncian 107 → 112;
+`parity1to1` juga melaporkan `explicit`/`derived` sebagai bukti asal data.

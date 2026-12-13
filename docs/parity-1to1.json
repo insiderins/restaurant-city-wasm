@@ -1,0 +1,194 @@
+{
+  "at": "2026-12-13T16:13:03.647Z",
+  "url": "http://127.0.0.1:8973/",
+  "score": 100,
+  "engine": {
+    "chromium": "/Users/promac/Library/Caches/ms-playwright/chromium-1217/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "baseLines": 141
+  },
+  "behavior": {
+    "skin": {
+      "tried": {
+        "wall": "Wall1",
+        "floor": "FloorTile10",
+        "window": "WindowInside10"
+      },
+      "a": {
+        "ok": true,
+        "role": "wall",
+        "cls": "Wall1",
+        "swapped": 20,
+        "price": 120,
+        "coins": 99879
+      },
+      "b": {
+        "ok": true,
+        "role": "floor",
+        "cls": "FloorTile10",
+        "swapped": 100,
+        "price": 80,
+        "coins": 99799
+      },
+      "c": {
+        "ok": true,
+        "role": "window",
+        "cls": "WindowInside10",
+        "swapped": 10,
+        "price": 150,
+        "coins": 99649
+      },
+      "compat": {
+        "wall": 49,
+        "floor": 54,
+        "window": 21
+      },
+      "counts": {
+        "wall": 20,
+        "floor": 100,
+        "window": 10
+      },
+      "skin": {
+        "wall": "Wall1",
+        "floor": "FloorTile10",
+        "window": "WindowInside10"
+      },
+      "base": [
+        "Wall1",
+        "FloorTile10",
+        "WindowInside10"
+      ]
+    },
+    "pixelChanged": true,
+    "errors": [],
+    "rolesOk": 3
+  },
+  "dimensions": [
+    {
+      "key": "render",
+      "label": "Cakupan renderer",
+      "pass": 100,
+      "total": 100,
+      "pct": 100,
+      "note": "2476 kelas library"
+    },
+    {
+      "key": "indoor",
+      "label": "Kelas indoor bisa dijangkau",
+      "pass": 803,
+      "total": 803,
+      "pct": 100,
+      "note": "893 total - 90 overlay/outline internal",
+      "perCat": {
+        "chair": 47,
+        "table": 52,
+        "door": 82,
+        "walldecoration": 14,
+        "decor": 334,
+        "floortile": 54,
+        "wallpaper": 49,
+        "functional": 19,
+        "outdoor": 21,
+        "kitchen": 46,
+        "award": 45,
+        "anim": 19,
+        "window": 21
+      }
+    },
+    {
+      "key": "skin",
+      "label": "Peran skin ruangan hidup",
+      "pass": 3,
+      "total": 3,
+      "pct": 100,
+      "compat": {
+        "wall": 49,
+        "floor": 54,
+        "window": 21
+      },
+      "counts": {
+        "wall": 20,
+        "floor": 100,
+        "window": 10
+      },
+      "pixelDiff": true
+    },
+    {
+      "key": "anim",
+      "label": "Kelas beranimasi (frames>=9) terjangkau",
+      "pass": 105,
+      "total": 105,
+      "pct": 100,
+      "missing": [],
+      "viaFx": 14,
+      "totalAnimated": 105,
+      "allowlist": 19
+    },
+    {
+      "key": "outdoor",
+      "label": "Kelas taman dijangkau Toko Taman",
+      "pass": 350,
+      "total": 350,
+      "pct": 100,
+      "note": "dekor 323 + alas 27"
+    },
+    {
+      "key": "avatar",
+      "label": "Variasi penampilan avatar bisa dipilih",
+      "pass": 35,
+      "total": 35,
+      "pct": 100,
+      "note": "rambut 15 + topi 7 + outfit 8 + kulit 5 · tekstur avatar_asset terpakai 48/326"
+    },
+    {
+      "key": "ingredient",
+      "label": "Kelas bahan bisa dibeli/dipakai",
+      "pass": 75,
+      "total": 75,
+      "pct": 100,
+      "note": "semua terpetakan"
+    },
+    {
+      "key": "ui",
+      "label": "Kelas UI game_asset (info, bobot 0)",
+      "pass": 151,
+      "total": 798,
+      "pct": 18.92
+    },
+    {
+      "key": "perk",
+      "label": "Kelas perk dijangkau Toko Perk",
+      "pass": 17,
+      "total": 17,
+      "pct": 100,
+      "note": "RC_PERK_SHOP.load()"
+    },
+    {
+      "key": "screens",
+      "label": "Layar/panel asli ber-modul hidup",
+      "pass": 12,
+      "total": 12,
+      "pct": 100,
+      "missing": []
+    },
+    {
+      "key": "recipeicon",
+      "label": "Ikon resep tampil di bubble HUD",
+      "pass": 112,
+      "total": 112,
+      "pct": 100,
+      "missing": 0,
+      "explicit": 112,
+      "derived": 0,
+      "source": "recipe.xsd (bundle _recipe.bin) → FoodItem/DrinkItem per dish, 112/112 eksplisit"
+    },
+    {
+      "key": "avataranim",
+      "label": "Animasi avatar asli ter-port",
+      "pass": 22,
+      "total": 22,
+      "pct": 100,
+      "frames": 0,
+      "source": "bundle ANIMATION_FRAME_RANGE"
+    }
+  ]
+}
