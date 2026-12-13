@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# CLI front-end for the SWF dissector built by ./build.sh
+#
+#   ./swfdump <file.swf>            human readable tag tree
+#   ./swfdump --json <file.swf>     machine readable dump (stdout = JSON only)
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+JAR="$HERE/.cache/swfre/swfdump.jar"
+
+if [ ! -f "$JAR" ]; then
+  echo "swfdump: not built yet, running build.sh" >&2
+  "$HERE/build.sh" >&2
+fi
+
+java_works() { [ -x "$1" ] && "$1" -version >/dev/null 2>&1; }
+
+find_java() {
+  for d in /usr/local/opt/openjdk@17/bin /usr/local/opt/openjdk/bin \
+           /opt/homebrew/opt/openjdk@17/bin /opt/homebrew/opt/openjdk/bin; do
+    java_works "$d/java" && { echo "$d/java"; return; }
+  done
+  local jh
+  jh="$(/usr/libexec/java_home 2>/dev/null || true)"
+  [ -n "$jh" ] && java_works "$jh/bin/java" && { echo "$jh/bin/java"; return; }
+  if command -v java >/dev/null 2>&1; then
+    java_works "$(command -v java)" && { command -v java; return; }
+  fi
+}
+
+JAVA_BIN="$(find_java || true)"
+if [ -z "$JAVA_BIN" ]; then
+  echo "swfdump: no java runtime found" >&2
+  exit 1
+fi
+
+exec "$JAVA_BIN" -cp "$JAR" SwfDump "$@"

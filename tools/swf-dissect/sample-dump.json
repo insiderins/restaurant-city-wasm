@@ -1,0 +1,34 @@
+{
+  "file": "/tmp/ruffle-clone_sprite_types.swf",
+  "compressed": true,
+  "version": 8,
+  "length": 1242,
+  "frameSize": {"xMin": 0, "xMax": 11000, "yMin": 0, "yMax": 8000, "widthPx": 550.0, "heightPx": 400.0},
+  "fps": 24.00,
+  "frames": 1,
+  "tags": [
+    {"code": 69, "name": "FileAttributes", "offset": 21, "len": 4, "class": "FileAttributesTag"},
+    {"code": 9, "name": "SetBackgroundColor", "offset": 27, "len": 3, "class": "SetBackgroundColorTag"},
+    {"code": 34, "name": "DefineButton2", "offset": 32, "len": 6, "class": "DefineButton2Tag"},
+    {"code": 26, "name": "PlaceObject2", "offset": 40, "len": 21, "class": "PlaceObject2Tag"},
+    {"code": 37, "name": "DefineEditText", "offset": 63, "len": 6, "class": "DefineEditTextTag"},
+    {"code": 26, "name": "PlaceObject2", "offset": 71, "len": 23, "class": "PlaceObject2Tag"},
+    {"code": 33, "name": "DefineText2", "offset": 96, "len": 7, "class": "DefineText2Tag"},
+    {"code": 26, "name": "PlaceObject2", "offset": 105, "len": 25, "class": "PlaceObject2Tag"},
+    {"code": 39, "name": "DefineSprite", "offset": 132, "len": 4, "class": "DefineSpriteTag", "spriteId": 4, "spriteFrames": 0, "children": [
+
+    ]},
+    {"code": 26, "name": "PlaceObject2", "offset": 138, "len": 21, "class": "PlaceObject2Tag"},
+    {"code": 2, "name": "DefineShape", "offset": 161, "len": 7, "class": "DefineShapeTag"},
+    {"code": 26, "name": "PlaceObject2", "offset": 170, "len": 20, "class": "PlaceObject2Tag"},
+    {"code": 46, "name": "DefineMorphShape", "offset": 192, "len": 14, "class": "DefineMorphShapeTag"},
+    {"code": 26, "name": "PlaceObject2", "offset": 208, "len": 25, "class": "PlaceObject2Tag"},
+    {"code": 90, "name": "DefineBitsJPEG4", "offset": 235, "len": 16, "class": "DefineBitsJPEG4Tag"},
+    {"code": 26, "name": "PlaceObject2", "offset": 257, "len": 20, "class": "PlaceObject2Tag"},
+    {"code": 60, "name": "DefineVideoStream", "offset": 279, "len": 10, "class": "DefineVideoStreamTag"},
+    {"code": 26, "name": "PlaceObject2", "offset": 291, "len": 20, "class": "PlaceObject2Tag"},
+    {"code": 12, "name": "DoAction", "offset": 313, "len": 919, "class": "DoActionTag"},
+    {"code": 1, "name": "ShowFrame", "offset": 1238, "len": 0, "class": "ShowFrameTag"},
+    {"code": 0, "name": "End", "offset": 1240, "len": 0, "class": "EndTag"}
+  ]
+}

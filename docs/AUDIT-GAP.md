@@ -224,3 +224,24 @@ Karena itu:
   dan `word-loading.svg` 404 sehingga terlihat seperti aset rusak — pakai
   server statis + `<base href>`; (3) `logo.svg` sah "hampir kosong" bila
   dibuka sendiri karena viewBox terpusat origin SWF.
+
+### Dissector SWF tag-level (`tools/swf-dissect`)
+
+- Alat baru: `tools/swf-dissect/swfdump <file.swf>` / `--json`, dibangun dari
+  parser open-source **SWFREtools** (`sporst/SWFREtools`, GPL-2.0) + `sporst/splib`.
+  `build.sh` meng-clone upstream ke `.cache/swfre` (git-ignored) lalu compile
+  hanya paket `parser` + `utils`; GUI Swing-nya tidak dipakai.
+- Guna bagi repo ini: membaca SWF **biner** jadi struktur tag asli (DefineSprite +
+  child tag, PlaceObject2, DefineEditText, DoAction) — pembanding artefak
+  dekomposisi server yang sudah dinormalisasi (tanpa matriks/clipDepth per frame).
+- Bukti uji 2026-12-13 (fixture Ruffle yang memang punya `test.swf`):
+  `avm1/named_shapes` 883 B `FWS` v32 60 fps → 7 tag (DefineShape3, PlaceObject2,
+  DoAction 800 B, ShowFrame, End); `avm1/clone_sprite_types` 1242 B **`CWS`**
+  v8 24 fps → 21 tag termasuk DefineSprite(4), DefineMorphShape, DefineBitsJPEG4,
+  DefineVideoStream. Output `--json` lolos `json.load()`.
+- Keterbatasan yang sudah dipastikan: SWF asli Restaurant City **tidak lagi bisa
+  diunduh**. `/swflib/preloader_asset.swf` → 403 Cloudflare; dengan Referer/Origin/UA
+  → 404; dengan `?v=8ec1532b0a` → 404. `original/bundle-capture/manifest.json`
+  hanya memuat turunan (`<x>.swf/library.json.bin`, `<x>.swf/shapes.pack.json.bin`),
+  jadi server memang menyajikan hasil dekomposisi, bukan biner. Pipeline tetap
+  memakai artefak server; `swfdump` menunggu SWF dari jalur lain (arsip/cache/user).
