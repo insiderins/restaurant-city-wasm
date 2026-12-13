@@ -117,3 +117,27 @@ Karena itu:
   kosong karena remake belum punya item Playfish Cash.
 - Beli bahan memotong koin di `sim.state` + `save()`, lalu meneruskan event
   `rc-shop-buy` ke jalur RPC lama di `gameplay.js`.
+- **Tab `own` sekarang bisa menaruh/menyimpan furnitur** (commit `ab7207f`),
+  padanan alur asli `ItemChooserEvent:item_mousedown` → taruh di ruangan:
+  - `www/shop.js` memisah baris `own` jadi `placed` vs `stored`
+    (`placedIds`/`storedIds`). Klik item gudang → `api.close()` + event
+    `rc-shop-place {id,name}`; klik item terpasang → `sim.storeItem(id)` +
+    `SfxCamera` + `save()` (tarik kembali ke gudang).
+  - `www/place.js` (baru): overlay `#rc-place` (z-index 6, pointer-events none).
+    Area digambar dari `sim.footprint` (impor `./sim.mjs`, bukan salinan rumus),
+    validasi `sim.validPosition`, klik valid → `sim.restoreItem(id,x,y)` +
+    `RC_SIM.save()` + `SfxPlaceItem`, Escape batal, klik chrome UI diabaikan.
+  - `www/actors.js` menambah `RC_ACTORS.screenOf(gx,gy)` dan
+    `tileAt(cssX,cssY)` (kebalikan `artCenter` + `RCView`), jadi matematika
+    isometrik tetap satu sumber. Round-trip tile→px→tile terbukti tepat.
+  - Bukti: `tools/placecheck.cjs` → `PLACE PASS` (`items 4->5`,
+    `inventory 1->0`, `placedAt {0,0}` = tile klik, `rejects 1` untuk posisi
+    invalid tanpa ubah state, `canceled 1` via Escape, `ghostInk 4998` saat
+    aktif dan `0` setelah Esc, simpan ke gudang `inventory +1`).
+- Catatan gotcha: `save()` ada di **bridge** (`window.RC_SIM.save()`), bukan di
+  instance simulasi — `sim.save` tidak ada dan menyebabkan `TypeError` pada
+  percobaan pertama. Probe `window.__placeStats` kini getter hidup
+  (`Object.defineProperty`), karena snapshot biasa tertinggal satu langkah dan
+  membuat checker gagal semu.
+- Masih terbuka di `own`: harga jual furnitur belum ditampilkan karena `cost`
+  tidak ada di data mana pun (`catalog.json` hanya `{name,kind,x,y,w,h,frames,tag}`).
