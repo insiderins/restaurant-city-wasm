@@ -75,6 +75,7 @@
       }
       // field ke-6 = frame paksa; kelas overlay punya frame 0 kosong
       lines.push(`${e.key};${bx.toFixed(2)};${by.toFixed(2)};${s.toFixed(4)};1;${e.frame || 0}`);
+      e.pos = { bx, by, s, tx, ty };
     }
     while (lines.length < COLS * COLS) lines.push('__kosong__;0;0;1;1');
     const px = window.__rcAtlas(lines.join('\n'), ATLAS);
@@ -82,7 +83,15 @@
       const e = batch[i];
       const cv = document.createElement('canvas');
       cv.width = TILE; cv.height = TILE;
-      const vis = sliceTile(px, i, cv);
+      let vis = sliceTile(px, i, cv);
+      // Kelas TextField: wasm selalu 0 tri, jadi gambar string aslinya lewat
+      // text layer (font asli) dan ukur pikselnya sebagai bukti tampil.
+      if (e.textOnly && window.RCTextLayer && window.RCTextLayer.hasContent(e.texts)) {
+        // pos atlas itu global; canvas tile lokal -> kurangi origin tile
+        const P = e.pos || { bx: 0, by: 0, s: 1, tx: 0, ty: 0 };
+        window.RCTextLayer.draw(cv.getContext('2d'), e.texts, P.bx - P.tx, P.by - P.ty, P.s);
+        vis = window.RCTextLayer.countPixels(cv);
+      }
       e.visible = vis;
       out.push({ e, cv });
     }
@@ -122,6 +131,18 @@
   function select(e) {
     const g = pv.getContext('2d');
     g.clearRect(0, 0, pv.width, pv.height);
+    if (e.textOnly && window.RCTextLayer && window.RCTextLayer.hasContent(e.texts)) {
+      g.fillStyle = '#1b1f27'; g.fillRect(0, 0, pv.width, pv.height);
+      const bw0 = e.bw > 0 ? e.bw : (e.w || 1), bh0 = e.bh > 0 ? e.bh : (e.h || 1);
+      const sc = Math.min((pv.width * 0.8) / bw0, (pv.height * 0.8) / bh0, 6);
+      const ox = (pv.width - bw0 * sc) / 2, oy = (pv.height - bh0 * sc) / 2;
+      window.RCTextLayer.draw(g, e.texts, ox, oy, sc);
+      pv.style.display = 'block';
+      infoEl.innerHTML = `<h3>${e.name}</h3>
+        <div>${e.frames} frame · ${e.kind} · tag <b>${e.tag}</b> · ${e.texts.length} TextField</div>
+        <div>Dirender lewat text layer (font asli): <code>${e.texts.map((t) => t.face).filter(Boolean).join(', ')}</code>.</div>`;
+      return;
+    }
     if (e.textOnly) {
       g.fillStyle = '#1b1f27'; g.fillRect(0, 0, pv.width, pv.height);
       g.fillStyle = '#ffb450'; g.font = '600 20px system-ui, sans-serif'; g.textAlign = 'center';
@@ -211,6 +232,11 @@
       const [name, id] = line.split('\t');
       reg.set(name, id);
     }
+    // font wajib ter-load sebelum piksel diukur, kalau tidak text layer jatuh
+    // ke font fallback dan lebar string berbeda dari aslinya
+    try {
+      await Promise.all([document.fonts.load('600 18px Huggable'), document.fonts.load('18px Huggable'), document.fonts.ready]);
+    } catch (e) { /* font opsional: lanjut dengan fallback */ }
     const cat = await (await fetch(`assets/catalog.json?${Date.now()}`)).json();
 
     const entries = [];
@@ -263,6 +289,10 @@
     state.visible = entries.filter((e) => e.visible > 0).length;
     state.empty = entries.length - state.visible;
     state.textOnly = entries.filter((e) => e.textOnly).length;
+    state.textLayer = entries.filter((e) => e.textOnly && e.visible > 0).length;
+    // "berkonten" = punya geometri ATAU string teks; sisanya kerangka kosong SWF
+    state.contentTotal = entries.filter((e) => e.tris > 0 || (e.texts && e.texts.length)).length;
+    state.contentVisible = entries.filter((e) => e.visible > 0).length;
     state.geometryTotal = entries.length - state.textOnly;
     state.geometryVisible = entries.filter((e) => !e.textOnly && e.visible > 0).length;
     state.byLib = {};
@@ -298,6 +328,11 @@
       visible: state.visible,
       empty: state.empty,
       textOnly: state.textOnly,
+      textLayer: state.textLayer,
+      contentTotal: state.contentTotal,
+      contentVisible: state.contentVisible,
+      percentContent: state.contentTotal ? +(state.contentVisible / state.contentTotal * 100).toFixed(2) : 100,
+      emptyShells: entries.filter((e) => e.visible === 0).map((e) => e.full),
       geometryTotal: state.geometryTotal,
       geometryVisible: state.geometryVisible,
       percentVisible: +(state.visible / state.total * 100).toFixed(2),
@@ -307,6 +342,8 @@
       noGeometry: entries.filter((e) => e.visible === 0).map((e) => e.full),
       textOnlyClasses: entries.filter((e) => e.textOnly).map((e) => e.full),
     };
+    window.__catEntries = entries;
+    window.__catSelect = select;
     window.__catDone = true;
   }
 

@@ -118,7 +118,8 @@ function serve() {
     // Gate dinilai dari cakupan kelas BERGEOMETRI: kelas TextField dinamis
     // (tanpa shape/bitmap di pohonnya) memang tak bisa menghasilkan piksel
     // tanpa font engine, jadi tidak dihitung sebagai kegagalan cakupan.
-    pass: !!stats && !err && bad.length === 0 && stats.percentGeometry >= MIN,
+    pass: !!stats && !err && bad.length === 0 && stats.percentGeometry >= MIN
+      && stats.percentContent >= MIN,
   };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(res, null, 2));
@@ -127,7 +128,9 @@ function serve() {
   if (stats) {
     console.log(`\ncakupan semua kelas   : ${stats.visible}/${stats.total} = ${stats.percentVisible}%`);
     console.log(`cakupan bergeometri   : ${stats.geometryVisible}/${stats.geometryTotal} = ${stats.percentGeometry}%`);
-    console.log(`kelas TextField (teks): ${stats.textOnly}`);
+    console.log(`cakupan berkonten     : ${stats.contentVisible}/${stats.contentTotal} = ${stats.percentContent}%`);
+    console.log(`TextField (text layer): ${stats.textLayer}/${stats.textOnly} kelas teks tampil`);
+    console.log(`kerangka kosong SWF   : ${stats.total - stats.contentTotal} dari ${stats.total}`);
   }
   console.log(res.pass ? '\nASSET COVERAGE PASS' : `\nASSET COVERAGE FAIL (min ${MIN}%)`);
   process.exit(res.pass ? 0 : 1);

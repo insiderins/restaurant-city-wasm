@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import sys
 
@@ -163,6 +164,78 @@ def frame_layers(frames, idx):
     return layers
 
 
+def parse_text_html(h):
+    """(string, face, size, color, bold, align) dari HTML TextField SWF."""
+    if not h:
+        return "", "", 12.0, "#000000", False, "left"
+    face = (re.search(r'face="([^"]*)"', h) or [None, ""])[1]
+    size_m = re.search(r'size="([0-9.]+)"', h)
+    size = float(size_m.group(1)) if size_m else 12.0
+    col_m = re.search(r'color="#([0-9a-fA-F]{6})"', h)
+    color = "#" + col_m.group(1).lower() if col_m else "#000000"
+    al_m = re.search(r'align="(left|center|right)"', h)
+    align = al_m.group(1) if al_m else "left"
+    bold = "<b>" in h
+    body = re.sub(r"<[^>]+>", "", h)
+    body = body.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
+    return body.strip(), face, size, color, bold, align
+
+
+def collect_texts(chars, cid, m, frame, out, depth=0, seen=None):
+    """Telusuri pohon kelas dan kumpulkan TextField beserta posisi dunia-nya.
+
+    Kelas textOnly tidak punya geometri, jadi satu-satunya cara menampilkannya
+    di remake adalah menggambar string aslinya dengan font asli (text layer).
+    """
+    if depth > MAX_DEPTH:
+        return
+    seen = seen or set()
+    if cid in seen:
+        return
+    ch = chars.get(str(cid))
+    if not ch:
+        return
+    t = ch.get("type")
+    if t == "text":
+        body, face, size, color, bold, align = parse_text_html(ch.get("text"))
+        if not body:
+            return
+        b = ch.get("bounds") or [0, 0, 0, 0]
+        pts = [mat_apply(m, x, y) for x in (b[0], b[2]) for y in (b[1], b[3])]
+        out.append({
+            "s": body,
+            "x": min(p[0] for p in pts),
+            "y": min(p[1] for p in pts),
+            "w": max(p[0] for p in pts) - min(p[0] for p in pts),
+            "h": max(p[1] for p in pts) - min(p[1] for p in pts),
+            "face": face,
+            "size": round(size * (abs(m[0]) or 1.0), 2),
+            "color": color,
+            "bold": bold,
+            "align": align,
+        })
+        return
+    frames = ch.get("frames") or []
+    if not frames:
+        return
+    idx = min(frame, len(frames) - 1)
+    # display list kumulatif sampai frame terpilih
+    layers = {}
+    for i in range(idx + 1):
+        for op in frames[i]:
+            d = op.get("depth")
+            if op.get("op") in ("place", "replace"):
+                cm = op.get("matrix") or [1, 0, 0, 1, 0, 0]
+                layers[d] = {"id": op.get("id"), "m": mat_mul(m, cm)}
+            elif op.get("op") == "remove":
+                layers.pop(d, None)
+    seen.add(cid)
+    for d in sorted(layers):
+        ly = layers[d]
+        if ly.get("id") is not None:
+            collect_texts(chars, ly["id"], ly["m"], frame, out, depth + 1, seen)
+
+
 def bbox_layers(chars, layers, m):
     out = None
     for d in sorted(layers):
@@ -223,6 +296,25 @@ def build_lib(lib_dir):
             if fb:
                 frame, bb = fi, fb
         w, h = real_size(bb)
+        # teks dinamis: simpan string+font+posisi relatif bbox kelas
+        texts = []
+        if is_text_only(chars, cid):
+            raw = []
+            collect_texts(chars, cid, [1, 0, 0, 1, 0, 0], frame, raw)
+            ox, oy = (bb[0], bb[1]) if bb else (0, 0)
+            for t0 in raw:
+                texts.append({
+                    "s": t0["s"],
+                    "x": round(t0["x"] - ox, 2),
+                    "y": round(t0["y"] - oy, 2),
+                    "w": round(t0["w"], 2),
+                    "h": round(t0["h"], 2),
+                    "face": t0["face"],
+                    "size": t0["size"],
+                    "color": t0["color"],
+                    "bold": t0["bold"],
+                    "align": t0["align"],
+                })
         rows.append({
             "name": name,
             "kind": ch.get("type", "?"),
@@ -233,6 +325,7 @@ def build_lib(lib_dir):
             "frames": int(ch.get("totalFrames") or 1),
             "frame": frame,
             "textOnly": is_text_only(chars, cid),
+            "texts": texts,
             "tag": tag_of(name),
         })
     return {

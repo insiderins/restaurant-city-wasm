@@ -1,15 +1,23 @@
 {
-  "at": "2026-12-13T01:05:39.104Z",
+  "at": "2026-12-13T01:12:32.619Z",
   "catalog": {
     "total": 2476,
     "resolved": 2476,
     "built": 2456,
-    "visible": 2456,
-    "empty": 20,
+    "visible": 2474,
+    "empty": 2,
     "textOnly": 20,
+    "textLayer": 18,
+    "contentTotal": 2474,
+    "contentVisible": 2474,
+    "percentContent": 100,
+    "emptyShells": [
+      "game_asset:ChallengeModeScene",
+      "game_asset:HiredFriendPanel"
+    ],
     "geometryTotal": 2456,
     "geometryVisible": 2456,
-    "percentVisible": 99.19,
+    "percentVisible": 99.92,
     "percentGeometry": 100,
     "byLib": {
       "avatar_asset": {
@@ -19,7 +27,7 @@
       },
       "game_asset": {
         "total": 798,
-        "visible": 778,
+        "visible": 796,
         "built": 778
       },
       "indoor_asset": {
@@ -45,26 +53,8 @@
     },
     "missing": [],
     "noGeometry": [
-      "game_asset:AvatarCustomizationBanner",
-      "game_asset:ButtonMenuBase",
-      "game_asset:ButtonNavigation",
       "game_asset:ChallengeModeScene",
-      "game_asset:CoinsAdded",
-      "game_asset:CoinsAddedAsset",
-      "game_asset:CoinsSubtract",
-      "game_asset:CoinsSubtractAsset",
-      "game_asset:GlowingText",
-      "game_asset:GlowingTextAnimated",
-      "game_asset:GourmetPointAdded",
-      "game_asset:GourmetPointAsset",
-      "game_asset:GourmetPointsAdded",
-      "game_asset:HiredFriendPanel",
-      "game_asset:MoneyEarned",
-      "game_asset:MoneyFunctional",
-      "game_asset:MoneyLost",
-      "game_asset:MoneyLostAnim",
-      "game_asset:MoneyVisits",
-      "game_asset:NameContainer"
+      "game_asset:HiredFriendPanel"
     ],
     "textOnlyClasses": [
       "game_asset:AvatarCustomizationBanner",

@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Katalog Aset Asli — rc-lite-wasm</title>
 <style>
+  /* font asli untuk text layer (TextField dinamis, lihat www/textlayer.js) */
+  @font-face{ font-family:'Huggable';
+    src:url('assets/game_asset/media/19_Fontdinerdotcom Huggable.ttf') format('truetype');
+    font-display:block; }
+  @font-face{ font-family:'Myriad Pro';
+    src:url('assets/game_asset/media/543_Myriad Pro.ttf') format('truetype');
+    font-display:block; }
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #0b0f14; color: #e6edf3; font: 13px/1.45 -apple-system, system-ui, sans-serif; }
@@ -58,7 +65,8 @@
   </div>
 </div>
 <script>window.RC_SCENE_TEXT = '';</script>
-<script src="app.js?v=cat1"></script>
-<script src="catalog.js?v=cat1"></script>
+<script src="app.js?v=cat2"></script>
+<script src="textlayer.js?v=cat1"></script>
+<script src="catalog.js?v=cat2"></script>
 </body>
 </html>
