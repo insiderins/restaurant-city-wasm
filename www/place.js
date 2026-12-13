@@ -14,8 +14,8 @@
   import('./sim.mjs').then((m) => { footprintFn = m.footprint; }).catch(() => {});
 
   const St = {
-    active: false, id: null, name: null, x: 0, y: 0, valid: false,
-    placed: 0, rejects: 0, canceled: 0, started: 0,
+    active: false, id: null, name: null, x: 0, y: 0, rot: 0, valid: false,
+    placed: 0, rejects: 0, canceled: 0, started: 0, rotated: 0,
   };
 
   const cv = document.createElement('canvas');
@@ -35,7 +35,7 @@
 
   const sim = () => window.RC_SIM?.sim || null;
   const cellsOf = (x, y) => (footprintFn
-    ? footprintFn({ x, y, name: St.name, rotation: 0 })
+    ? footprintFn({ x, y, name: St.name, rotation: St.rot })
     : [{ x, y }]);
 
   let raf = 0;
@@ -69,8 +69,10 @@
         g.font = '13px system-ui, sans-serif';
         g.textAlign = 'center'; g.textBaseline = 'top';
         g.fillStyle = St.valid ? '#c9ffd8' : '#ffd0d0';
-        g.fillText(St.valid ? `${St.name} — klik untuk menaruh · Esc batal`
-          : `${St.name} — tidak bisa di sini · Esc batal`, p.x, p.y + 26);
+        g.fillText(St.valid
+          ? `${St.name} (rot ${St.rot + 1}/4) — klik untuk menaruh · R putar · Esc batal`
+          : `${St.name} (rot ${St.rot + 1}/4) — tidak bisa di sini · R putar · Esc batal`,
+        p.x, p.y + 26);
       }
     }
   }
@@ -80,13 +82,16 @@
     const s = sim();
     St.x = x; St.y = y;
     St.valid = !!(s && Number.isFinite(x) && Number.isFinite(y)
-      && s.validPosition(x, y, St.id, St.name, 0));
+      && s.validPosition(x, y, St.id, St.name, St.rot));
     queue();
   }
 
   function start(detail) {
     if (!detail || !Number.isFinite(detail.id)) return false;
     St.id = detail.id; St.name = detail.name || '';
+    // rotasi awal mengikuti item di gudang (restoreItem memakai rotasi item)
+    const inv = sim()?.state?.inventory?.find((i) => i.id === detail.id);
+    St.rot = ((inv?.rotation || 0) % 4 + 4) % 4;
     St.active = true; St.started++;
     cv.style.display = 'block';
     const p = window.RC_ACTORS?.tileAt?.(innerWidth / 2, innerHeight / 2);
@@ -107,13 +112,15 @@
   function place() {
     const s = sim();
     if (!s || !St.active) return false;
+    const inv = s.state.inventory.find((i) => i.id === St.id);
+    if (inv) inv.rotation = St.rot;               // validPosition/restoreItem ikut
     if (!St.valid || !s.restoreItem(St.id, St.x, St.y)) {
       St.rejects++;
       window.RC_AUDIO?.play?.('SfxClick');
       return false;
     }
     St.placed++;
-    const done = { id: St.id, name: St.name, x: St.x, y: St.y };
+    const done = { id: St.id, name: St.name, x: St.x, y: St.y, rotation: St.rot };
     cancel('placed');
     window.RC_SIM?.save?.();
     window.RC_AUDIO?.play?.('SfxPlaceItem');
@@ -125,8 +132,8 @@
     const s = sim();
     const st = s?.state;
     return {
-      active: St.active, id: St.id, name: St.name, x: St.x, y: St.y,
-      valid: St.valid, started: St.started, placed: St.placed,
+      active: St.active, id: St.id, name: St.name, x: St.x, y: St.y, rot: St.rot,
+      valid: St.valid, started: St.started, placed: St.placed, rotated: St.rotated,
       rejects: St.rejects, canceled: St.canceled,
       items: st ? st.items.length : 0,
       inventory: st ? st.inventory.length : 0,
@@ -149,7 +156,14 @@
   }, true);
 
   addEventListener('keydown', (e) => {
-    if (St.active && e.key === 'Escape') { e.preventDefault(); cancel('escape'); }
+    if (!St.active) return;
+    if (e.key === 'Escape') { e.preventDefault(); cancel('escape'); return; }
+    if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      St.rot = (St.rot + 1) % 4;
+      St.rotated++;
+      mark(St.x, St.y);
+    }
   });
 
   document.addEventListener('rc-shop-place', (e) => start(e.detail));

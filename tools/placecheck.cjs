@@ -74,13 +74,13 @@ function serve() {
   });
 
   // seed: satu item dipindah ke gudang (default newGame: inventory kosong)
+  // pakai furnitur 2 sel (Stove01) supaya rotasi benar-benar mengubah footprint
   const seed = await page.evaluate(() => {
     const s = window.RC_SIM.sim;
-    const id = s.state.items[0].id;
-    const name = s.state.items[0].name;
-    const ok = s.storeItem(id);
+    const it = s.state.items.find((i) => i.name === 'Stove01') || s.state.items[0];
+    const ok = s.storeItem(it.id);
     window.RC_SIM.save();
-    return { ok, id, name };
+    return { ok, id: it.id, name: it.name };
   });
   if (!seed.ok) bad.push('storeItem gagal saat seed');
   const s0 = await snap();
@@ -128,20 +128,29 @@ function serve() {
   if (shopAfter?.open) bad.push('panel shop tidak tertutup saat masuk mode penempatan');
   if (afterOpen?.id !== seed.id) bad.push(`id aktif ${afterOpen?.id} != ${seed.id}`);
 
+  // --- rotasi: R memutar ghost dan rotasi ikut terpakai saat menaruh
+  const rot0 = await placeStats();
+  await page.keyboard.press('r');
+  await page.waitForTimeout(80);
+  const rot1 = await placeStats();
+  if (!(rot1?.rotated >= 1)) bad.push('R tidak mencatat rotasi');
+  if (rot1?.rot !== (rot0.rot + 1) % 4) bad.push(`rot ${rot0?.rot}->${rot1?.rot} (harus +1 mod 4)`);
+  const ROT = rot1.rot;
+
   // --- 2) posisi valid: cari tile yang lolos validPosition, lalu hover
-  const target = await page.evaluate((id) => {
+  const target = await page.evaluate(([id, rot]) => {
     const A = window.RC_ACTORS, sim = window.RC_SIM.sim;
     let best = null;
     for (let x = 0; x < 14 && !best; x++) {
       for (let y = 0; y < 14 && !best; y++) {
-        if (sim.validPosition(x, y, id, sim.state.inventory[0].name, 0)) {
+        if (sim.validPosition(x, y, id, sim.state.inventory[0].name, rot)) {
           const p = A.screenOf(x, y);
           if (p && p.x > 60 && p.x < innerWidth - 60 && p.y > 80 && p.y < innerHeight - 60) best = { x, y, px: p.x, py: p.y };
         }
       }
     }
     return best;
-  }, seed.id);
+  }, [seed.id, ROT]);
   if (!target) throw new Error('tidak ada tile valid di viewport untuk uji');
 
   await page.mouse.move(target.px, target.py);
@@ -200,8 +209,11 @@ function serve() {
   if (done?.active) bad.push('mode penempatan masih aktif setelah menaruh');
   const placedAt = await page.evaluate((id) => {
     const it = window.RC_SIM.sim.state.items.find((i) => i.id === id);
-    return it ? { x: it.x, y: it.y } : null;
+    return it ? { x: it.x, y: it.y, rotation: it.rotation } : null;
   }, seed.id);
+  if (placedAt && placedAt.rotation !== ROT) {
+    bad.push(`rotasi tersimpan ${placedAt.rotation} != ${ROT} (R saat menempatkan diabaikan)`);
+  }
   if (!placedAt || placedAt.x !== target.x || placedAt.y !== target.y) {
     bad.push(`posisi tersimpan ${JSON.stringify(placedAt)} != ${target.x},${target.y}`);
   }
@@ -290,7 +302,7 @@ function serve() {
     inventory: `${s0.inventory}->${sAfter.inventory}`,
     placed: done?.placed, rejects: done?.rejects, canceled: canceled?.canceled,
     ghostInk: inkOn,
-    placedAt, screenshot: OUT,
+    placedAt, rot: ROT, screenshot: OUT,
     problems: bad,
   }, null, 2));
   if (!ok) process.exit(1);

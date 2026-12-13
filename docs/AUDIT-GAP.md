@@ -134,6 +134,11 @@ Karena itu:
     `inventory 1->0`, `placedAt {0,0}` = tile klik, `rejects 1` untuk posisi
     invalid tanpa ubah state, `canceled 1` via Escape, `ghostInk 4998` saat
     aktif dan `0` setelah Esc, simpan ke gudang `inventory +1`).
+  - Rotasi: `R` memutar ghost (`St.rot`), dipakai di `footprint` +
+    `validPosition`, lalu ditulis ke `rotation` item gudang sebelum
+    `restoreItem` (signature itu memakai rotasi item). Bukti dengan `Stove01`
+    (2 sel): `ghostInk 8253` vs `4998` pada 1 sel, `placedAt.rotation = 1`,
+    dan `R` tercatat di `__placeStats.rotated`.
 - Catatan gotcha: `save()` ada di **bridge** (`window.RC_SIM.save()`), bukan di
   instance simulasi — `sim.save` tidak ada dan menyebabkan `TypeError` pada
   percobaan pertama. Probe `window.__placeStats` kini getter hidup
