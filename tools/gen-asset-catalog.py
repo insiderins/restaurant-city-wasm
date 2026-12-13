@@ -83,20 +83,22 @@ def bbox_of(chars, cid, m, depth=0, seen=None):
         b = ch.get("bounds")
         if not b or len(b) < 4:
             return None
-        # SWF bounds: xmin,xmax,ymin,ymax
-        xmin, xmax, ymin, ymax = b[0], b[1], b[2], b[3]
+        # library.json `bounds` = [xmin, ymin, xmax, ymax] (bukan urutan SWF
+        # xmin,xmax,ymin,ymax). Diverifikasi lewat pack: shape 81 bounds
+        # [24.7,47.5,103.75,59.75] -> pack w=79.05 h=12.25 = xmax-xmin.
+        xmin, ymin, xmax, ymax = b[0], b[1], b[2], b[3]
         pts = [mat_apply(m, x, y) for x in (xmin, xmax) for y in (ymin, ymax)]
         return [min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)]
     if t == "text":
         b = ch.get("bounds")
         if b and len(b) >= 4:
-            pts = [mat_apply(m, x, y) for x in (b[0], b[1]) for y in (b[2], b[3])]
+            pts = [mat_apply(m, x, y) for x in (b[0], b[2]) for y in (b[1], b[3])]
             return [min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)]
         return None
     if t == "bitmap":
         b = ch.get("bounds")
         if b and len(b) >= 4:
-            pts = [mat_apply(m, x, y) for x in (b[0], b[1]) for y in (b[2], b[3])]
+            pts = [mat_apply(m, x, y) for x in (b[0], b[2]) for y in (b[1], b[3])]
             return [min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)]
         return None
     frames = ch.get("frames") or []
@@ -119,6 +121,81 @@ def bbox_of(chars, cid, m, depth=0, seen=None):
     return out
 
 
+
+def is_text_only(chars, cid, depth=0, seen=None):
+    """True bila pohon kelas tidak punya shape/bitmap sama sekali (TextField)."""
+    seen = seen or set()
+    if depth > MAX_DEPTH or cid in seen:
+        return True
+    ch = chars.get(str(cid))
+    if not ch:
+        return True
+    t = ch.get("type")
+    if t in ("shape", "bitmap"):
+        return False
+    if t == "text":
+        return True
+    seen = seen | {cid}
+    for f in ch.get("frames") or []:
+        for op in f:
+            if op.get("op") in ("place", "replace") and op.get("id") is not None:
+                if not is_text_only(chars, op["id"], depth + 1, seen):
+                    return False
+    return True
+
+
+def frame_layers(frames, idx):
+    """Display list kumulatif sampai frame `idx` (emulasi Spr di src/lib.rs)."""
+    layers = {}
+    for f in frames[: idx + 1]:
+        for op in f:
+            o = op.get("op")
+            d = op.get("depth")
+            if d is None:
+                continue
+            if o in ("place", "replace"):
+                layers[d] = {"id": op.get("id"), "m": op.get("matrix") or [1, 0, 0, 1, 0, 0]}
+            elif o == "remove":
+                layers.pop(d, None)
+            elif o == "move":
+                if d in layers:
+                    layers[d]["m"] = op.get("matrix") or [1, 0, 0, 1, 0, 0]
+    return layers
+
+
+def bbox_layers(chars, layers, m):
+    out = None
+    for d in sorted(layers):
+        ly = layers[d]
+        if ly.get("id") is None:
+            continue
+        sub = bbox_of(chars, ly["id"], mat_mul(m, ly["m"]))
+        if not sub:
+            continue
+        out = sub if out is None else [min(out[0], sub[0]), min(out[1], sub[1]),
+                                      max(out[2], sub[2]), max(out[3], sub[3])]
+    return out
+
+
+def pick_frame(chars, ch):
+    """(frame, bbox) = frame PERTAMA yang punya isi; (0, None) bila tak ada.
+
+    Kelas overlay punya frame 0 kosong dan kontennya di frame 1..N, jadi bbox
+    frame 0 saja membuat 0 piksel walau asetnya ada. Frame pertama dipilih
+    (bukan yang terluas) supaya kelas normal tetap dirender di frame 0 —
+    frame berisi teks saja tidak menghasilkan satu triangle pun di wasm.
+    """
+    frames = ch.get("frames") or []
+    if not frames:
+        return 0, None
+    ident = [1, 0, 0, 1, 0, 0]
+    for i in range(len(frames)):
+        bb = bbox_layers(chars, frame_layers(frames, i), ident)
+        if bb and (bb[2] - bb[0]) > 0 and (bb[3] - bb[1]) > 0:
+            return i, bb
+    return 0, None
+
+
 def real_size(bbox):
     if not bbox:
         return 0, 0
@@ -138,6 +215,13 @@ def build_lib(lib_dir):
         cid = classes[name]
         ch = chars.get(str(cid)) or {}
         bb = bbox_of(chars, cid, [1, 0, 0, 1, 0, 0])
+        # sprite: frame 0 bisa kosong (kelas overlay) -> pakai frame berisi
+        # terluas dan render frame itu lewat field ke-6 grammar scene.
+        frame = 0
+        if ch.get("type") not in ("shape", "text", "bitmap"):
+            fi, fb = pick_frame(chars, ch)
+            if fb:
+                frame, bb = fi, fb
         w, h = real_size(bb)
         rows.append({
             "name": name,
@@ -147,6 +231,8 @@ def build_lib(lib_dir):
             "w": w,
             "h": h,
             "frames": int(ch.get("totalFrames") or 1),
+            "frame": frame,
+            "textOnly": is_text_only(chars, cid),
             "tag": tag_of(name),
         })
     return {

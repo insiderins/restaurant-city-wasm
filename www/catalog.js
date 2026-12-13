@@ -61,13 +61,20 @@
       const col = i % COLS, row = (i / COLS) | 0;
       const tx = col * TILE, ty = row * TILE;
       const inner = TILE - 14;
+      // Grammar scene = translasi+skala biasa atas koordinat LOKAL kelas
+      // (bukan bbox dinormalkan): `cls;0;0;1;1` pada DishCountdown berakhir di
+      // x -78..-36. Jadi penempatan wajib memakai bbox hasil wasm (__rcBox,
+      // disimpan di e.bx0/e.by0/e.bw/e.bh), bukan bbox Python dari katalog.
+      const bw = e.bw > 0 ? e.bw : e.w, bh = e.bh > 0 ? e.bh : e.h;
+      const ox = e.bw > 0 ? e.bx0 : 0, oy = e.bh > 0 ? e.by0 : 0;
       let s = 1, bx = tx + TILE / 2, by = ty + TILE / 2;
-      if (e.w > 0 && e.h > 0) {
-        s = Math.min(inner / e.w, inner / e.h, 3);
-        bx = tx + (TILE - e.w * s) / 2 - e.x * s;
-        by = ty + (TILE - e.h * s) / 2 - e.y * s;
+      if (bw > 0 && bh > 0) {
+        s = Math.min(inner / bw, inner / bh, 3);
+        bx = tx + (TILE - bw * s) / 2 - ox * s;
+        by = ty + (TILE - bh * s) / 2 - oy * s;
       }
-      lines.push(`${e.key};${bx.toFixed(2)};${by.toFixed(2)};${s.toFixed(4)};1`);
+      // field ke-6 = frame paksa; kelas overlay punya frame 0 kosong
+      lines.push(`${e.key};${bx.toFixed(2)};${by.toFixed(2)};${s.toFixed(4)};1;${e.frame || 0}`);
     }
     while (lines.length < COLS * COLS) lines.push('__kosong__;0;0;1;1');
     const px = window.__rcAtlas(lines.join('\n'), ATLAS);
@@ -88,7 +95,23 @@
       `\nwasm: ${e.tris} tri · tampil: ${e.visible}px`;
     const c = document.createElement('canvas');
     c.width = THUMB; c.height = THUMB;
-    c.getContext('2d').drawImage(cv, 0, 0, THUMB, THUMB);
+    const cx = c.getContext('2d');
+    if (cv) cx.drawImage(cv, 0, 0, THUMB, THUMB);
+    if (e.textOnly) {
+      // Tidak ada satu pun shape/bitmap di pohon kelas: ini TextField dinamis
+      // SWF, jadi tak ada geometri yang bisa dirender (butuh font engine).
+      cx.strokeStyle = 'rgba(255,180,80,.75)';
+      cx.setLineDash([4, 3]);
+      cx.strokeRect(1.5, 1.5, THUMB - 3, THUMB - 3);
+      cx.setLineDash([]);
+      cx.fillStyle = 'rgba(255,180,80,.95)';
+      cx.font = '600 11px system-ui, sans-serif';
+      cx.textAlign = 'center';
+      cx.fillText('TEXT', THUMB / 2, THUMB / 2 - 2);
+      cx.font = '9px system-ui, sans-serif';
+      cx.fillStyle = 'rgba(255,180,80,.7)';
+      cx.fillText(`${e.frames}f`, THUMB / 2, THUMB / 2 + 12);
+    }
     const b = document.createElement('b');
     b.textContent = e.name;
     d.append(c, b);
@@ -99,9 +122,24 @@
   function select(e) {
     const g = pv.getContext('2d');
     g.clearRect(0, 0, pv.width, pv.height);
-    const s = Math.min((pv.width * 0.8) / (e.w || 1), (pv.height * 0.8) / (e.h || 1), 6);
-    const line = `${e.key};${(pv.width / 2 - (e.x + e.w / 2) * s).toFixed(2)};` +
-      `${(pv.height / 2 - (e.y + e.h / 2) * s).toFixed(2)};${s.toFixed(4)};1`;
+    if (e.textOnly) {
+      g.fillStyle = '#1b1f27'; g.fillRect(0, 0, pv.width, pv.height);
+      g.fillStyle = '#ffb450'; g.font = '600 20px system-ui, sans-serif'; g.textAlign = 'center';
+      g.fillText('TextField dinamis', pv.width / 2, pv.height / 2 - 8);
+      g.font = '14px system-ui, sans-serif'; g.fillStyle = '#98a2b3';
+      g.fillText('tidak ada shape/bitmap di pohon kelas', pv.width / 2, pv.height / 2 + 18);
+      pv.style.display = 'block';
+      infoEl.innerHTML = `<h3>${e.name}</h3>
+        <div>${e.frames} frame · ${e.kind} · tag <b>${e.tag}</b></div>
+        <div>Teks dinamis: kelas hanya berisi karakter <code>text</code>, tanpa geometri glif,
+        jadi tidak menghasilkan triangle. Butuh font engine + string runtime untuk tampil.</div>`;
+      return;
+    }
+    const bw = e.bw > 0 ? e.bw : (e.w || 1), bh = e.bh > 0 ? e.bh : (e.h || 1);
+    const ox = e.bw > 0 ? e.bx0 : 0, oy = e.bh > 0 ? e.by0 : 0;
+    const s = Math.min((pv.width * 0.8) / bw, (pv.height * 0.8) / bh, 6);
+    const line = `${e.key};${((pv.width - bw * s) / 2 - ox * s).toFixed(2)};` +
+      `${((pv.height - bh * s) / 2 - oy * s).toFixed(2)};${s.toFixed(4)};1;${e.frame || 0}`;
     const px = window.__rcAtlas(line, 512);
     const tmp = document.createElement('canvas');
     tmp.width = tmp.height = 512;
@@ -185,7 +223,26 @@
     for (const e of entries) {
       e.registered = reg.has(e.full) || reg.has(e.name);
       e.key = reg.has(e.full) ? e.full : (reg.has(e.name) ? e.name : null);
-      e.tris = e.key ? window.__rcTris(`${e.key};0;0;1;1`) : 0;
+      if (!e.key) { e.tris = 0; continue; }
+      // bbox hasil wasm (bukan tebakan Python) + tris pada frame yang dirender
+      let box = window.__rcBox(`${e.key};0;0;1;1;${e.frame || 0}`);
+      // Frame terpilih bisa hanya berisi teks (0 triangle). Pindai frame lain
+      // sampai ada yang menghasilkan geometri nyata di wasm.
+      if (!(box[4] > 0) && e.frames > 1) {
+        const lim = Math.min(e.frames, 96);
+        for (let f = 0; f < lim; f++) {
+          if (f === (e.frame || 0)) continue;
+          const b2 = window.__rcBox(`${e.key};0;0;1;1;${f}`);
+          if (b2[4] > 0 && b2[2] > b2[0] && b2[3] > b2[1]) { e.frame = f; box = b2; break; }
+        }
+      }
+      e.tris = box[4] | 0;
+      e.bx0 = box[0]; e.by0 = box[1];
+      e.bw = Math.max(0, box[2] - box[0]);
+      e.bh = Math.max(0, box[3] - box[1]);
+      if ((entries.indexOf(e) & 255) === 0) {
+        statsEl.textContent = `ukur ${entries.indexOf(e)}/${entries.length}…`;
+      }
     }
     // Tahap 2: thumbnail (16 kelas per atlas) — sekaligus bukti piksel.
     const out = [];
@@ -205,6 +262,9 @@
     state.built = entries.filter((e) => e.tris > 0).length;
     state.visible = entries.filter((e) => e.visible > 0).length;
     state.empty = entries.length - state.visible;
+    state.textOnly = entries.filter((e) => e.textOnly).length;
+    state.geometryTotal = entries.length - state.textOnly;
+    state.geometryVisible = entries.filter((e) => !e.textOnly && e.visible > 0).length;
     state.byLib = {};
     for (const e of entries) {
       const s = state.byLib[e.lib] || (state.byLib[e.lib] = { total: 0, visible: 0, built: 0 });
@@ -237,10 +297,15 @@
       built: state.built,
       visible: state.visible,
       empty: state.empty,
+      textOnly: state.textOnly,
+      geometryTotal: state.geometryTotal,
+      geometryVisible: state.geometryVisible,
       percentVisible: +(state.visible / state.total * 100).toFixed(2),
+      percentGeometry: state.geometryTotal ? +(state.geometryVisible / state.geometryTotal * 100).toFixed(2) : 100,
       byLib: state.byLib,
       missing: entries.filter((e) => !e.registered).map((e) => e.full).slice(0, 50),
-      noGeometry: entries.filter((e) => e.visible === 0).map((e) => e.full).slice(0, 50),
+      noGeometry: entries.filter((e) => e.visible === 0).map((e) => e.full),
+      textOnlyClasses: entries.filter((e) => e.textOnly).map((e) => e.full),
     };
     window.__catDone = true;
   }
