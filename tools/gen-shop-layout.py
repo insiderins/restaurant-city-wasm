@@ -48,8 +48,18 @@ def main() -> int:
         inst = []
         for o in ch['frames'][0]:
             cls = inv.get(str(o.get('id')))
+            cid = o.get('id')
             b = ga.get(cls) if cls else None
-            rows = {'name': o.get('name'), 'cls': cls, 'cid': o.get('id'),
+            # key = nama kelas kalau diekspor, kalau tidak pakai id mentah
+            # ber-namespace. Resolver wasm (rc_build_at) memakai key apa adanya
+            # saat tidak ada di peta kelas, jadi "game_asset:2081" tetap render
+            # selama sprite-nya ikut ter-parse dari characters.
+            rkey = cls or ('game_asset:%s' % cid)
+            child = chars.get(str(cid)) or {}
+            states = child.get('totalFrames') or 1
+            labels = [l.get('name') for l in child.get('labels', [])]
+            rows = {'name': o.get('name'), 'cls': cls, 'cid': cid, 'key': rkey,
+                    'states': states, 'stateLabels': labels,
                     'depth': o.get('depth'), 'tx': o['matrix'][4], 'ty': o['matrix'][5]}
             if b:
                 rows['bbox'] = [b['x'], b['y'], b['w'], b['h']]
@@ -63,11 +73,13 @@ def main() -> int:
             xs += [r['tx'] + x0, r['tx'] + x0 + w]
             ys += [r['ty'] + y0, r['ty'] + y0 + h]
         missing = [r['name'] for r in inst if 'bbox' not in r]
+        raw = [r['name'] for r in inst if not r['cls'] and r.get('cid')]
         out['scenes'][key] = {
             'cid': cid,
             'bounds': [min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)],
             'instances': inst,
             'noClass': missing,
+            'rawKey': raw,
         }
         print(f"{key}: {len(inst)} instans, bbox {out['scenes'][key]['bounds']}, "
               f"{len(missing)} tanpa kelas: {', '.join(n for n in missing if n)}")

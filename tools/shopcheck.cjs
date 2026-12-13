@@ -97,7 +97,10 @@ const sceneToScreen = (stats, x, y, vw, vh) => {
   if (!(s0.bgTris > 0) || !(s0.bgInk > 0)) bad.push(`latar kosong tris=${s0.bgTris} ink=${s0.bgInk}`);
   if (!(s0.itemTris > 0) || !(s0.itemInk > 0)) bad.push(`slot kosong tris=${s0.itemTris} ink=${s0.itemInk}`);
   if (!s0.tabInk.every((n) => n > 0)) bad.push('tab atas ada yang kosong: ' + JSON.stringify(s0.tabInk));
-  if (s0.categories !== 4) bad.push(`kategori terpasang ${s0.categories}/4`);
+  if (s0.categories !== 11) bad.push(`tombol kategori terpasang ${s0.categories}/11`);
+  if (s0.catTiles !== 11) bad.push(`kategori tergambar ${s0.catTiles}/11`);
+  if (!(s0.catTris > 0)) bad.push(`kategori tanpa geometri (catTris=${s0.catTris})`);
+  if (!s0.catInk.every((n) => n > 0)) bad.push('ada tombol kategori tanpa piksel: ' + JSON.stringify(s0.catInk));
   if (s0.items !== 62) bad.push(`tab shop berisi ${s0.items} item (harus 62 bahan)`);
 
   // tab own -> furnitur milik pemain
@@ -106,6 +109,58 @@ const sceneToScreen = (stats, x, y, vw, vh) => {
   const sOwn = await stats();
   if (sOwn.tab !== 'own') bad.push('tab own tidak aktif');
   if (sOwn.items !== 3) bad.push(`tab own berisi ${sOwn.items} item (harus 3 nama furnitur)`);
+
+  // bukti piksel nyata per tombol kategori pada baris asli (-222.8)
+  const catPix = await page.evaluate(() => {
+    const st = window.__shopStats, B = st.sceneBounds, s = st.scale;
+    const cv = document.getElementById('rc-shop-canvas');
+    const g = cv.getContext('2d');
+    const dpr = cv.width / innerWidth;
+    const ox = (innerWidth - B[2] * s) / 2, oy = (innerHeight - B[3] * s) / 2;
+    const tx = [82.0, 122.3, 170.6, 218.8, 266.9, 315.1, 363.4, 411.6, 459.8, 509.3, 558.9];
+    return tx.map((x) => {
+      const px = Math.round((ox + (x - B[0]) * s - 18 * s) * dpr);
+      const py = Math.round((oy + (-222.8 - B[1]) * s - 18 * s) * dpr);
+      const w = Math.round(36 * s * dpr), h = Math.round(36 * s * dpr);
+      const d = g.getImageData(px, py, w, h).data;
+      // latar panel opak: hitung piksel yang beda jauh dari warna median
+      const rs = [], gs = [], bs = [];
+      for (let i = 0; i < d.length; i += 4) { rs.push(d[i]); gs.push(d[i + 1]); bs.push(d[i + 2]); }
+      const med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+      const mr = med(rs), mg = med(gs), mb = med(bs);
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (Math.abs(d[i] - mr) + Math.abs(d[i + 1] - mg) + Math.abs(d[i + 2] - mb) > 60) n++;
+      }
+      return n;
+    });
+  });
+  if (!catPix.every((n) => n > 60)) bad.push('tombol kategori tanpa piksel nyata: ' + JSON.stringify(catPix));
+
+  // filter kategori di tab own: klik tabTable (122.3,-222.8) -> hanya WhiteTable1x1
+  const catTable = sceneToScreen(sOwn, 122.3, -222.8, VW, VH);
+  await page.mouse.click(catTable.x, catTable.y);
+  await page.waitForTimeout(250);
+  const sCat = await stats();
+  if (sCat.cat !== 'table') bad.push(`klik kategori meja tidak aktif (cat=${sCat.cat})`);
+  if (sCat.catItems !== 1) bad.push(`filter meja menyisakan ${sCat.catItems} item (harus 1)`);
+  if (sCat.catItems === sOwn.items) bad.push('filter kategori tidak mengurangi daftar');
+  // klik lagi = lepas filter
+  await page.mouse.click(catTable.x, catTable.y);
+  await page.waitForTimeout(250);
+  const sCat2 = await stats();
+  if (sCat2.cat !== null || sCat2.catItems !== 3) {
+    bad.push(`toggle kategori gagal (cat=${sCat2.cat} items=${sCat2.catItems})`);
+  }
+  // tab shop tidak punya kategori -> klik diabaikan, cat tetap null
+  await page.evaluate(() => window.RC_SHOP_INSTANCE.open('shop'));
+  await page.waitForTimeout(200);
+  const catChair = sceneToScreen(sOwn, 82.0, -222.8, VW, VH);
+  await page.mouse.click(catChair.x, catChair.y);
+  await page.waitForTimeout(200);
+  const sShopCat = await stats();
+  if (sShopCat.cat !== null) bad.push('kategori aktif di tab shop (harus diabaikan)');
+  if (sShopCat.items !== 62) bad.push(`tab shop terfilter jadi ${sShopCat.items} item`);
 
   // tab new -> resep katalog asli
   await page.evaluate(() => window.RC_SHOP_INSTANCE.open('new'));
@@ -170,7 +225,9 @@ const sceneToScreen = (stats, x, y, vw, vh) => {
   console.log(JSON.stringify({
     pass: ok, slots: final.slots, drawn: final.drawn, items: final.items, pages: final.pages,
     bgTris: final.bgTris, bgInk: final.bgInk, itemTris: final.itemTris, itemInk: final.itemInk,
-    tabInk: final.tabInk, categories: final.categories, scale: final.scale, ink,
+    tabInk: final.tabInk, categories: final.categories, catTiles: s0.catTiles,
+    catTris: s0.catTris, catPix, catFilter: `${sOwn.items}->${sCat.catItems}->${sCat2.catItems}`,
+    scale: final.scale, ink,
     coins: `${coins0}->${coins1}`, bought: added, saves: bought, screenshot: OUT,
     problems: bad,
   }, null, 2));

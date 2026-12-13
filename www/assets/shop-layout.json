@@ -3,7 +3,7 @@
  "frameRate": 25,
  "scenes": {
   "shop": {
-   "cid": 2098,
+   "cid": 583,
    "bounds": [
     0.0,
     -298.0,
@@ -15,6 +15,9 @@
      "name": null,
      "cls": "ItemChoosePanel",
      "cid": 67,
+     "key": "ItemChoosePanel",
+     "states": 1,
+     "stateLabels": [],
      "depth": 1,
      "tx": 0.0,
      "ty": -240.6,
@@ -30,6 +33,13 @@
      "name": "mc_gift",
      "cls": "SendGift",
      "cid": 125,
+     "key": "SendGift",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 6,
      "tx": 605.0,
      "ty": -206.0,
@@ -45,6 +55,13 @@
      "name": "mc_sell",
      "cls": "SellItem",
      "cid": 130,
+     "key": "SellItem",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 8,
      "tx": 35.0,
      "ty": -206.0,
@@ -60,6 +77,14 @@
      "name": "mc_tabOwn",
      "cls": "ButtonInventory",
      "cid": 71,
+     "key": "ButtonInventory",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 10,
      "tx": 244.35,
      "ty": -267.95,
@@ -75,6 +100,14 @@
      "name": "mc_tabNew",
      "cls": "ButtonNewItems",
      "cid": 74,
+     "key": "ButtonNewItems",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 15,
      "tx": 52.35,
      "ty": -267.95,
@@ -90,6 +123,14 @@
      "name": "mc_tabShop",
      "cls": "ButtonShopItems",
      "cid": 77,
+     "key": "ButtonShopItems",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 20,
      "tx": 116.35,
      "ty": -267.95,
@@ -105,6 +146,14 @@
      "name": "mc_tabCash",
      "cls": "ButtonCashItems",
      "cid": 156,
+     "key": "ButtonCashItems",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 25,
      "tx": 180.45,
      "ty": -268.1,
@@ -120,6 +169,14 @@
      "name": "tabDecor",
      "cls": "ButtonDecor",
      "cid": 447,
+     "key": "ButtonDecor",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 34,
      "tx": 266.95,
      "ty": -222.8,
@@ -135,6 +192,14 @@
      "name": "tabAward",
      "cls": "ButtonAwards",
      "cid": 411,
+     "key": "ButtonAwards",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 39,
      "tx": 558.85,
      "ty": -222.8,
@@ -150,6 +215,14 @@
      "name": "tabChair",
      "cls": null,
      "cid": 2081,
+     "key": "game_asset:2081",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 44,
      "tx": 82.0,
      "ty": -222.8
@@ -158,6 +231,14 @@
      "name": "tabDoor",
      "cls": null,
      "cid": 2084,
+     "key": "game_asset:2084",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 48,
      "tx": 170.55,
      "ty": -222.8
@@ -166,6 +247,14 @@
      "name": "tabTable",
      "cls": null,
      "cid": 2085,
+     "key": "game_asset:2085",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 53,
      "tx": 122.35,
      "ty": -222.8
@@ -174,6 +263,14 @@
      "name": "tabKitchen",
      "cls": null,
      "cid": 2088,
+     "key": "game_asset:2088",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 58,
      "tx": 509.3,
      "ty": -222.8
@@ -182,6 +279,14 @@
      "name": "tabWallpaper",
      "cls": null,
      "cid": 2091,
+     "key": "game_asset:2091",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 63,
      "tx": 363.35,
      "ty": -222.8
@@ -190,6 +295,14 @@
      "name": "tabFloorTile",
      "cls": null,
      "cid": 2094,
+     "key": "game_asset:2094",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 68,
      "tx": 315.15,
      "ty": -222.8
@@ -198,6 +311,14 @@
      "name": "tabWallDecoration",
      "cls": null,
      "cid": 2097,
+     "key": "game_asset:2097",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 73,
      "tx": 218.75,
      "ty": -222.8
@@ -206,6 +327,13 @@
      "name": "mc_item0",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 78,
      "tx": 120.3,
      "ty": -141.8,
@@ -221,6 +349,13 @@
      "name": "mc_item4",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 127,
      "tx": 520.3,
      "ty": -143.8,
@@ -236,6 +371,13 @@
      "name": "mc_item3",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 176,
      "tx": 420.3,
      "ty": -143.8,
@@ -251,6 +393,13 @@
      "name": "mc_item2",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 225,
      "tx": 320.3,
      "ty": -143.8,
@@ -266,6 +415,13 @@
      "name": "mc_item1",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 274,
      "tx": 220.3,
      "ty": -143.8,
@@ -281,6 +437,14 @@
      "name": "mc_left",
      "cls": "Arrow",
      "cid": 43,
+     "key": "Arrow",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "disabled"
+     ],
      "depth": 323,
      "tx": 31.8,
      "ty": -94.8,
@@ -296,6 +460,14 @@
      "name": "mc_right",
      "cls": "ArrowRight",
      "cid": 58,
+     "key": "ArrowRight",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "disabled"
+     ],
      "depth": 328,
      "tx": 606.6,
      "ty": -94.8,
@@ -311,6 +483,13 @@
      "name": "mc_item9",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 333,
      "tx": 520.3,
      "ty": -48.65,
@@ -326,6 +505,13 @@
      "name": "mc_item8",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 382,
      "tx": 420.3,
      "ty": -48.65,
@@ -341,6 +527,13 @@
      "name": "mc_item7",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 431,
      "tx": 320.3,
      "ty": -48.65,
@@ -356,6 +549,13 @@
      "name": "mc_item6",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 480,
      "tx": 220.3,
      "ty": -48.65,
@@ -371,6 +571,13 @@
      "name": "mc_item5",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 529,
      "tx": 120.3,
      "ty": -48.6,
@@ -386,6 +593,14 @@
      "name": "tabFunctional",
      "cls": "ButtonFunctional",
      "cid": 398,
+     "key": "ButtonFunctional",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 578,
      "tx": 411.55,
      "ty": -222.65,
@@ -401,6 +616,14 @@
      "name": "tabOutdoor",
      "cls": "ButtonOutside",
      "cid": 583,
+     "key": "ButtonOutside",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 583,
      "tx": 459.75,
      "ty": -222.8,
@@ -421,10 +644,19 @@
     "tabWallpaper",
     "tabFloorTile",
     "tabWallDecoration"
+   ],
+   "rawKey": [
+    "tabChair",
+    "tabDoor",
+    "tabTable",
+    "tabKitchen",
+    "tabWallpaper",
+    "tabFloorTile",
+    "tabWallDecoration"
    ]
   },
   "own": {
-   "cid": 2099,
+   "cid": 152,
    "bounds": [
     0.0,
     -278.0,
@@ -436,6 +668,9 @@
      "name": null,
      "cls": "ItemChoosePanel3",
      "cid": 159,
+     "key": "ItemChoosePanel3",
+     "states": 1,
+     "stateLabels": [],
      "depth": 1,
      "tx": 0.0,
      "ty": -220.0,
@@ -451,6 +686,13 @@
      "name": "mc_gift",
      "cls": "SendGift",
      "cid": 125,
+     "key": "SendGift",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 6,
      "tx": 721.35,
      "ty": -184.0,
@@ -466,6 +708,13 @@
      "name": "mc_sell",
      "cls": "SellItem",
      "cid": 130,
+     "key": "SellItem",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 8,
      "tx": 37.0,
      "ty": -184.05,
@@ -481,6 +730,14 @@
      "name": "mc_tabOwn",
      "cls": "ButtonInventory",
      "cid": 71,
+     "key": "ButtonInventory",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 10,
      "tx": 244.35,
      "ty": -247.95,
@@ -496,6 +753,14 @@
      "name": "mc_tabNew",
      "cls": "ButtonNewItems",
      "cid": 74,
+     "key": "ButtonNewItems",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 15,
      "tx": 52.35,
      "ty": -247.95,
@@ -511,6 +776,14 @@
      "name": "mc_tabShop",
      "cls": "ButtonShopItems",
      "cid": 77,
+     "key": "ButtonShopItems",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 20,
      "tx": 116.35,
      "ty": -247.95,
@@ -526,6 +799,14 @@
      "name": "mc_tabCash",
      "cls": "ButtonCashItems",
      "cid": 156,
+     "key": "ButtonCashItems",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 25,
      "tx": 180.45,
      "ty": -248.1,
@@ -541,6 +822,13 @@
      "name": "mc_removeAll",
      "cls": "ButtonClearRoom",
      "cid": 436,
+     "key": "ButtonClearRoom",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 34,
      "tx": 724.0,
      "ty": -38.8,
@@ -556,6 +844,14 @@
      "name": "tabDecor",
      "cls": "ButtonDecor",
      "cid": 447,
+     "key": "ButtonDecor",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 36,
      "tx": 312.95,
      "ty": -202.8,
@@ -571,6 +867,14 @@
      "name": "tabAward",
      "cls": "ButtonAwards",
      "cid": 411,
+     "key": "ButtonAwards",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 41,
      "tx": 664.85,
      "ty": -202.8,
@@ -586,6 +890,14 @@
      "name": "tabChair",
      "cls": null,
      "cid": 2081,
+     "key": "game_asset:2081",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 46,
      "tx": 88.0,
      "ty": -202.8
@@ -594,6 +906,14 @@
      "name": "tabDoor",
      "cls": null,
      "cid": 2084,
+     "key": "game_asset:2084",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 50,
      "tx": 196.55,
      "ty": -202.8
@@ -602,6 +922,14 @@
      "name": "tabTable",
      "cls": null,
      "cid": 2085,
+     "key": "game_asset:2085",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 55,
      "tx": 138.35,
      "ty": -202.8
@@ -610,6 +938,14 @@
      "name": "tabKitchen",
      "cls": null,
      "cid": 2088,
+     "key": "game_asset:2088",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 60,
      "tx": 605.3,
      "ty": -202.8
@@ -618,6 +954,14 @@
      "name": "tabWallpaper",
      "cls": null,
      "cid": 2091,
+     "key": "game_asset:2091",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 65,
      "tx": 429.35,
      "ty": -202.8
@@ -626,6 +970,14 @@
      "name": "tabFloorTile",
      "cls": null,
      "cid": 2094,
+     "key": "game_asset:2094",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 70,
      "tx": 371.15,
      "ty": -202.8
@@ -634,6 +986,14 @@
      "name": "tabWallDecoration",
      "cls": null,
      "cid": 2097,
+     "key": "game_asset:2097",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 75,
      "tx": 254.75,
      "ty": -202.8
@@ -642,6 +1002,13 @@
      "name": "mc_item0",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 80,
      "tx": 130.3,
      "ty": -131.8,
@@ -657,6 +1024,13 @@
      "name": "mc_item4",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 129,
      "tx": 530.3,
      "ty": -133.8,
@@ -672,6 +1046,13 @@
      "name": "mc_item3",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 178,
      "tx": 430.3,
      "ty": -133.8,
@@ -687,6 +1068,13 @@
      "name": "mc_item2",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 227,
      "tx": 330.3,
      "ty": -133.8,
@@ -702,6 +1090,13 @@
      "name": "mc_item1",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 276,
      "tx": 230.3,
      "ty": -133.8,
@@ -717,6 +1112,14 @@
      "name": "mc_left",
      "cls": "Arrow",
      "cid": 43,
+     "key": "Arrow",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "disabled"
+     ],
      "depth": 325,
      "tx": 31.8,
      "ty": -104.8,
@@ -732,6 +1135,14 @@
      "name": "mc_right",
      "cls": "ArrowRight",
      "cid": 58,
+     "key": "ArrowRight",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "disabled"
+     ],
      "depth": 330,
      "tx": 726.6,
      "ty": -104.8,
@@ -747,6 +1158,13 @@
      "name": "mc_item10",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 335,
      "tx": 530.3,
      "ty": -45.65,
@@ -762,6 +1180,13 @@
      "name": "mc_item9",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 384,
      "tx": 430.3,
      "ty": -45.65,
@@ -777,6 +1202,13 @@
      "name": "mc_item8",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 433,
      "tx": 330.3,
      "ty": -45.65,
@@ -792,6 +1224,13 @@
      "name": "mc_item7",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 482,
      "tx": 230.3,
      "ty": -45.65,
@@ -807,6 +1246,13 @@
      "name": "mc_item6",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 531,
      "tx": 130.3,
      "ty": -45.6,
@@ -822,6 +1268,14 @@
      "name": "tabFunctional",
      "cls": "ButtonFunctional",
      "cid": 398,
+     "key": "ButtonFunctional",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 580,
      "tx": 487.55,
      "ty": -202.65,
@@ -837,6 +1291,14 @@
      "name": "tabOutdoor",
      "cls": "ButtonOutside",
      "cid": 583,
+     "key": "ButtonOutside",
+     "states": 4,
+     "stateLabels": [
+      "up",
+      "over",
+      "down",
+      "selected"
+     ],
      "depth": 585,
      "tx": 545.75,
      "ty": -202.8,
@@ -852,6 +1314,13 @@
      "name": "mc_item5",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 590,
      "tx": 630.3,
      "ty": -133.8,
@@ -867,6 +1336,13 @@
      "name": "mc_item11",
      "cls": "ItemButton",
      "cid": 152,
+     "key": "ItemButton",
+     "states": 3,
+     "stateLabels": [
+      "up",
+      "over",
+      "down"
+     ],
      "depth": 639,
      "tx": 630.3,
      "ty": -45.65,
@@ -880,6 +1356,15 @@
     }
    ],
    "noClass": [
+    "tabChair",
+    "tabDoor",
+    "tabTable",
+    "tabKitchen",
+    "tabWallpaper",
+    "tabFloorTile",
+    "tabWallDecoration"
+   ],
+   "rawKey": [
     "tabChair",
     "tabDoor",
     "tabTable",

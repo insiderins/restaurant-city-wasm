@@ -68,6 +68,22 @@ function serve() {
     return d;
   });
 
+  // pop skala hanya hidup 3 frame (~120 ms); polling 70 ms bisa melewatinya.
+  // MutationObserver merekam SEMUA transform node FX sehingga pengukuran tidak
+  // bergantung pada keberuntungan waktu sampling.
+  await page.evaluate(() => {
+    window.__fxTransforms = [];
+    window.__fxFrames = [];
+    new MutationObserver((muts) => {
+      for (const m of muts) {
+        const t = m.target;
+        if (!t.classList || !t.classList.contains('rc-float-fx')) continue;
+        if (t.style && t.style.transform) window.__fxTransforms.push(t.style.transform);
+        if (window.RC_FloatFX) window.__fxFrames.push(window.RC_FloatFX.stats.lastFrame);
+      }
+    }).observe(document.body, { attributes: true, attributeFilter: ['style'], subtree: true });
+  });
+
   // picu lewat funnel HUD yang sama dengan gameplay ('paid' -> koin)
   const fired = await page.evaluate(() => {
     window.RC_UI.showPointGain(40, 640, 240, 'koin');
@@ -96,6 +112,7 @@ function serve() {
     stats: window.RC_FloatFX.stats,
     jsonLoaded: !!window.RC_FloatFX.stats.loaded,
   }));
+  const observed = await page.evaluate(() => window.__fxTransforms || []);
   // pemutaran kedua khusus untuk screenshot di tengah animasi
   await page.evaluate(() => window.RC_UI.showPointGain(40, 640, 240, 'koin'));
   await page.waitForTimeout(260);
@@ -111,8 +128,8 @@ function serve() {
   const seenFrames = [...new Set(samples.map((s) => s.frame))].filter((f) => f >= 0);
   const texts = [...new Set(samples.map((s) => s.text).filter(Boolean))];
   const colors = [...new Set(samples.map((s) => s.color).filter(Boolean))];
-  const scales = samples
-    .map((s) => (s.transform || '').match(/scale\(([\d.]+),\s*([\d.]+)\)/))
+  const scales = [...samples.map((s) => s.transform || ''), ...observed]
+    .map((t) => t.match(/scale\(([\d.]+),\s*([\d.]+)\)/))
     .filter(Boolean)
     .map((m) => +m[1]);
 

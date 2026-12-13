@@ -27,6 +27,43 @@
     { key: 'cash', cls: 'ButtonCashItems', label: 'Cash' },
   ];
 
+  /* 11 tombol kategori asli di ItemChooserScene. Tujuh di antaranya tidak
+   * diekspor sebagai kelas, tapi cid-nya tetap ada di characters -> dirender
+   * lewat key "game_asset:<cid>" (resolver wasm memakai key apa adanya). */
+  const CATS = [
+    { name: 'tabChair', label: 'Kursi', cat: 'chair' },
+    { name: 'tabTable', label: 'Meja', cat: 'table' },
+    { name: 'tabDoor', label: 'Pintu', cat: 'door' },
+    { name: 'tabWallDecoration', label: 'Hiasan Dinding', cat: 'walldecoration' },
+    { name: 'tabDecor', label: 'Dekorasi', cat: 'decor' },
+    { name: 'tabFloorTile', label: 'Lantai', cat: 'floortile' },
+    { name: 'tabWallpaper', label: 'Wallpaper', cat: 'wallpaper' },
+    { name: 'tabFunctional', label: 'Fungsional', cat: 'functional' },
+    { name: 'tabOutdoor', label: 'Outdoor', cat: 'outdoor' },
+    { name: 'tabKitchen', label: 'Dapur', cat: 'kitchen' },
+    { name: 'tabAward', label: 'Penghargaan', cat: 'award' },
+  ];
+
+  /* nama kelas furniture asli -> kategori tombol. Dipakai hanya untuk tab
+   * "own" (isi nyata: item milik pemain), supaya filter tidak mengarang data. */
+  const CAT_RULES = [
+    ['award', /award|trophy|medal/i],
+    ['chair', /chair|stool|bench|sofa|seat/i],
+    ['table', /table|desk|countertop/i],
+    ['door', /door|saloon|gate/i],
+    ['kitchen', /stove|oven|counter|sink|fridge|freezer|kitchen|grill|fryer|hood|rack/i],
+    ['wallpaper', /wallpaper|wall ?paper/i],
+    ['floortile', /floor|tile|carpet|rug/i],
+    ['outdoor', /outdoor|garden|tree|bush|fence|patio|umbrella/i],
+    ['functional', /functional|sign|bin|trash|register|cash|machine|menu/i],
+    ['walldecoration', /painting|picture|clock|mirror|poster|wall ?art/i],
+    ['decor', /lamp|plant|flower|vase|decor|light|rug|curtain/i],
+  ];
+  function catOf(name) {
+    for (const [cat, re] of CAT_RULES) if (re.test(name)) return cat;
+    return 'decor';
+  }
+
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   function when(fn, ms = 120000) {
     return new Promise((res, rej) => {
@@ -94,7 +131,7 @@
   }
 
   /* ---- isi slot: data nyata remake ---- */
-  function itemsFor(tab) {
+  function itemsFor(tab, cat) {
     const st = window.RC_SIM?.sim?.state || null;
     if (tab === 'shop') {
       return (window.RRC?.ING || []).map(([name, price]) => ({
@@ -106,7 +143,10 @@
       const all = [...(st?.items || []), ...(st?.inventory || [])];
       const by = new Map();
       for (const it of all) if (it && it.name) by.set(it.name, (by.get(it.name) || 0) + 1);
-      return [...by].map(([name, count]) => ({ name, count, cost: 0 }));
+      const rows = [...by].map(([name, count]) => ({ name, count, cost: 0 }));
+      // filter kategori hanya di tab own: isinya item nyata milik pemain,
+      // diklasifikasi dari nama kelas furnitur SWF (bukan data karangan)
+      return cat ? rows.filter((r) => catOf(r.name) === cat) : rows;
     }
     if (tab === 'new') {
       return (window.RRC?.REC || []).map((r) => ({
@@ -142,10 +182,21 @@
     const itemTiles = [0, 1, 2].map((f) => tile('ItemButton', f, 512));
     const arrowL = [0, 1].map((f) => tile('Arrow', f, 256));
     const arrowR = [0, 1].map((f) => tile('ArrowRight', f, 256));
+    // deret kategori asli (11 tombol, semuanya 4 state up/over/down/selected)
+    const catInsts = scene.instances
+      .filter((i) => CATS.some((c) => c.name === i.name))
+      .map((i) => ({ ...i, cat: (CATS.find((c) => c.name === i.name) || {}) }))
+      .sort((a, b) => (a.depth || 0) - (b.depth || 0));
     const catTiles = new Map();
-    for (const inst of scene.instances) {
-      if (!inst.cls || !/^Button(Decor|Awards|Functional|Outside)$/.test(inst.cls)) continue;
-      catTiles.set(inst.name, [0, 1].map((f) => tile(inst.cls, f, 256)));
+    for (const inst of catInsts) {
+      const n = Math.max(1, Math.min(4, inst.states || 1));
+      const arr = [];
+      for (let f = 0; f < n; f++) {
+        let t = null;
+        try { t = tile(inst.key, f, 256); } catch { t = null; }
+        arr.push(t);
+      }
+      catTiles.set(inst.name, arr);
     }
 
     const cv = document.createElement('canvas');
@@ -155,7 +206,7 @@
     (host || document.body).append(cv);
     const g = cv.getContext('2d');
 
-    const S = { open: false, tab: 'shop', page: 0, pick: -1, hover: -1, bought: 0, drawn: 0 };
+    const S = { open: false, tab: 'shop', page: 0, pick: -1, hover: -1, bought: 0, drawn: 0, cat: null };
     let W = 1, H = 1, DPR = 1;
     function size() {
       DPR = Math.min(2, devicePixelRatio || 1);
@@ -173,14 +224,16 @@
     const sy = (y, L) => L.oy + (y - B[1]) * L.s;
 
     // instans statis diurutkan per depth (SWF menumpuk dari depth kecil)
-    const statics = scene.instances.filter((i) => i.cls && i.name !== null || i.cls === 'ItemChoosePanel')
+    const isCat = (i) => CATS.some((c) => c.name === i.name);
+    const statics = scene.instances
+      .filter((i) => (i.cls === 'ItemChoosePanel') || (i.cls && i.name !== null && !isCat(i)))
       .sort((a, b) => (a.depth || 0) - (b.depth || 0));
 
     const slots = scene.instances
       .filter((i) => /^mc_item\d+$/.test(i.name || ''))
       .sort((a, b) => Number(a.name.slice(7)) - Number(b.name.slice(7)));
 
-    function items() { return itemsFor(S.tab); }
+    function items() { return itemsFor(S.tab, S.cat); }
     function pageCount() { return Math.max(1, Math.ceil(items().length / PAGE)); }
 
     const slotRect = (inst, L) => {
@@ -190,6 +243,14 @@
     const tabRect = (inst, L) => {
       const [x0, y0, w, h] = inst.bbox;
       return { x: sx(inst.tx + x0, L), y: sy(inst.ty + y0, L), w: w * L.s, h: h * L.s };
+    };
+    // tombol kategori tanpa bbox katalog: rect dihitung dari hasil __rcBox
+    const tileRect = (inst, t, L) => ({
+      x: sx(inst.tx + t.x0, L), y: sy(inst.ty + t.y0, L), w: t.w * L.s, h: t.h * L.s,
+    });
+    const catRect = (inst, L) => {
+      const arr = (catTiles.get(inst.name) || []).filter(Boolean);
+      return arr.length ? tileRect(inst, arr[0], L) : null;
     };
 
     const txt = (t) => t && window.RCTextLayer ? window.RCTextLayer.draw(g, [t], 0, 0, 1) : 0;
@@ -250,11 +311,26 @@
           img = tabTiles[tabRec.key][on ? 2 : hot ? 1 : 0];
         } else if (inst.cls === 'Arrow') img = arrowL[S.hover === -1 ? 0 : 1] || arrowL[0];
         else if (inst.cls === 'ArrowRight') img = arrowR[S.hover === -2 ? 0 : 1] || arrowR[0];
-        else if (catTiles.has(inst.name)) img = (catTiles.get(inst.name) || [])[S.hover === -200 ? 1 : 0];
         if (!img) continue;
         const t = tabRect(inst, L);
         g.drawImage(img.cv, t.x, t.y, t.w, t.h);
       }
+
+      // deret 11 tombol kategori asli (4 state). Filter hanya berlaku di tab own,
+      // karena bahan/resep tidak punya kategori furnitur -> tombol diredupkan.
+      const catLive = S.tab === 'own';
+      catInsts.forEach((inst, ci) => {
+        const arr = (catTiles.get(inst.name) || []).filter(Boolean);
+        if (!arr.length) return;
+        const idx = S.cat === inst.cat.cat ? Math.min(3, arr.length - 1)
+          : S.hover === -300 - ci ? Math.min(1, arr.length - 1) : 0;
+        const img = arr[idx] || arr[0];
+        if (!img) return;
+        const r = tileRect(inst, img, L);
+        g.globalAlpha = catLive ? 1 : 0.45;
+        g.drawImage(img.cv, r.x, r.y, r.w, r.h);
+        g.globalAlpha = 1;
+      });
 
       // 10 slot item
       const list = items();
@@ -281,18 +357,25 @@
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = '#9fb6c9'; g.font = `${Math.round(13 * L.s)}px ${face}`;
       const tabLabel = (TABS.find((t) => t.key === S.tab) || {}).label || S.tab;
+      const catRec = CATS.find((c) => c.cat === S.cat);
       const hint = S.tab === 'shop' ? 'klik slot = beli 1'
-        : S.tab === 'own' ? 'furnitur milik pemain'
+        : S.tab === 'own' ? (catRec ? `kategori ${catRec.label}` : 'furnitur milik pemain')
           : S.tab === 'new' ? 'resep katalog asli' : 'belum ada item cash';
-      g.fillText(`${tabLabel} · ${list.length} item · ${S.page + 1}/${pageCount()} · ${hint} · klik luar = tutup`,
-        sx(335, L), sy(-222, L));
+      const catNote = S.tab === 'own' ? '' : ' · kategori khusus tab own';
+      g.fillText(`${tabLabel} · ${list.length} item · ${S.page + 1}/${pageCount()} · ${hint}${catNote} · klik luar = tutup`,
+        sx(320, L), sy(18, L));
 
       window.__shopStats = {
         open: S.open, tab: S.tab, page: S.page, pages: pageCount(), items: list.length,
         drawn: S.drawn, slots: slots.length, pick: S.pick, hover: S.hover,
         bgTris: bg.tris, bgInk: bg.ink, itemTris: itemTiles[0]?.tris ?? 0,
         itemInk: itemTiles[0]?.ink ?? 0, tabInk: TABS.map((t) => tabTiles[t.key][0]?.ink ?? 0),
-        categories: catTiles.size, sceneBounds: B, scale: +L.s.toFixed(3),
+        categories: catInsts.length, cat: S.cat, catTiles: catInsts.filter(
+          (i) => (catTiles.get(i.name) || []).some(Boolean)).length,
+        catTris: catInsts.reduce((a, i) => a + ((catTiles.get(i.name) || [])[0]?.tris ?? 0), 0),
+        catInk: catInsts.map((i) => (catTiles.get(i.name) || [])[0]?.ink ?? 0),
+        catItems: S.tab === 'own' ? list.length : null,
+        sceneBounds: B, scale: +L.s.toFixed(3),
         bought: S.bought, coins: coins(), canvas: [cv.width, cv.height],
       };
       requestAnimationFrame(draw);
@@ -310,6 +393,10 @@
       const ar = scene.instances.find((i) => i.cls === 'ArrowRight');
       if (al && inside(tabRect(al, L))) return { kind: 'page', d: -1 };
       if (ar && inside(tabRect(ar, L))) return { kind: 'page', d: 1 };
+      for (let ci = 0; ci < catInsts.length; ci++) {
+        const r = catRect(catInsts[ci], L);
+        if (r && inside(r)) return { kind: 'cat', ci };
+      }
       for (let i = 0; i < slots.length; i++) if (inside(slotRect(slots[i], L))) return { kind: 'slot', i };
       return { kind: 'out' };
     }
@@ -317,10 +404,11 @@
     function hoverOf(e) {
       const h = hit(e);
       if (h.kind === 'tab') S.hover = -100 - TABS.findIndex((t) => t.key === h.key);
+      else if (h.kind === 'cat') S.hover = -300 - h.ci;
       else if (h.kind === 'page') S.hover = h.d < 0 ? -1 : -2;
       else if (h.kind === 'slot' && items()[S.page * PAGE + h.i]) S.hover = h.i;
       else S.hover = -999;
-      cv.style.cursor = h.kind === 'out' ? 'default' : 'pointer';
+      cv.style.cursor = (h.kind === 'out' || (h.kind === 'cat' && S.tab !== 'own')) ? 'default' : 'pointer';
     }
 
     function buy(item) {
@@ -346,7 +434,16 @@
       if (!S.open) return;
       e.preventDefault();
       const h = hit(e);
-      if (h.kind === 'tab') { S.tab = h.key; S.page = 0; S.pick = -1; window.RC_AUDIO?.play?.('SfxClick'); return; }
+      if (h.kind === 'tab') { S.tab = h.key; S.page = 0; S.pick = -1; S.cat = null; window.RC_AUDIO?.play?.('SfxClick'); return; }
+      if (h.kind === 'cat') {
+        // kategori hanya bermakna di tab own (item nyata); tab lain diabaikan
+        if (S.tab !== 'own') { window.RC_AUDIO?.play?.('SfxClick'); return; }
+        const c = catInsts[h.ci]?.cat?.cat || null;
+        S.cat = S.cat === c ? null : c;
+        S.page = 0; S.pick = -1;
+        window.RC_AUDIO?.play?.('SfxClick');
+        return;
+      }
       if (h.kind === 'page') {
         S.page = Math.max(0, Math.min(pageCount() - 1, S.page + h.d));
         S.pick = -1; window.RC_AUDIO?.play?.('SfxClick'); return;
@@ -377,7 +474,7 @@
       state: S,
       tiles,
       open(tab) {
-        if (tab) { S.tab = tab; S.page = 0; }
+        if (tab) { S.tab = tab; S.page = 0; S.cat = null; }
         S.open = true; draw();
         document.dispatchEvent(new CustomEvent('rc-shop-state', { detail: { open: true } }));
         return true;

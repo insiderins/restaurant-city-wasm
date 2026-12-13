@@ -85,8 +85,30 @@ Karena itu:
 - Tata letak diambil dari SWF, bukan dikarang: `tools/gen-shop-layout.py` membaca
   `game_asset/library.json` → `www/assets/shop-layout.json` (matriks tiap instans
   `ItemChooserScene` + bbox katalog).
-- Tujuh dari 11 tombol kategori tidak punya geometri ekspor; slot yang tidak
-  punya ikon tetap dirender sebagai `mc_item` kosong + label teks.
+- **11 tombol kategori asli sudah hidup** (commit lanjutan). Tujuh di antaranya
+  (`tabChair` 2081, `tabTable` 2085, `tabDoor` 2084, `tabWallDecoration` 2097,
+  `tabFloorTile` 2094, `tabWallpaper` 2091, `tabKitchen` 2088) tidak diekspor
+  sebagai kelas, tapi `characters` tetap memuatnya. Resolver wasm
+  (`rc_build_at`, `src/lib.rs` ~1215) memakai key apa adanya saat key tidak ada
+  di peta kelas, jadi key mentah `game_asset:<cid>` merender sprite-nya tanpa
+  perlu mengubah Rust/wasm atau menambah alias ke `library.json`.
+  Bukti probe: `__rcBox('game_asset:2081;0;0;1;1;0')` = 178 tri, frame 3
+  (selected, menambah bg cid 83) = 458 tri; `2084` 277/557, `2085` 122/402,
+  `2088` 454/734, `2091` 364/644, `2094` 84/364, `2097` 407/687.
+- Keempat state tiap tombol dipakai apa adanya: 0 `up`, 1 `over` (skala
+  1.099991), 2 `down` (0.799988), 3 `selected` (bg cid 83 + skala 1.1).
+  `tools/gen-shop-layout.py` sekarang menulis `key`, `states`, `stateLabels`
+  per instans (bukan hanya kelas).
+- Kategori berfungsi sebagai filter di tab `own` (satu-satunya tab berisi
+  furnitur nyata milik pemain); klasifikasi memakai regex nama kelas SWF nyata
+  (`Chair01`, `WhiteTable1x1`, `Stove01`, `DoubleSaloonDoorAnim`, …). Di tab
+  `shop`/`new`/`cash` tombol diredupkan (`globalAlpha 0.45`) dan klik diabaikan,
+  karena bahan/resep tidak punya kategori furnitur — data tidak dikarang.
+- Hint status dipindah ke bawah panel (y `+18`): baris `-222.8` kini terisi
+  penuh 11 tombol, jadi teks di posisi lama menimpa ikon.
+- `tools/coinfx.cjs` diperbaiki: pop skala hanya 3 frame (~120 ms) sehingga
+  polling 70 ms bisa melewatinya. Kini transform direkam `MutationObserver`
+  (menangkap 1.2) — sebelumnya FAIL semu `tidak ada pop skala > 1.05`.
 - `game_asset` dimuat lazy di `shop.js` hanya saat panel dibuka, karena halaman
   game default hanya memuat `indoor_asset` (memuat `game_asset` di awal
   menambah 1.471 kelas dan pernah mengganggu scene).
