@@ -1,138 +1,200 @@
-/* Preloader rc-lite — rekonstruksi layar loading Restaurant City (preloader_asset.swf)
-   Geometri & warna diambil dari SWF asli:
-     sprite 13 "wave": shape 11 = #35c0e9 (belakang), shape 12 = #00c1eb (depan)
-     tile 1000 x 125.6 px, geser 17.25 px/frame @ 25 fps = 431.25 px/s -> 2.3188 s / 1000 px
-   Font wordmark: Fontdinerdotcom Huggable (font asli RC, diekstrak dari game_asset.swf). */
-
-@font-face{
-  font-family:"RC Huggable";
-  src:url("fontdinerdotcom-huggable.ttf") format("truetype");
-  font-weight:400; font-style:normal; font-display:swap;
-}
+/* preloader.css — rekonstruksi 1:1 layar loading Restaurant City asli.
+ *
+ * Ground truth: original/imported-assets/_swflib_preloader_asset.swf_library.json.bin
+ *   SWF preloader_asset.swf, 25 fps, scene PreloadingScene (cid 27) = 200 frame,
+ *   stage 760x600 (koordinat SWF -> CSS: x+380, y+300).
+ *   label: loading=45, complete=145, init=165, init_complete=190.
+ *
+ * Timeline asli yang dipakai di sini (frame -> waktu 25 fps):
+ *   f1     depth 1  cid 9  latar putih 760x600
+ *   f1     depth 3  cid 8  banner 500x150 (#d0d0d0) di (-270, 0)
+ *   f1     depth 16 cid 13 gelombang 2 tile cid 11, geser 8.625 px/frame,
+ *          clipDepth 31 -> dipakai sebagai masker untuk depth 17..31
+ *   f4-f10 depth 5  cid 15 wordmark playfish: scale 1.35 -> 1.5, ty -99.85 -> -100
+ *   f6-f10 depth 59 cid 16 teks "loading": scale 0.8 -> 1.0 di (0, -39.3)
+ *   f45    depth 19 cid 24 wordmark state complete (cid 23) dipasang, DI-CLIP gelombang
+ *   f46    gelombang mulai naik: ty 2.95 -> -102.05 (linear, 98 frame = 3.92 s)
+ *   f145   depth 5 (wordmark biasa) dilepas
+ *   f145-153 teks "loading" mengecil 1.0 -> 0.8 lalu hilang di f154
+ *   f156-165 wordmark complete mengecil 1.5 -> 1.4
+ *   f157   depth 28 cid 26 "Initializing..." di (0.25, -39.3), juga DI-CLIP gelombang
+ *
+ * Konsekuensi desain yang penting: wordmark cid 23 punya isi huruf berwarna
+ * #35c0e9 (sama dengan gelombang) sehingga di atas gelombang hurufnya terbaca
+ * sebagai knockout/outline putih — tapi HANYA di dalam area gelombang, karena
+ * clipDepth 31. Klip itu direplikasi dengan CSS mask (mask-image = wave.svg)
+ * yang ikut naik bersama gelombang.
+ *
+ * Semua SVG (wordmark, teks, gelombang, banner) diekstrak dari shape pack SWF
+ * asli lewat tools/gen-preloader-svg.py.
+ */
 
 #rc-preloader{
-  position:fixed; inset:0; z-index:9999;
-  background:#ffffff;
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
-  font-family:Arial,Helvetica,"Helvetica Neue",sans-serif;
-  color:#0e2b36;
-  transition:opacity .6s ease;
-  -webkit-font-smoothing:antialiased;
+  position:fixed; inset:0; z-index:9000; overflow:hidden; background:#fff;
+  --pf-k:1;                 /* skala stage 760x600 ke viewport */
+  --pf-speed:4;             /* 1 = kecepatan asli 25 fps (lihat ?pf=faithful) */
+  --pf-wave-y:238.17px;     /* tepi atas gelombang di koordinat stage */
+  --pf-rise:calc(3.92s / var(--pf-speed));    /* f46 -> f143 */
+  --pf-scroll:calc(4.64s / var(--pf-speed));  /* 1000.2 px @ 8.625 px/frame */
+  transition:opacity .45s ease, visibility .45s;
+  -webkit-mask-repeat:no-repeat;
 }
-#rc-preloader.rc-out{opacity:0; pointer-events:none}
-#rc-preloader[hidden]{display:none}
+#rc-preloader.rc-out{ opacity:0; visibility:hidden; pointer-events:none }
 
-/* ---------- panggung tengah ---------- */
-#rc-preloader .rc-stage{
-  position:relative; z-index:2;
-  display:flex; flex-direction:column; align-items:center;
-  transform:translateY(-4vh);
-  padding:0 24px;
-}
-
-#rc-preloader .rc-logo{
-  font-family:"RC Huggable",Georgia,"Times New Roman",serif;
-  font-size:clamp(30px,5.4vw,58px);
-  line-height:1.12;
-  color:#35c0e9;
-  letter-spacing:.01em;
-  text-align:center;
-  text-shadow:
-    0 1px 0 #ffffff,
-    0 2px 0 #d9f4fc,
-    0 3px 0 #bfeaf6,
-    0 5px 12px rgba(0,148,190,.18);
+/* stage asli 760x600, diskalakan menutup viewport; origin = pusat scene */
+#rc-preloader .pf-stage{
+  position:absolute; left:50%; top:50%; width:760px; height:600px;
+  transform:translate(-50%,-50%) scale(var(--pf-k));
+  transform-origin:center center;
 }
 
-#rc-preloader .rc-sub{
-  margin-top:8px;
-  font-size:11px; letter-spacing:.34em; text-transform:uppercase;
-  color:#9dc4d1;
+/* lapisan scene (left/top = koordinat SWF + 380/300) */
+#rc-preloader .pf-layer{ position:absolute; display:block }
+
+#rc-preloader .pf-bg{ left:0; top:0; width:760px; height:600px; background:#fff }
+
+#rc-preloader .pf-banner{
+  left:110px; top:300px; width:500px; height:150px;
+  background:url(banner.svg) center/100% 100% no-repeat;
 }
 
-/* ---------- bar progres ---------- */
-#rc-preloader .rc-bar{
-  --w:min(330px,64vw);
-  width:var(--w); height:10px;
-  margin-top:26px;
-  background:#eff9fc;
-  border:1px solid #d5eff7;
-  border-radius:999px;
-  overflow:hidden;
-  box-shadow:inset 0 1px 2px rgba(0,116,148,.10);
+/* gelombang: container di (-2.05, +2.95) = (377.95, 302.95); 2 tile 1000.2x129.55 */
+#rc-preloader .pf-wave{ position:absolute; left:377.95px; top:302.95px; width:0; height:0 }
+#rc-preloader .pf-wave i{
+  position:absolute; top:-64.775px; width:1000.2px; height:129.55px;
+  background:url(wave.svg) 0 0/1000.2px 129.55px no-repeat;
+  animation:pf-wave-scroll var(--pf-scroll) linear infinite;
 }
-#rc-preloader .rc-fill{
-  display:block; height:100%; width:var(--p,0%);
-  background:linear-gradient(90deg,#00c1eb 0%,#35c0e9 100%);
-  border-radius:999px;
-  box-shadow:0 0 10px rgba(0,193,235,.55);
-  transition:width .28s ease-out;
-}
-#rc-preloader .rc-meta{
-  width:min(330px,64vw);
-  margin-top:9px;
-  display:flex; align-items:baseline; justify-content:space-between; gap:12px;
-  font-size:11px; letter-spacing:.08em;
-  color:#8fb6c4;
-}
-#rc-preloader .rc-pct{ font-variant-numeric:tabular-nums; color:#3f9cb8; font-weight:700 }
-#rc-preloader .rc-note{
-  overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
-  max-width:70%; text-align:right;
+#rc-preloader .pf-wave i:nth-child(1){ left:-1000.2px }
+#rc-preloader .pf-wave i:nth-child(2){ left:0px }
+@keyframes pf-wave-scroll{
+  from{ transform:translateX(0) }
+  to  { transform:translateX(-1000.2px) }
 }
 
-/* ---------- gelombang bawah ---------- */
-#rc-preloader .rc-waves{
-  position:absolute; left:0; right:0; bottom:0; z-index:1;
-  height:126px; overflow:hidden; pointer-events:none;
+/* klip: elemen berisi wordmark complete + "Initializing..." yang hanya terlihat
+   di dalam area gelombang (meniru clipDepth 31 di SWF). Mask naik bersama gelombang. */
+#rc-preloader .pf-clip{
+  position:absolute; inset:0; pointer-events:none;
+  -webkit-mask-image:url(wave.svg); mask-image:url(wave.svg);
+  -webkit-mask-repeat:repeat-x; mask-repeat:repeat-x;
+  -webkit-mask-size:1000.2px 129.55px; mask-size:1000.2px 129.55px;
+  -webkit-mask-position-x:0; mask-position-x:0;
+  -webkit-mask-position-y:var(--pf-wave-y); mask-position-y:var(--pf-wave-y);
+  animation:pf-mask-scroll var(--pf-scroll) linear infinite;
 }
-#rc-preloader .rc-w{
-  position:absolute; left:0; bottom:-2px; width:100%; height:126px;
-  background-repeat:repeat-x;
-  background-size:1000px 126px;
-  will-change:background-position;
-  animation:rc-wave 2.3188s linear infinite;
+@keyframes pf-mask-scroll{
+  from{ -webkit-mask-position-x:0; mask-position-x:0 }
+  to  { -webkit-mask-position-x:-1000.2px; mask-position-x:-1000.2px }
 }
-#rc-preloader .rc-w-back{
-  background-image:url("wave-back.svg");
-  background-position-x:0px;
-  opacity:.95;
+
+/* wordmark playfish (cid 14, depth 5): f4 scale 1.35 -> f10 scale 1.5 */
+#rc-preloader .pf-logo{
+  left:236.125px; top:166.65px; width:287.75px; height:66.7px;
+  transform-origin:center center;
+  animation:pf-logo-in calc(.24s / var(--pf-speed)) linear calc(.12s / var(--pf-speed)) both;
 }
-#rc-preloader .rc-w-front{
-  background-image:url("wave-front.svg");
-  background-position-x:-420px;
-  animation-delay:-1.03s;
+@keyframes pf-logo-in{
+  from{ transform:scale(1.35); opacity:.5 }
+  to  { transform:scale(1.5);  opacity:1 }
 }
-@keyframes rc-wave{
-  from{background-position-x:0px}
-  to{background-position-x:1000px}
+
+/* teks "loading" (cid 16, depth 59): f6 scale .8 alpha 0 -> f10 scale 1 alpha 1 */
+#rc-preloader .pf-loading{
+  left:336.75px; top:248.975px; width:86.5px; height:23.45px;
+  transform-origin:center center;
+  animation:pf-loading-in calc(.16s / var(--pf-speed)) linear calc(.20s / var(--pf-speed)) both;
 }
+@keyframes pf-loading-in{
+  from{ transform:scale(.8); opacity:0 }
+  to  { transform:scale(1);  opacity:1 }
+}
+
+/* wordmark state complete (cid 23, depth 19) — di dalam .pf-clip, jadi hanya
+   tampak saat gelombang menutupinya. Skala awal 1.5 sama dengan wordmark biasa. */
+#rc-preloader .pf-logo-done{
+  left:236.125px; top:166.65px; width:287.75px; height:66.7px;
+  transform-origin:center center; transform:scale(1.5);
+}
+/* "Initializing..." (cid 25, depth 28) — juga di dalam .pf-clip */
+#rc-preloader .pf-init{
+  left:309.5px; top:248.975px; width:141.75px; height:23.45px;
+  transform-origin:center center; opacity:0;
+}
+
+/* ---------------------------------------------------------------- fase complete
+ * Dipicu preloader.js saat scene siap (class pf-done), setara frame 45 SWF:
+ * gelombang naik 104 px, mask ikut naik, wordmark berganti varian complete,
+ * "loading" mengecil lalu hilang, sesudah gelombang tenang "Initializing..." muncul. */
+#rc-preloader.pf-done .pf-wave{ animation:pf-wave-rise var(--pf-rise) linear forwards }
+@keyframes pf-wave-rise{
+  from{ transform:translateY(0) }
+  to  { transform:translateY(-104px) }
+}
+
+#rc-preloader.pf-done .pf-clip{
+  animation:
+    pf-mask-scroll var(--pf-scroll) linear infinite,
+    pf-mask-rise var(--pf-rise) linear forwards;
+}
+@keyframes pf-mask-rise{
+  from{ -webkit-mask-position-y:238.17px; mask-position-y:238.17px }
+  to  { -webkit-mask-position-y:134.17px; mask-position-y:134.17px }
+}
+
+#rc-preloader.pf-done .pf-loading{
+  animation:pf-loading-out calc(.36s / var(--pf-speed)) linear var(--pf-rise) forwards;
+}
+@keyframes pf-loading-out{
+  0%  { transform:scale(1);   opacity:1 }
+  70% { transform:scale(.85); opacity:1 }
+  100%{ transform:scale(.80); opacity:0 }
+}
+
+#rc-preloader.pf-done .pf-logo-done{
+  animation:pf-logo-done-shrink calc(.84s / var(--pf-speed)) linear var(--pf-rise) forwards;
+}
+@keyframes pf-logo-done-shrink{
+  from{ transform:scale(1.5) }
+  to  { transform:scale(1.4) }
+}
+
+/* f157 = 4.44 s setelah f46; gelombang tenang di 3.92 s -> selisih .52 s */
+#rc-preloader.pf-done .pf-init{
+  animation:pf-init-in calc(.30s / var(--pf-speed)) linear
+            calc(var(--pf-rise) + .52s / var(--pf-speed)) forwards;
+}
+@keyframes pf-init-in{
+  from{ opacity:0; transform:scale(1.08) }
+  to  { opacity:1; transform:scale(1) }
+}
+
+/* status error (app.js menulis "ERROR ..." ke #hud): tampilkan pesan asli RC */
+#rc-preloader .pf-err{
+  position:absolute; left:50%; top:50%; width:620px; transform:translate(-50%,-50%);
+  display:none; font:12px/20px Arial, Helvetica, sans-serif; color:#35c0e9; text-align:center;
+}
+#rc-preloader.rc-err .pf-err{ display:block }
+#rc-preloader.rc-err .pf-loading,
+#rc-preloader.rc-err .pf-init{ display:none }
+
+/* hormati preferensi kurangi gerak: tampilkan state akhir tanpa animasi */
 @media (prefers-reduced-motion:reduce){
-  #rc-preloader .rc-w{animation:none}
-}
-
-/* ---------- footer tip asli ---------- */
-#rc-preloader .rc-foot{
-  position:absolute; left:0; right:0; bottom:calc(126px + 18px); z-index:2;
-  text-align:center;
-  font-size:13px; color:#35c0e9;
-  font-family:"RC Huggable",Georgia,serif;
-  letter-spacing:.01em;
-}
-
-/* ---------- state gagal ---------- */
-#rc-preloader.rc-err .rc-bar{background:#fff1f1; border-color:#f3c9c9}
-#rc-preloader.rc-err .rc-fill{width:100%; background:#ef7b7b; box-shadow:none}
-#rc-preloader.rc-err .rc-pct{color:#d25454}
-#rc-preloader.rc-err .rc-note{
-  display:block; max-width:none; white-space:normal; text-align:center;
-  color:#c0392b; letter-spacing:0; font-size:12px; line-height:1.5;
-}
-#rc-preloader.rc-err .rc-meta{flex-direction:column; align-items:center; gap:6px}
-
-/* layar sempit: pipa gelombang diperkecil vertikal (scaleY) supaya period 1000px tetap utuh
-   dan animasi tidak "patah" — jangan ubah background-size, itu memutus tile 1000px. */
-@media (max-width:560px){
-  #rc-preloader .rc-waves{transform:scaleY(.76); transform-origin:bottom center}
-  #rc-preloader .rc-foot{bottom:calc(126px * .76 + 14px); font-size:11px}
+  #rc-preloader .pf-wave{ transform:translateY(-104px) }
+  #rc-preloader .pf-wave i,
+  #rc-preloader .pf-clip,
+  #rc-preloader .pf-logo,
+  #rc-preloader .pf-loading,
+  #rc-preloader.pf-done .pf-wave,
+  #rc-preloader.pf-done .pf-clip,
+  #rc-preloader.pf-done .pf-loading,
+  #rc-preloader.pf-done .pf-logo-done,
+  #rc-preloader.pf-done .pf-init{ animation:none }
+  #rc-preloader .pf-logo{ transform:scale(1.5); opacity:1 }
+  #rc-preloader .pf-loading{ transform:scale(1); opacity:1 }
+  #rc-preloader .pf-clip{
+    -webkit-mask-position-y:134.17px; mask-position-y:134.17px;
+  }
+  #rc-preloader .pf-logo-done{ transform:scale(1.4) }
+  #rc-preloader .pf-init{ opacity:1 }
 }

@@ -1,7 +1,17 @@
-/* preloader.js — layar loading rc-lite dengan progres nyata.
+/* preloader.js — overlay loading 1:1 dengan preloader_asset.swf asli.
+ *
  * Dimuat SEBELUM app.js supaya bisa membungkus window.fetch dan menghitung byte
- * aset boot (rc_lite.wasm, *.pack.json, <lib>/library.json) lewat ReadableStream clone.
- * Tidak menyentuh app.js: sinyal siap dibaca dari window.RCView + window.__rcStats.
+ * aset boot (rc_lite.wasm, *.pack.json, <lib>/library.json) lewat ReadableStream
+ * clone. Tidak menyentuh app.js: sinyal siap dibaca dari window.RCView +
+ * window.__rcStats.
+ *
+ * Tidak ada angka/persentase di layar karena SWF aslinya juga tidak punya; progres
+ * byte hanya jadi penentu kapan fase complete (gelombang naik 104 px, wordmark
+ * berganti ke varian cid 23, teks "Initializing..." muncul) dijalankan.
+ *
+ * Kecepatan: SWF asli 25 fps (gelombang naik 3.92 s). Default overlay memakai 4x
+ * lebih cepat supaya boot yang cuma ratusan milidetik tidak tertahan; tambahkan
+ * ?pf=faithful di URL untuk timeline asli 1:1.
  */
 (function () {
   'use strict';
@@ -9,14 +19,30 @@
   var el = document.getElementById('rc-preloader');
   if (!el) return;
 
+  // ?pf=faithful -> timeline asli 25 fps; ?pf=1|2|4|8 -> pengali kecepatan.
+  var qs = /[?&]pf=([a-z0-9.]+)/i.exec(location.search);
+  var speed = 4;
+  if (qs) {
+    if (qs[1].toLowerCase() === 'faithful') speed = 1;
+    else { var n = parseFloat(qs[1]); if (n > 0 && n <= 16) speed = n; }
+  }
+  el.style.setProperty('--pf-speed', String(speed));
+  var RISE_MS = 3920 / speed;          // frame 46 -> 143 = 98 frame @25 fps
+
   // sudut pandang test / debug
-  var api = { ready: false, hidden: false, progress: 0, stage: 'init', hide: hide };
+  var api = { ready: false, hidden: false, progress: 0, stage: 'init', speed: speed, hide: hide };
   window.__rcPreloader = api;
 
-  var fill = el.querySelector('.rc-fill');
-  var pctEl = el.querySelector('.rc-pct');
-  var noteEl = el.querySelector('.rc-note');
   var hud = document.getElementById('hud');
+
+  // ---------------------------------------------------------------- ukuran stage
+  // Stage asli 760x600 (scene PreloadingScene), diskalakan menutup viewport.
+  function fit() {
+    var k = Math.max(window.innerWidth / 760, window.innerHeight / 600);
+    el.style.setProperty('--pf-k', k.toFixed(4));
+  }
+  fit();
+  window.addEventListener('resize', fit);
 
   // ---------------------------------------------------------------- konstanta
   // Ukuran asli aset boot (byte) — dipakai kalau HEAD/content-length tidak tersedia.
@@ -35,8 +61,8 @@
     started[KEY_ORDER[i]] = false; doneKey[KEY_ORDER[i]] = false;
   }
 
-  var shown = 0;       // nilai bar yang sedang tampil (animasi halus)
-  var target = 0;      // nilai bar tujuan
+  var shown = 0;       // nilai progres yang sedang tampil (animasi halus)
+  var target = 0;      // nilai progres tujuan
   var byteDone = false;
   var labels = { wasm: 'rc_lite.wasm', pack: 'paket ruangan', library: 'library' };
   var activeKey = null;
@@ -73,9 +99,8 @@
     return t;
   }
 
-  function setTarget(v, label) {
+  function setTarget(v) {
     target = Math.max(shown, Math.min(100, v));
-    if (label) noteEl.textContent = label;
   }
 
   // ---------------------------------------------------------------- render
@@ -88,10 +113,7 @@
     } else {
       shown += d * 0.22;
     }
-    var p = Math.round(shown);
-    el.style.setProperty('--p', shown.toFixed(2) + '%');
-    pctEl.textContent = p + '%';
-    api.progress = p;
+    api.progress = Math.round(shown);
     if (shown !== target && !api.hidden) raf = requestAnimationFrame(tick);
   }
 
@@ -111,14 +133,13 @@
     }
 
     if (!byteDone) {
-      var label = 'memuat ' + (labels[activeKey] || 'aset') + '…';
-      setTarget(frac * BYTE_SPAN, label);
+      setTarget(frac * BYTE_SPAN);
       paint();
       return;
     }
 
     // fase decode/render: byte sudah lengkap, kerja tekstur+scene tidak bisa diukur
-    // langsung, jadi bar merangkak pelan dan berhenti di 96% sampai scene siap.
+    // langsung, jadi gelombang merangkak pelan dan berhenti di 96% sampai scene siap.
     api.stage = 'scene';
     creep();
   }
@@ -131,16 +152,11 @@
         clearInterval(creepTimer); creepTimer = 0;
         return;
       }
-      setTarget(Math.min(96, target + 0.8), sceneNote());
+      setTarget(Math.min(96, target + 0.8));
       paint();
     }, 220);
-    setTarget(Math.max(target, BYTE_SPAN + 1), sceneNote());
+    setTarget(Math.max(target, BYTE_SPAN + 1));
     paint();
-  }
-
-  function sceneNote() {
-    if (window.RCView) return 'membangun scene…';
-    return 'menyiapkan tekstur…';
   }
 
   // ---------------------------------------------------------------- hitung byte
@@ -184,7 +200,7 @@
     }
   }
 
-  // HEAD awal untuk mengetahui total byte sebelum GET pertama (progress dari 0).
+  // HEAD awal untuk mengetahui total byte sebelum GET pertama (progres dari 0).
   function probe() {
     if (!window.fetch) return;
     KEY_ORDER.forEach(function (k) {
@@ -220,22 +236,18 @@
   }
 
   // ukuran pack/library tidak bisa di-HEAD dari sini (nama LIB baru diketahui nanti),
-  // jadi pasang fallback lebih besar untuk pack agar bar tidak "lompat mundur".
+  // jadi pasang fallback lebih besar untuk pack agar gelombang tidak "lompat mundur".
   probe();
-  setTarget(0.6, 'menghubungkan…');
+  setTarget(0.6);
   paint();
 
   // ---------------------------------------------------------------- siap / gagal
   var readyFrames = 0;
-  var readyAt = 0;
   var startedAt = Date.now();
 
   function hide() {
     if (api.hidden || !el) return;
     api.hidden = true;
-    if (noteEl) noteEl.textContent = 'selesai';
-    if (fill) el.style.setProperty('--p', '100%');
-    if (pctEl) pctEl.textContent = '100%';
     el.classList.add('rc-out');
     var gone = function () { if (el && el.parentNode) el.parentNode.removeChild(el); };
     el.addEventListener('transitionend', gone, { once: true });
@@ -243,11 +255,25 @@
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
   }
 
+  // state complete (class pf-done) = frame 45 SWF: gelombang naik 104 px sambil
+  // membuka varian cid 23 yang di-clip, "loading" mengecil lalu hilang, dan
+  // "Initializing..." (cid 25) muncul setelah gelombang tenang.
+  // Overlay ditutup begitu gelombang selesai naik.
+  function complete() {
+    api.progress = 100;
+    el.classList.add('pf-done');
+    api.stage = 'complete';
+    setTimeout(hide, RISE_MS + 360);
+  }
+
   function fail(msg) {
     el.classList.add('rc-err');
     api.stage = 'error';
-    noteEl.textContent = msg;
-    pctEl.textContent = '—';
+    var errEl = el.querySelector('.pf-err');
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.title = msg;
+    }
     if (creepTimer) { clearInterval(creepTimer); creepTimer = 0; }
   }
 
@@ -269,7 +295,7 @@
     if (hud) {
       var t = (hud.textContent || '').trim();
       if (t.indexOf('ERROR ') === 0) {
-        fail(t.slice(0, 220));
+        fail(t.slice(5).trim() || 'Gagal memuat.');
         return; // jangan telan pesan; overlay tetap tampil dengan error
       }
     }
@@ -280,11 +306,9 @@
       if (readyFrames >= 3 && Date.now() - startedAt > 450) {
         api.ready = true;
         if (creepTimer) { clearInterval(creepTimer); creepTimer = 0; }
-        target = 100; shown = Math.max(shown, 99);
-        noteEl.textContent = 'selesai';
+        target = 100; shown = 100;
         paint();
-        readyAt = Date.now();
-        setTimeout(hide, 260);
+        complete();
         return;
       }
     } else {

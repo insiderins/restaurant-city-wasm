@@ -40,30 +40,32 @@
   #tip.on{opacity:1}
   @media (max-width:720px){ #ui{max-width:70vw} #hud{display:none} }
 </style>
-<link rel="stylesheet" href="preloader/preloader.css?v=20261213b">
+<link rel="stylesheet" href="preloader/preloader.css?v=20261213d">
 <link rel="stylesheet" href="hud.css?v=20261213b">
 <link rel="stylesheet" href="rc-theme.css?v=20261213b">
 <link rel="stylesheet" href="tutorial.css?v=20261213b">
 <link rel="stylesheet" href="garden.css?v=20261213b">
 </head>
 <body>
-<!-- Preloader: overlay loading yang direkonstruksi dari preloader_asset.swf asli.
-     Teks, gelombang, dan font wordmark berasal dari aset RC (lihat www/preloader/). -->
+<!-- Preloader: rekonstruksi 1:1 PreloadingScene (cid 27) dari preloader_asset.swf asli.
+     Urutan elemen = urutan depth SWF: latar (1) -> banner (3) -> wordmark playfish (5)
+     -> gelombang (16) -> wordmark complete + "Initializing..." (19/28, DI-CLIP gelombang)
+     -> teks "loading" (59). Semua bentuk diekstrak tools/gen-preloader-svg.py; stage
+     760x600 @25 fps. Lihat www/preloader/preloader.css untuk timeline per frame. -->
 <div id="rc-preloader" role="status" aria-live="polite" aria-label="Memuat Restaurant City">
-  <div class="rc-waves" aria-hidden="true">
-    <i class="rc-w rc-w-back"></i>
-    <i class="rc-w rc-w-front"></i>
-  </div>
-  <div class="rc-stage">
-    <div class="rc-logo">Restaurant City</div>
-    <div class="rc-sub">rc-lite &middot; rust/wasm</div>
-    <div class="rc-bar"><span class="rc-fill"></span></div>
-    <div class="rc-meta">
-      <span class="rc-pct">0%</span>
-      <span class="rc-note">menghubungkan…</span>
+  <div class="pf-stage">
+    <div class="pf-layer pf-bg"></div>
+    <div class="pf-layer pf-banner"></div>
+    <img class="pf-layer pf-logo" src="preloader/logo.svg" alt="" width="287.75" height="66.7" decoding="sync">
+    <div class="pf-wave" aria-hidden="true"><i></i><i></i></div>
+    <!-- depth 19 & 28: hanya tampak di dalam area gelombang (clipDepth 31) -->
+    <div class="pf-clip" aria-hidden="true">
+      <img class="pf-layer pf-logo-done" src="preloader/logo-complete.svg" alt="" width="287.75" height="66.7" decoding="sync">
+      <img class="pf-layer pf-init" src="preloader/word-initializing.svg" alt="" width="141.75" height="23.45" decoding="sync">
     </div>
+    <img class="pf-layer pf-loading" src="preloader/word-loading.svg" alt="" width="86.5" height="23.45" decoding="sync">
+    <p class="pf-err">We&#39;re currently unable to establish a connection to Restaurant City.</p>
   </div>
-  <div class="rc-foot">Enjoy this Playfish game? Then bookmark it!</div>
 </div>
 <canvas id="c"></canvas>
 <canvas id="rain"></canvas>
@@ -244,7 +246,7 @@
 </div>
 
 <script src="scene.js?v=20261213b"></script>
-<script src="preloader/preloader.js?v=20261213b"></script>
+<script src="preloader/preloader.js?v=20261213d"></script>
 <script src="app.js?v=20261213b"></script>
 <script src="ui.js?v=20261213f"></script>
 <script src="data.js?v=20261213b"></script>

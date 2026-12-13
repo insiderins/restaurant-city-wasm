@@ -183,3 +183,44 @@ Karena itu:
 - Catatan ukur: state tombol `up/over/down` hanya beda **warna** (alpha sama),
   jadi asersi checker memakai signature RGB, bukan hitung tinta (tinta tetap
   6804 di kedua state).
+### Preloader 1:1 dari `preloader_asset.swf`
+
+- Sumber ground truth: `original/imported-assets/_swflib_preloader_asset.swf_library.json.bin`
+  (scene `PreloadingScene` cid 27) + `_swflib_preloader_asset.swf_shapes.pack.json.bin`.
+  SWF 760x600, 25 fps, 200 frame, latar putih, label `loading=45`,
+  `complete=145`, `init=165`, `init_complete=190`.
+- Isi scene asli (bukan tebakan): wordmark **playfish** (shape cid 14, depth 5,
+  f4 scale 1.35 -> f10 1.5), teks **loading** (cid 16, depth 59, `#35c0e9` solid),
+  banner abu 500x150 `#d0d0d0` di depth 3, gelombang 2 tile (cid 11/13, depth 16,
+  geser 8.625 px/frame), wordmark complete cid 23 (depth 19), teks
+  **Initializing...** cid 25 (depth 28), maskot cid 30 hanya di tip bookmark.
+  Tidak ada angka persentase di SWF — jadi overlay juga tidak menampilkan angka.
+- **`clipDepth: 31` pada gelombang adalah masker.** Depth 17..31 (cid 23 & 25)
+  hanya terlihat di dalam area gelombang; warna isi huruf cid 23 =
+  `#35c0e9` (sama dengan gelombang) sehingga di atas gelombang terbaca
+  putih/knockout. Direplikasi CSS `mask-image: wave.svg` pada `.pf-clip`
+  (+ `mask-position-x/y` terpisah; dukungan Chromium sudah diuji) yang ikut
+  naik bersama gelombang.
+- Konsekuensi urutan depth: teks "loading" (59) ada **di atas** gelombang,
+  jadi saat gelombang naik teks itu autentik "tenggelam" — bukan bug.
+- Semua SVG (`logo.svg`, `logo-complete.svg`, `word-loading.svg`,
+  `word-initializing.svg`, `wave.svg`, `banner.svg`) diekstrak dari shape pack
+  asli lewat `tools/gen-preloader-svg.py` (viewBox terpusat di origin SWF, jadi
+  CSS cukup memakai matriks PlaceObject asli). Tidak ada artwork karangan.
+- Timeline fase complete (dari frame SWF): gelombang naik **linear 104 px**
+  dari f46 -> f143 (3,92 s), wordmark cid 23 mengecil 1.5 -> 1.4 (f156-165),
+  "loading" 1.0 -> 0.8 lalu hilang (f145-154), "Initializing..." muncul f157
+  (`+0,52 s` setelah gelombang tenang). Default overlay memakai `--pf-speed:4`
+  agar boot cepat; `?pf=faithful` = timeline 25 fps persis.
+- Verifikasi terukur (bukan hanya screenshot): geometri state loading cocok
+  dengan SWF — logo `164.19,149.97` (431.63x100.03), loading `336.75,248.97`,
+  banner `110,300`; state complete: gelombang & mask di `y=134.17` (naik 104),
+  wordmark complete skala 1.4, init opacity 1, loading hilang. Knockout terbukti
+  dari piksel: 82% area huruf berwarna biru gelombang, ~5% garis putih.
+- Bukti visual: `docs/preloader-loading.png`, `docs/preloader-wave.png`,
+  `docs/preloader-complete.png` (dibuat `tools/preloadershot.cjs`).
+- Gotcha yang sudah kena: (1) `.pf-wave` tanpa `position:absolute` membuat
+  gelombang nyangkut di atas layar; (2) harness `file://` membuat `logo.svg`
+  dan `word-loading.svg` 404 sehingga terlihat seperti aset rusak — pakai
+  server statis + `<base href>`; (3) `logo.svg` sah "hampir kosong" bila
+  dibuka sendiri karena viewBox terpusat origin SWF.
