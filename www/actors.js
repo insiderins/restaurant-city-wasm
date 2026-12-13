@@ -183,6 +183,7 @@
 
   let badFrame = 0, lastTime = performance.now();
   let lastPrune = 0;
+  let lastBubbleFont = '';                               // font yang dipakai bubble terakhir (probe headless)
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -267,8 +268,16 @@
 
   function bubble(x, y, text, bg, fg) {
     ctx.save();
-    ctx.font = 'bold 16px system-ui, sans-serif';
+    // Font asli Restaurant City (media/19_...Huggable.ttf via @font-face hud.css),
+    // bukan font sistem: teks canvas harus sama dengan HUD DOM.
+    const face = (window.RCTextLayer && window.RCTextLayer.faceOf('Fontdinerdotcom Huggable'))
+      || "'Huggable', 'Trebuchet MS', sans-serif";
+    ctx.font = `600 16px ${face}`;
+    lastBubbleFont = ctx.font;                           // ctx.restore() mengembalikan font lama, jadi simpan di sini
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    // Ukur dengan font asli; bila font belum selesai dimuat, `fonts.check` false
+    // dan lebar fallback dipakai — bubble digambar ulang tiap frame, jadi
+    // setelah font siap lebarnya ikut terkoreksi sendiri.
     const w = Math.max(22, ctx.measureText(text).width + 14);
     ctx.fillStyle = bg;
     ctx.strokeStyle = '#00000022'; ctx.lineWidth = 1;
@@ -277,12 +286,24 @@
     ctx.restore();
   }
 
+  // Muat font asli sejak awal supaya lebar bubble sudah benar saat frame
+  // pertama staff berstatus waiting/ready (canvas tidak menunggu layout DOM).
+  if (document.fonts && document.fonts.load) {
+    Promise.all([
+      document.fonts.load('600 16px Huggable'),
+      document.fonts.load('16px Huggable'),
+    ]).catch(() => {});
+  }
+
   requestAnimationFrame(frame);
 
   // Probe untuk verifikasi headless: posisi render vs target, kecepatan, fase.
   window.RC_ACTORS = {
     canvas: cv,
     tuning: { LERP, WALK_EPS, CADENCE, PHASE0 },
+    // Uji visual headless: gambar bubble di posisi layar tertentu tanpa
+    // menunggu status staff (font asli vs fallback jadi bisa dibuktikan).
+    bubbleAt: (x, y, text) => { bubble(x, y, text, '#ffffff', '#604421'); return lastBubbleFont; },
     inspect: () => [...states.entries()].map(([key, s]) => ({
       key, mode: s.mode, rx: +s.rx.toFixed(4), ry: +s.ry.toFixed(4),
       tx: s.tx, ty: s.ty, speed: +s.speed.toFixed(4), phase: +s.phase.toFixed(4),
