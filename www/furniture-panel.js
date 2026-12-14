@@ -1,249 +1,243 @@
-/* furniture-panel.js — dock toko furnitur & dekorasi ala Restaurant City asli (1000438823.jpg).
- * Ruangan restoran tetap terlihat di atas; dock putih di bawah menampilkan 11 tab kategori,
- * sub-tab NEW!/SHOP/RC Cash/Inventory, grid 2x6 sprite asli indoor_asset, dan tombol ✓ Done.
- * API: window.RC_FURN = { open, close, toggle, isOpen }
+/* furniture-panel.js — Decorate / Furniture Shop bottom dock rendered 100% from
+ * SWF ItemChooserScene2 (cid 2099) + restaurant-catalog.json (_restaurant.bin).
  */
-(() => {
+(function () {
   'use strict';
 
-  let root = null, openState = false, cat = 'table', sub = 'shop', page = 0;
-  let LIB = null;
-  const thumbCache = new Map();
-
-  const sim = () => window.RC_SIM && window.RC_SIM.sim;
-
+  const PAGE = 12;
   const CATS = [
-    { key: 'chair', label: 'Kursi', ico: '🪑', base: 60 },
-    { key: 'table', label: 'Meja', ico: '🍽️', base: 90 },
-    { key: 'door', label: 'Pintu', ico: '🚪', base: 80 },
-    { key: 'window', label: 'Jendela', ico: '🪟', base: 120 },
-    { key: 'walldecoration', label: 'Hiasan', ico: '🖼️', base: 50 },
-    { key: 'floortile', label: 'Lantai', ico: '🏁', base: 80 },
-    { key: 'wallpaper', label: 'Dinding', ico: '🎨', base: 120 },
-    { key: 'functional', label: 'Fungsional', ico: '⚙️', base: 100 },
-    { key: 'outdoor', label: 'Outdoor', ico: '🌿', base: 70 },
-    { key: 'kitchen', label: 'Dapur', ico: '🍳', base: 150 },
-    { key: 'award', label: 'Trofi', ico: '🏆', base: 200 },
+    { key: 'Chair', cid: 'ChairIcon', label: 'Chair' },
+    { key: 'Table', cid: 'game_asset:1154', label: 'Table' },
+    { key: 'Door', cid: 'game_asset:2083', label: 'Door' },
+    { key: 'WallDecoration', cid: 'game_asset:2096', label: 'Wall Decor' },
+    { key: 'Decor', cid: 'DecorIcon', label: 'Decor' },
+    { key: 'FloorTile', cid: 'game_asset:2093', label: 'Floor Tile' },
+    { key: 'Wallpaper', cid: 'WallpaperIcon', label: 'Wallpaper' },
+    { key: 'Functional', cid: 'FunctionalIcon', label: 'Functional' },
+    { key: 'Outdoor', cid: 'game_asset:582', label: 'Outdoor' },
+    { key: 'Kitchen', cid: 'game_asset:2087', label: 'Kitchen' },
+    { key: 'Award', cid: 'game_asset:183', label: 'Awards' },
   ];
 
-  const css = document.createElement('style');
-  css.id = 'rc-furn-style';
-  css.textContent = `
-  #rc-furn-panel{
-    position:fixed;left:0;right:0;bottom:8px;z-index:54;display:none;justify-content:center;
-    pointer-events:none;font-family:var(--rc-hfont,"Trebuchet MS",sans-serif);user-select:none;
-  }
-  #rc-furn-panel.on{display:flex}
-  .rc-fn-wrap{position:relative;width:min(760px,calc(100vw - 24px));pointer-events:auto}
-  .rc-fn-top{display:flex;align-items:flex-end;justify-content:space-between;padding:0 10px;margin-bottom:-6px;position:relative;z-index:2;gap:6px}
-  .rc-fn-subs{display:flex;gap:4px;align-items:flex-end}
-  .rc-fn-sub{
-    height:30px;padding:0 8px;border-radius:8px 8px 0 0;border:2px solid #75797d;border-bottom:0;
-    background:linear-gradient(#f5f5f5,#dcdcdc);cursor:pointer;font-size:11px;color:#fff;text-shadow:var(--rc-hstroke);
-  }
-  .rc-fn-sub.on{background:linear-gradient(#fff,#ffe58f);border-color:#d99a16}
-  .rc-fn-cats{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center}
-  .rc-fn-cat{
-    width:36px;height:36px;border-radius:50%;border:2.5px solid #8c9094;background:linear-gradient(#fff,#e4e6e8);
-    cursor:pointer;display:grid;place-items:center;font-size:17px;box-shadow:0 2px 5px rgba(0,0,0,.2);padding:0;
-  }
-  .rc-fn-cat.on{border-color:#f0a518;background:linear-gradient(#fff7d1,#ffd659);box-shadow:0 0 0 2.5px #fff,0 0 10px rgba(240,165,24,.7)}
-  .rc-fn-done{
-    flex:none;width:44px;height:44px;border-radius:10px;border:3px solid #2e6b14;
-    background:linear-gradient(#7fe043,#4ea822);color:#fff;font-size:26px;font-weight:900;
-    cursor:pointer;display:grid;place-items:center;text-shadow:0 2px 0 #24520e;box-shadow:0 3px 0 rgba(0,0,0,.25);
-  }
-  .rc-fn-dock{
-    background:linear-gradient(180deg,#ffffff 0%,#ece9ec 100%);
-    border:3px solid #a6abae;border-radius:18px;box-shadow:inset 0 2px 0 #fff,0 6px 18px rgba(0,0,0,.28);
-    padding:12px 10px 10px;display:flex;align-items:center;gap:8px;
-  }
-  .rc-fn-nav{flex:none;width:30px;height:94px;border-radius:8px;border:2px solid #9c6a09;background:linear-gradient(#f5c73d,#e39b14);cursor:pointer;display:grid;place-items:center}
-  .rc-fn-nav:disabled{background:linear-gradient(#e0e0e0,#c5c5c5);border-color:#9e9e9e;opacity:.6;cursor:default}
-  .rc-fn-grid{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,66px);gap:7px}
-  .rc-fn-item{
-    position:relative;border-radius:10px;border:2.5px solid #7d8084;background:linear-gradient(#f8f8f8,#dee0e3);
-    cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px;overflow:hidden;
-    transition:transform .1s,border-color .1s;
-  }
-  .rc-fn-item:hover{transform:translateY(-2px);border-color:#f0a518}
-  .rc-fn-item canvas{width:54px;height:44px;display:block}
-  .rc-fn-price{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:12px;color:#fff;text-shadow:var(--rc-hstroke);line-height:1}
-  .rc-fn-new{position:absolute;top:2px;left:4px;background:#ffd43b;color:#3b2a1e;font-size:9px;font-weight:900;padding:1px 4px;border-radius:4px;border:1px solid #8a6400}
-  `;
+  const TABS = [
+    { key: 'new', cls: 'game_asset:73' },
+    { key: 'shop', cls: 'game_asset:76' },
+    { key: 'cash', cls: 'game_asset:153' },
+    { key: 'own', cls: 'InventoryCrate' },
+  ];
 
-  function classify(name) {
-    const n = name.toLowerCase();
-    if (/chair|stool|sofa|bench|booth/.test(n)) return 'chair';
-    if (/table|counter|desk/.test(n)) return 'table';
-    if (/door/.test(n)) return 'door';
-    if (/window/.test(n)) return 'window';
-    if (/floortile|floor/.test(n)) return 'floortile';
-    if (/wall\d|^wall/.test(n)) return 'wallpaper';
-    if (/stove|oven|grill|fridge|blender|kitchen/.test(n)) return 'kitchen';
-    if (/award|trophy|cup|medal/.test(n)) return 'award';
-    if (/tree|flower|plant|bush|fence|garden/.test(n)) return 'outdoor';
-    if (/picture|clock|sign|poster|lamp/.test(n)) return 'walldecoration';
-    if (/toilet|sink|trash|bin|arcade|tv|radio/.test(n)) return 'functional';
-    return 'walldecoration';
-  }
+  const cv = document.createElement('canvas');
+  cv.id = 'rc-furn-cv';
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:55;display:none;pointer-events:auto';
+  document.body.appendChild(cv);
+  const g = cv.getContext('2d');
 
-  async function ensureLib() {
-    if (LIB) return LIB;
-    try {
-      const r = await fetch('assets/indoor_asset/library.json');
-      const j = await r.json();
-      const map = new Map();
-      const classes = j.classes || {};
-      for (const k of Object.keys(classes)) {
-        const c = classify(k);
-        if (!map.has(c)) map.set(c, []);
-        map.get(c).push(k);
+  let W = 1, H = 1, DPR = 1;
+  let isOpenFlag = false;
+  let tab = 'shop';
+  let cat = 'Table';
+  let page = 0;
+  let catalog = null;
+  let sp = null;
+  let hits = [];
+
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  async function ensureAssets() {
+    if (!catalog) {
+      const r = await fetch('assets/restaurant-catalog.json');
+      catalog = await r.json();
+    }
+    if (!sp) {
+      await window.RC_SWF.ensureLibs(['game_asset', 'indoor_asset', 'outdoor_asset']);
+      const S = window.RC_SWF;
+      sp = {
+        panel: S.sprite('ItemChoosePanel3', 0, 1.0),
+        itemBtn: S.sprite('BaseButton', 0, 1.0),
+        arrowL: S.sprite('Arrow', 0, 1.0),
+        arrowR: S.sprite('ArrowRight', 0, 1.0),
+        sell: S.sprite('SellItem', 0, 1.0),
+        gift: S.sprite('SendGift', 0, 1.0),
+        clear: S.sprite('ButtonClearRoom', 0, 1.0),
+        ok: S.sprite('ButtonOk', 0, 1.0),
+        cashIcon: S.sprite('CashIcon', 0, 0.7),
+        tabs: {},
+        cats: {},
+      };
+      for (const t of TABS) {
+        sp.tabs[t.key] = [0, 1, 2].map((f) => S.sprite(t.cls, f, 1.0));
       }
-      LIB = map;
-    } catch (e) { LIB = new Map(); }
-    return LIB;
-  }
-
-  function drawThumb(cls, cv) {
-    const g = cv.getContext('2d');
-    g.clearRect(0, 0, cv.width, cv.height);
-    if (!window.__rcBox || !window.__rcAtlas) return;
-    let cached = thumbCache.get(cls);
-    if (cached === undefined) {
-      try {
-        const b = window.__rcBox(`${cls};0;0;1;1;0`);
-        if (b && (b[4] | 0) > 0) {
-          const w = Math.max(1, Math.ceil(b[2] - b[0])), h = Math.max(1, Math.ceil(b[3] - b[1]));
-          const S = Math.max(w, h) + 4;
-          const px = window.__rcAtlas(`${cls};${(2 - b[0]).toFixed(2)};${(2 - b[1]).toFixed(2)};1.0;1;0`, S);
-          if (px && px.length === S * S * 4) {
-            const tmp = document.createElement('canvas');
-            tmp.width = tmp.height = S;
-            const imgd = tmp.getContext('2d').createImageData(S, S);
-            imgd.data.set(px);
-            tmp.getContext('2d').putImageData(imgd, 0, 0);
-            cached = { tmp, w, h };
-          } else cached = null;
-        } else cached = null;
-      } catch (e) { cached = null; }
-      thumbCache.set(cls, cached);
-    }
-    if (cached) {
-      const sc = Math.min((cv.width - 4) / cached.w, (cv.height - 4) / cached.h);
-      const dw = cached.w * sc, dh = cached.h * sc;
-      g.drawImage(cached.tmp, 2, 2, cached.w, cached.h, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      for (const c of CATS) {
+        sp.cats[c.key] = [0, 1, 2, 3].map((f) => S.sprite(c.cid, f, 1.0));
+      }
     }
   }
 
-  async function render() {
-    if (!root) return;
-    const lib = await ensureLib();
-    const s = sim();
-    const cObj = CATS.find(c => c.key === cat) || CATS[0];
-    let items = [];
-
-    if (sub === 'own') {
-      const inv = (s && s.state && s.state.inventory) || [];
-      items = inv.map((it, idx) => ({ name: it.name, price: 0, own: true, id: it.id, idx }));
-    } else {
-      const list = lib.get(cat) || [];
-      items = list.map((name, i) => ({ name, price: cObj.base + (i % 6) * 50, isNew: i < 2 }));
-      if (sub === 'new') items = items.slice(0, 12);
+  function currentItems() {
+    if (!catalog) return [];
+    const st = window.RC_SIM?.sim?.state;
+    if (tab === 'own') {
+      const inv = st?.inventory || [];
+      const counts = new Map();
+      for (const it of inv) {
+        const n = it.name || it.cls;
+        if (n) counts.set(n, (counts.get(n) || 0) + 1);
+      }
+      const grp = catalog[cat]?.items || [];
+      return grp.filter((i) => counts.has(i.cls) || counts.has(i.name)).map((i) => ({
+        ...i,
+        count: counts.get(i.cls) || counts.get(i.name) || 1,
+      }));
     }
+    const grp = catalog[cat]?.items || [];
+    if (tab === 'cash') return grp.filter((i) => i.cashCost > 0);
+    if (tab === 'new') return grp.filter((i) => i.new || i.cashCost > 0).slice(0, 24);
+    return grp.filter((i) => i.cost > 0 || i.cashCost > 0);
+  }
 
-    const PER = 12;
-    const pages = Math.max(1, Math.ceil(items.length / PER));
-    if (page >= pages) page = pages - 1;
-    const vis = items.slice(page * PER, page * PER + PER);
+  function render() {
+    if (!isOpenFlag) return;
+    requestAnimationFrame(render);
+    if (!sp || !catalog) return;
+    g.clearRect(0, 0, W, H);
+    hits = [];
 
-    const grid = root.querySelector('.rc-fn-grid');
-    grid.innerHTML = '';
-    for (const it of vis) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'rc-fn-item';
-      btn.title = `${it.name} (${it.own ? 'Gudang' : it.price + ' koin'})`;
-      btn.innerHTML = `
-        ${it.isNew ? '<span class="rc-fn-new">NEW!</span>' : ''}
-        <canvas width="54" height="44"></canvas>
-        <div class="rc-fn-price">${it.own ? 'Taruh' : it.price}</div>
-      `;
-      drawThumb(it.name, btn.querySelector('canvas'));
-      btn.addEventListener('click', () => {
-        if (!s) return;
-        if (cat === 'floortile' || cat === 'wallpaper') {
-          const role = cat === 'floortile' ? 'floor' : 'wall';
-          if (s.buySkin && s.buySkin(role, it.name, it.price)) {
-            window.RC_SKIN && window.RC_SKIN.apply && window.RC_SKIN.apply();
-            window.RC_ORIG_HUD && window.RC_ORIG_HUD.refresh();
-            window.RC_PANEL_KIT?.toast?.(`${it.name} diterapkan!`);
-          } else {
-            window.RC_PANEL_KIT?.toast?.('Koin tidak cukup');
-          }
-          return;
-        }
-        if (!it.own) {
-          if (s.buyFurniture && !s.buyFurniture(it.name, it.price)) {
-            window.RC_PANEL_KIT?.toast?.('Koin tidak cukup');
-            return;
-          }
-          window.RC_ORIG_HUD && window.RC_ORIG_HUD.refresh();
-        }
-        if (window.RC_PLACE && window.RC_PLACE.start) {
-          close();
-          window.RC_PLACE.start(it.name);
-        } else {
-          window.RC_PANEL_KIT?.toast?.(`${it.name} dibeli!`);
+    const S = window.RC_SWF;
+    const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
+    const pw = 760 * scale, ph = 248 * scale;
+    const bx = (W - pw) / 2;
+    const by = H - ph - 6;
+
+    const px = (x) => bx + x * scale;
+    const py = (y) => by + y * scale;
+    const hit = (x, y, w, h, fn) => hits.push({ x: px(x), y: py(y), w: w * scale, h: h * scale, fn });
+
+    // Panel background (ItemChoosePanel3 is 760x220)
+    g.save();
+    g.fillStyle = '#f4f4f4';
+    g.strokeStyle = '#7a7a7a';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.roundRect(px(0), py(28), 760 * scale, 220 * scale, 14 * scale);
+    g.fill();
+    g.stroke();
+    g.restore();
+    if (sp.panel) g.drawImage(sp.panel.cv, px(0), py(28), 760 * scale, 220 * scale);
+
+    // 4 top tabs: NEW!, SHOP, Cash, Crate
+    const tabXs = [52, 116, 180, 244];
+    TABS.forEach((t, idx) => {
+      const spr = sp.tabs[t.key][tab === t.key ? 2 : 0] || sp.tabs[t.key][0];
+      if (spr) S.draw(g, spr, px(tabXs[idx]), py(14), scale, scale);
+      hit(tabXs[idx] - 28, -4, 56, 40, () => { tab = t.key; page = 0; });
+    });
+
+    // Green OK Checkmark top-right of dock
+    if (sp.ok) S.draw(g, sp.ok, px(690), py(-32), scale, scale);
+    hit(688, -34, 64, 68, () => close());
+
+    // 11 Category tabs
+    const catXs = [88, 138, 196, 255, 313, 371, 429, 488, 546, 605, 665];
+    CATS.forEach((c, idx) => {
+      const active = cat === c.key;
+      const arr = sp.cats[c.key] || [];
+      const spr = arr[active ? 2 : 0] || arr[0];
+      if (spr) S.draw(g, spr, px(catXs[idx]), py(46), scale * (active ? 1.08 : 0.95), scale * (active ? 1.08 : 0.95));
+      hit(catXs[idx] - 24, 24, 48, 44, () => { cat = c.key; page = 0; });
+    });
+
+    // Sell, Gift, Clear Room, Arrows
+    if (sp.sell) S.draw(g, sp.sell, px(37), py(66), scale, scale);
+    hit(14, 42, 46, 48, () => { window.RC_SELL?.toggle?.(); });
+    if (sp.gift) S.draw(g, sp.gift, px(721), py(66), scale, scale);
+    hit(698, 42, 46, 48, () => { window.RC_GIFT?.open?.(); });
+    if (sp.clear) S.draw(g, sp.clear, px(724), py(210), scale * 0.9, scale * 0.9);
+
+    const items = currentItems();
+    const pages = Math.max(1, Math.ceil(items.length / PAGE));
+    page = Math.min(page, pages - 1);
+
+    if (sp.arrowL) S.draw(g, sp.arrowL, px(32), py(152), scale, scale);
+    hit(12, 128, 40, 50, () => { page = (page - 1 + pages) % pages; });
+    if (sp.arrowR) S.draw(g, sp.arrowR, px(728), py(152), scale, scale);
+    hit(708, 128, 40, 50, () => { page = (page + 1) % pages; });
+
+    // 2x6 grid of ItemButtons
+    const slice = items.slice(page * PAGE, (page + 1) * PAGE);
+    const colXs = [130, 230, 330, 430, 530, 630];
+    const rowYs = [116, 202];
+
+    for (let i = 0; i < slice.length; i++) {
+      const it = slice[i];
+      const col = i % 6;
+      const row = Math.floor(i / 6);
+      const cx = colXs[col];
+      const cy = rowYs[row];
+
+      if (sp.itemBtn) S.drawCenter(g, sp.itemBtn, px(cx), py(cy), scale * 0.92, scale * 0.92);
+      const itemSpr = S.sprite(it.cls, 0, 1.0);
+      if (itemSpr) S.drawFit(g, itemSpr, px(cx), py(cy - 6), 62 * scale, 52 * scale);
+
+      if (it.cashCost > 0) {
+        if (sp.cashIcon) S.draw(g, sp.cashIcon, px(cx - 22), py(cy + 14), scale * 0.65, scale * 0.65);
+        S.text(g, String(it.cashCost), px(cx + 6), py(cy + 26), { size: Math.round(12 * scale) });
+      } else {
+        S.text(g, String(it.cost), px(cx), py(cy + 26), { size: Math.round(12 * scale) });
+      }
+
+      hit(cx - 46, cy - 42, 92, 82, () => {
+        const sim = window.RC_SIM?.sim;
+        if (sim && typeof sim.buyFurniture === 'function') {
+          sim.buyFurniture(it.cls, it.cost);
+        } else if (window.RC_PLACE?.start) {
+          window.RC_PLACE.start(it.cls);
         }
       });
-      grid.appendChild(btn);
     }
-
-    root.querySelector('#fn-prev').disabled = page <= 0;
-    root.querySelector('#fn-next').disabled = page >= pages - 1;
-    root.querySelectorAll('.rc-fn-cat').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
-    root.querySelectorAll('.rc-fn-sub').forEach(b => b.classList.toggle('on', b.dataset.sub === sub));
   }
 
-  function build() {
-    if (root) return;
-    document.head.appendChild(css);
-    root = document.createElement('div');
-    root.id = 'rc-furn-panel';
-    root.innerHTML = `
-      <div class="rc-fn-wrap">
-        <div class="rc-fn-top">
-          <span title="Kasir" style="font-size:24px;margin-right:4px">🧾</span><div class="rc-fn-subs">
-            <button type="button" class="rc-fn-sub" data-sub="new">NEW!</button>
-            <button type="button" class="rc-fn-sub on" data-sub="shop">SHOP</button>
-            <button type="button" class="rc-fn-sub" data-sub="own">Crate</button>
-          </div>
-          <div class="rc-fn-cats">
-            ${CATS.map(c => `<button type="button" class="rc-fn-cat" data-cat="${c.key}" title="${c.label}">${c.ico}</button>`).join('')}
-          </div>
-          <div style="display:flex;align-items:center;gap:6px"><button type="button" id="fn-gift" title="Hadiah" style="border:0;background:none;cursor:pointer;padding:0;width:36px;height:36px"><img src="assets/ui/ButtonIngredientGift.png" width="36" height="36" alt=""></button><button type="button" class="rc-fn-done" id="fn-done" title="Selesai">&#10003;</button></div>
-        </div>
-        <div class="rc-fn-dock">
-          <button type="button" class="rc-fn-nav" id="fn-prev"><img src="assets/ui/Arrow.png" width="16" alt="<"></button>
-          <div class="rc-fn-grid"></div>
-          <button type="button" class="rc-fn-nav" id="fn-next"><img src="assets/ui/ArrowRight.png" width="16" alt=">"></button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(root);
+  // Pass through pointer events outside dock to let player place items in room
+  window.addEventListener('mousemove', (e) => {
+    if (!isOpenFlag) return;
+    const r = cv.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const over = hits.some((h) => mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h);
+    const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
+    const inDock = my >= H - 256 * scale;
+    cv.style.pointerEvents = (over || inDock) ? 'auto' : 'none';
+  }, true);
 
-    root.querySelector('#fn-done').addEventListener('click', close);
-    root.querySelector('#fn-gift')?.addEventListener('click', () => { close(); window.RC_GIFT && window.RC_GIFT.open && window.RC_GIFT.open(); });
-    root.querySelector('#fn-prev').addEventListener('click', () => { if (page > 0) { page--; render(); } });
-    root.querySelector('#fn-next').addEventListener('click', () => { page++; render(); });
-    root.querySelectorAll('.rc-fn-cat').forEach(b => b.addEventListener('click', () => { cat = b.dataset.cat; page = 0; render(); }));
-    root.querySelectorAll('.rc-fn-sub').forEach(b => b.addEventListener('click', () => { sub = b.dataset.sub; page = 0; render(); }));
+  cv.addEventListener('click', (e) => {
+    const r = cv.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    for (let i = hits.length - 1; i >= 0; i--) {
+      const h = hits[i];
+      if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) {
+        h.fn();
+        return;
+      }
+    }
+  });
+
+  async function open(initialCat) {
+    if (initialCat) cat = initialCat;
+    isOpenFlag = true;
+    cv.style.display = 'block';
+    await ensureAssets();
+    requestAnimationFrame(render);
   }
 
-  function open() { build(); openState = true; root.classList.add('on'); render(); }
-  function close() { openState = false; if (root) root.classList.remove('on'); }
-  function toggle() { openState ? close() : open(); }
+  function close() {
+    isOpenFlag = false;
+    cv.style.display = 'none';
+  }
 
-  window.RC_FURN = { open, close, toggle, isOpen: () => openState };
+  window.RC_FURN = { open, close, toggle: () => isOpenFlag ? close() : open(), isOpen: () => isOpenFlag };
 })();

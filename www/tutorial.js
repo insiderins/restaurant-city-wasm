@@ -202,149 +202,49 @@
     }
   }
 
-  /** Tutorial2 — WorldCustomiseAvatar: buat karakter chef sendiri ala RC asli. */
+  /** Tutorial2 — WorldCustomiseAvatar: pilih tampilan chef, lalu world masuk. */
   async function T2View() {
     if (done('Tutorial2')) return T3Hire();
-    const A = window.RC_AVATAR || {};
-    const hairs = A.hairs || ['hair01', 'hair02', 'hair03', 'hair04', 'hair05', 'hair06'];
-    const skins = A.skins || ['#f6d0a6', '#eab990', '#c88b5b', '#8d5524', '#ffe0bd'];
-    const outfits = (A.outfits || [0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 8);
-    const hats = [''].concat(A.hats || ['Hat01', 'Hat02', 'Hat03']);
-    const outfitColors = ['#39a9db', '#e84a7a', '#f7f7f7', '#2b2b2b', '#e85d3f', '#72c949', '#9b59b6', '#f4c742'];
-    const hairColors = ['#3b2a1e', '#8b5a2b', '#d4a04a', '#c0392b', '#2c3e50', '#7f8c8d'];
-
-    const s0 = simState();
-    const chef = (s0 && s0.staff && s0.staff[0]) || { id: 1, name: 'Chef', role: 'cook', look: {} };
-    const look = Object.assign({
-      hair: hairs[0],
-      skin: skins[0],
-      outfit: 0,
-      hat: hats[1] || '',
-    }, chef.look || {});
-    let chefName = chef.name || 'Insider';
-    let restName = (s0 && s0.restaurantName) || 'My Bistro';
-    let tab = 'hair';
-    let rot = 0;
-
-    const el = panel('');
-    el.classList.add('rc-cc-panel');
-
-    function applyLook() {
-      chef.look = Object.assign({}, look);
-      chef.name = chefName.trim() || 'Chef';
-      if (s0) s0.restaurantName = restName.trim() || 'My Bistro';
-      if (A.setLook && chef.id != null) A.setLook(chef.id, chef.look);
+    if (window.RC_WARDROBE && typeof window.RC_WARDROBE.open === 'function') {
+      await new Promise((res) => window.RC_WARDROBE.open(0, { onboarding: true, onDone: res }));
+      window.RC_COOK_SEED = playerAvatarSeed();
+      markDone('Tutorial2');
+      return T3Hire();
     }
-
-    function drawPreview() {
-      applyLook();
-      const cv = el.querySelector('#cc-cv');
-      if (!cv) return;
-      const g = cv.getContext('2d');
-      g.clearRect(0, 0, cv.width, cv.height);
-      const sp = A.sprite ? A.sprite('cook', chef.id != null ? chef.id : 1) : null;
-      if (sp) {
-        g.drawImage(sp, 0, 0, sp.width, sp.height, 0, 0, cv.width, cv.height);
-      } else {
-        g.fillStyle = look.skin;
-        g.fillRect(50, 24, 48, 48);
-        g.fillStyle = outfitColors[Number(look.outfit) % outfitColors.length];
-        g.fillRect(46, 74, 56, 58);
-      }
-      cv.style.transform = `scaleX(${rot % 2 === 0 ? 1 : -1})`;
-    }
-
-    function renderOpts() {
-      const box = el.querySelector('#cc-opts');
-      if (!box) return;
-      box.innerHTML = '';
-      let list = [];
-      if (tab === 'hair') {
-        list = hairs.map((h, i) => ({ val: h, label: 'Rambut ' + (i + 1), color: hairColors[i % hairColors.length], active: look.hair === h }));
-      } else if (tab === 'skin') {
-        list = skins.map((c, i) => ({ val: c, label: 'Kulit ' + (i + 1), color: c, active: look.skin === c }));
-      } else if (tab === 'outfit') {
-        list = outfits.map((o, i) => {
-          const id = typeof o === 'object' ? (o.id ?? i) : o;
-          return { val: id, label: 'Baju ' + (i + 1), color: outfitColors[i % outfitColors.length], active: Number(look.outfit) === Number(id) };
-        });
-      } else {
-        list = hats.map((h, i) => ({ val: h, label: h ? ('Topi ' + i) : 'Tanpa Topi', color: h ? '#ffffff' : '#ddd', active: (look.hat || '') === h }));
-      }
-
-      for (const it of list) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'rc-cc-item' + (it.active ? ' on' : '');
-        b.innerHTML = `<span class="rc-cc-dot" style="background:${it.color}"></span><span>${it.label}</span>`;
-        b.addEventListener('click', () => {
-          look[tab] = it.val;
-          drawPreview();
-          renderOpts();
-        });
-        box.appendChild(b);
-      }
-    }
-
-    el.innerHTML =
-      '<h3>Create Your Chef</h3>' +
-      '<div class="rc-cc-wrap">' +
-        '<div class="rc-cc-stage">' +
-          '<div class="rc-cc-preview"><canvas id="cc-cv" width="148" height="162"></canvas></div>' +
-          '<div class="rc-cc-ctrls">' +
-            '<button type="button" class="rc-cc-btn" id="cc-rotl">&#8630;</button>' +
-            '<button type="button" class="rc-cc-btn" id="cc-rand">🎲 Acak</button>' +
-            '<button type="button" class="rc-cc-btn" id="cc-rotr">&#8631;</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="rc-cc-form">' +
-          '<div class="rc-cc-inputs">' +
-            `<div class="rc-cc-field"><label>Nama Chef</label><input id="cc-cname" maxlength="20" value="${chefName}"></div>` +
-            `<div class="rc-cc-field"><label>Nama Restoran</label><input id="cc-rname" maxlength="24" value="${restName}"></div>` +
-          '</div>' +
-          '<div class="rc-cc-tabs">' +
-            '<button type="button" class="rc-cc-tab on" data-t="hair">Rambut</button>' +
-            '<button type="button" class="rc-cc-tab" data-t="skin">Kulit</button>' +
-            '<button type="button" class="rc-cc-tab" data-t="outfit">Baju</button>' +
-            '<button type="button" class="rc-cc-tab" data-t="hat">Topi</button>' +
-          '</div>' +
-          '<div class="rc-cc-opts" id="cc-opts"></div>' +
-          '<div class="rc-tut-row"><button type="button" class="rc-tut-ok" data-go="1">Selesai &amp; Mulai</button></div>' +
-        '</div>' +
-      '</div>';
-
-    el.querySelector('#cc-cname').addEventListener('input', (e) => { chefName = e.target.value; applyLook(); });
-    el.querySelector('#cc-rname').addEventListener('input', (e) => { restName = e.target.value; applyLook(); });
-    el.querySelector('#cc-rotl').addEventListener('click', () => { rot++; drawPreview(); });
-    el.querySelector('#cc-rotr').addEventListener('click', () => { rot++; drawPreview(); });
-    el.querySelector('#cc-rand').addEventListener('click', () => {
-      look.hair = hairs[Math.floor(Math.random() * hairs.length)];
-      look.skin = skins[Math.floor(Math.random() * skins.length)];
-      const o = outfits[Math.floor(Math.random() * outfits.length)];
-      look.outfit = typeof o === 'object' ? (o.id ?? 0) : o;
-      look.hat = hats[Math.floor(Math.random() * hats.length)];
-      drawPreview();
-      renderOpts();
+    const looks = [0, 1, 2, 3];
+    const cards = looks.map(i => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const label = ['Chef', 'Cook', 'Sous', 'Pastry'][i] || ('Gaya ' + (i + 1));
+      return { i, canvas, label };
     });
-    el.querySelectorAll('.rc-cc-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        tab = btn.dataset.t;
-        el.querySelectorAll('.rc-cc-tab').forEach(b => b.classList.toggle('on', b === btn));
-        renderOpts();
+    const el = panel(
+      '<h3>Create your chef</h3>' +
+      '<div class="rc-tut-grid">' +
+      cards.map(c => `<div class="rc-tut-opt${store.avatar === c.i ? ' sel' : ''}" data-i="${c.i}"></div>`).join('') +
+      '</div>' +
+      '<div class="rc-tut-row" style="margin-top:14px"><button type="button" class="rc-tut-ok" data-go="1">Mulai</button></div>'
+    );
+    // render preview pakai atlas avatar asli
+    for (const c of cards) {
+      const opt = el.querySelector(`[data-i="${c.i}"]`);
+      opt.appendChild(c.canvas);
+      const name = document.createElement('span');
+      name.textContent = c.label;
+      opt.appendChild(name);
+      const sp = window.RC_AVATAR && window.RC_AVATAR.sprite ? window.RC_AVATAR.sprite('cook', c.i) : null;
+      const cx = c.canvas.getContext('2d');
+      if (sp) cx.drawImage(sp, 0, 0, 64, 64);
+      else { cx.fillStyle = '#e8b98d'; cx.fillRect(16, 8, 32, 52); }
+      opt.addEventListener('click', () => {
+        store.avatar = c.i; save();
+        el.querySelectorAll('.rc-tut-opt').forEach(o => o.classList.toggle('sel', o === opt));
+        if (window.RC_AVATAR.sprite) { /* cache per (role,seed) sudah menangani */ }
       });
-    });
-
-    drawPreview();
-    renderOpts();
-
+    }
     await new Promise(res => {
       panelResolve = res;
-      el.querySelector('[data-go]').addEventListener('click', () => {
-        applyLook();
-        if (window.RC_SIM && window.RC_SIM.save) window.RC_SIM.save();
-        if (window.RC_ORIG_HUD && window.RC_ORIG_HUD.refresh) window.RC_ORIG_HUD.refresh();
-        closePanel();
-      });
+      el.querySelector('[data-go]').addEventListener('click', () => closePanel());
     });
     window.RC_COOK_SEED = playerAvatarSeed();
     markDone('Tutorial2');

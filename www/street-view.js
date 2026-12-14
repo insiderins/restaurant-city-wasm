@@ -1,273 +1,219 @@
-/* street-view.js — layar "Street View" ala Restaurant City asli (1000438822.jpg).
- * Menampilkan langit biru, siluet kota & bianglala, trotoar, restoran tetangga,
- * papan iklan Food King, kartu peringkat atas, dan bar teman di bawah.
- * API: window.RC_STREET = { open, close, toggle, isOpen }
+/* street-view.js — Street View rendered 100% from SWF StreetViewScene (2592),
+ * StreetViewButtonLayer (2590), FriendsBar2 (1779), and outdoor_asset buildings.
  */
-(() => {
+(function () {
   'use strict';
 
-  let root = null, cv = null, ctx = null, openState = false, raf = 0, page = 0;
-
-  const FRIENDS = [
-    { rank: 1, name: 'Sataa_Andagii', rest: 'OSAKER', lv: 42, gp: 1369976, color: '#e85a71', roof: '#8b4a2b' },
-    { rank: 2, name: 'RUBENSB', rest: 'LA CARLITA', lv: 40, gp: 1221097, color: '#f4c742', roof: '#c45b28' },
-    { rank: 3, name: 'Sarbosa', rest: 'Sarbosa', lv: 33, gp: 640702, color: '#9b59b6', roof: '#5d4a66' },
-    { rank: 4, name: 'Infinite', rest: 'Galadia', lv: 33, gp: 631448, color: '#e74c3c', roof: '#7a2c2c' },
-    { rank: 5, name: 'agustinap', rest: 'agustinap', lv: 33, gp: 596104, color: '#39a9db', roof: '#2d6a8e' },
-    { rank: 6, name: 'Xanandra', rest: 'Xanandra', lv: 31, gp: 468573, color: '#6ec23d', roof: '#3e7321' },
-    { rank: 7, name: 'anahel', rest: "Taylor's Version", lv: 31, gp: 445796, color: '#f39c12', roof: '#996008' },
+  const NEIGHBORS = [
+    { rank: 7, rest: "Taylor's Version", name: 'anahel', level: 31, score: 445796, bld: 'Building01', roof: 'Roof03' },
+    { rank: 6, rest: 'Xanandra', name: 'Xanandra', level: 31, score: 468573, bld: 'Building02', roof: 'Roof04' },
+    { rank: 5, rest: 'agustinap', name: 'agustinap', level: 33, score: 596104, bld: 'Building03', roof: 'Roof05' },
+    { rank: 4, rest: 'Galadia', name: 'Infinite', level: 33, score: 631448, bld: 'Building04', roof: 'Roof06' },
+    { rank: 3, rest: 'Sarbosa', name: 'Sarbosa', level: 33, score: 640702, bld: 'Building05', roof: 'Roof07' },
+    { rank: 2, rest: 'LA CARLITA', name: 'RUBENSB', level: 40, score: 1221097, bld: 'Building06', roof: 'Roof08' },
+    { rank: 1, rest: 'OSAKER', name: 'Sataa_Andagii', level: 42, score: 1369976, bld: 'Building07', roof: 'CupcakeRoof' },
   ];
 
-  const WALKERS = Array.from({ length: 8 }, (_, i) => ({
-    x: 80 + i * 150,
-    dir: i % 2 === 0 ? 1 : -1,
-    speed: 26 + (i % 3) * 12,
-    shirt: ['#e85a71', '#5aa8e8', '#72c949', '#f4c742', '#9b59b6', '#ffffff'][i % 6],
-    hair: ['#3b2a1e', '#b8864b', '#f5f0dc', '#222'][i % 4],
-  }));
+  const cv = document.createElement('canvas');
+  cv.id = 'rc-street-cv';
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:61;display:none;cursor:pointer;background:#5bb3e8';
+  document.body.appendChild(cv);
+  const g = cv.getContext('2d');
 
-  const css = document.createElement('style');
-  css.id = 'rc-street-style';
-  css.textContent = `
-  #rc-street{position:fixed;inset:0;z-index:52;display:none;flex-direction:column;justify-content:space-between;font-family:var(--rc-hfont,"Trebuchet MS",sans-serif);user-select:none}
-  #rc-street.on{display:flex}
-  #rc-street-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .rc-st-top{position:relative;z-index:2;display:flex;align-items:flex-start;gap:18px;padding:12px 16px}
-  .rc-st-pcard{
-    display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);backdrop-filter:blur(2px);
-    padding:4px 10px 4px 4px;border-radius:10px;
+  let W = 1, H = 1, DPR = 1;
+  let isOpenFlag = false;
+  let scrollIdx = 0;
+  let sp = null;
+  let hits = [];
+
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
-  .rc-st-pframe{position:relative;width:54px;height:54px;background:#fff;border:3px solid #969a9e;border-radius:4px;display:grid;place-items:center;font-size:28px}
-  .rc-st-rank{position:absolute;left:-8px;top:-8px;font-size:20px;color:#fff;text-shadow:var(--rc-hstroke)}
-  .rc-st-pmeta{display:flex;flex-direction:column;gap:2px}
-  .rc-st-pmeta b{font-size:13px;color:#fff;text-shadow:var(--rc-hstroke)}
-  .rc-st-pmeta span{font-size:12px;color:#ffcf5c;text-shadow:var(--rc-hstroke)}
+  window.addEventListener('resize', resize);
+  resize();
 
-  .rc-st-bot{position:relative;z-index:2;width:min(760px,calc(100vw - 24px));margin:0 auto 10px}
-  .rc-st-acts{display:flex;align-items:flex-end;gap:12px;padding:0 12px;margin-bottom:-10px;position:relative;z-index:3}
-  .rc-st-act{
-    width:46px;height:46px;border:0;background:none;cursor:pointer;padding:0;
-    filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .12s;font-size:30px;display:grid;place-items:center;
+  async function ensureSprites() {
+    if (sp) return sp;
+    await window.RC_SWF.ensureLibs(['game_asset', 'outdoor_asset']);
+    const S = window.RC_SWF;
+    sp = {
+      sky: S.sprite('StreetSky', 0, 1.0),
+      clouds: S.sprite('Clouds', 0, 1.0),
+      city: S.sprite('CityScape', 0, 1.0),
+      cityClose: S.sprite('CityScapeClose', 0, 1.0),
+      road: S.sprite('SidewalkRoad', 0, 1.0),
+      billboard: S.sprite('FoodkingBillBoard', 0, 1.0),
+      panel4: S.sprite('ItemChoosePanel4', 0, 1.0),
+      friendCard: S.sprite('FriendListPanelAsset2', 0, 1.0),
+      portrait: S.sprite('game_asset:854', 0, 0.9),
+      levelIcon: S.sprite('game_asset:1092', 0, 0.8),
+      money: await S.loadImg('assets/ui/CoinRewardIcon.png'),
+      myRest: S.sprite('game_asset:1216', 0, 0.55),
+      randStreet: S.sprite('game_asset:597', 0, 0.95),
+      gourmetStreet: S.sprite('game_asset:501', 0, 0.95),
+      photo: S.sprite('game_asset:588', 0, 1.0),
+      arrowL: S.sprite('Arrow', 0, 1.0),
+      arrowR: S.sprite('ArrowRight', 0, 1.0),
+      blds: {},
+      roofs: {},
+    };
+    for (const n of NEIGHBORS) {
+      sp.blds[n.bld] = S.sprite('Door01', 0, 1.0);
+      sp.roofs[n.roof] = S.sprite(n.roof, 0, 1.0);
+    }
+    return sp;
   }
-  .rc-st-act:hover{transform:translateY(-3px) scale(1.08)}
-  .rc-st-act img{width:100%;height:100%;object-fit:contain}
 
-  .rc-st-dock{
-    background:linear-gradient(180deg,#ffffff 0%,#ece9ec 100%);
-    border:3px solid #a6abae;border-radius:18px;box-shadow:inset 0 2px 0 #fff,0 6px 18px rgba(0,0,0,.28);
-    padding:14px 10px 10px;display:flex;align-items:center;gap:8px;
-  }
-  .rc-st-nav{flex:none;width:30px;height:86px;border-radius:8px;border:2px solid #9c6a09;background:linear-gradient(#f5c73d,#e39b14);cursor:pointer;display:grid;place-items:center}
-  .rc-st-friends{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-  @media (max-width:740px){.rc-st-friends{grid-template-columns:repeat(4,minmax(0,1fr))}}
-  .rc-st-fcard{
-    border-radius:8px;border:2px solid #a0a4a8;background:linear-gradient(#fafafa,#e2e4e7);
-    padding:4px 3px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;text-align:center;
-    transition:transform .1s,border-color .1s;
-  }
-  .rc-st-fcard:hover{transform:translateY(-2px);border-color:#f0a518}
-  .rc-st-frest{font-size:9px;color:#4a3822;background:#fff;border:1px solid #c5c0b5;border-radius:4px;padding:1px 4px;width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rc-st-fbox{position:relative;width:44px;height:40px;background:#fff;border:2px solid #8c9094;border-radius:4px;display:grid;place-items:center;font-size:22px}
-  .rc-st-frank{position:absolute;top:-5px;left:50%;transform:translateX(-50%);font-size:15px;color:#fff;text-shadow:var(--rc-hstroke)}
-  .rc-st-flv{position:absolute;right:-5px;bottom:-3px;background:#ffcf5c;border:1.5px solid #3b2a1e;border-radius:99px;font-size:10px;padding:0 4px;color:#fff;text-shadow:var(--rc-hstroke)}
-  .rc-st-fname{font-size:10px;color:#fff;text-shadow:var(--rc-hstroke);width:95%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rc-st-fgp{font-size:10px;color:#fff;text-shadow:var(--rc-hstroke)}
-  `;
+  function render() {
+    if (!isOpenFlag) return;
+    requestAnimationFrame(render);
+    if (!sp) return;
+    g.clearRect(0, 0, W, H);
+    hits = [];
 
-  function drawScene(now) {
-    if (!openState || !cv || !ctx) return;
-    raf = requestAnimationFrame(drawScene);
+    const S = window.RC_SWF;
+    const st = window.RC_SIM?.sim?.state || { coins: 7122, level: 7, points: 3270 };
 
-    const w = cv.width = innerWidth;
-    const h = cv.height = innerHeight;
-    const roadY = Math.round(h * 0.62);
+    // 1. StreetViewScene layers (sky, clouds, city, close city, road)
+    if (sp.sky) g.drawImage(sp.sky.cv, 0, 0, W, H);
+    else { g.fillStyle = '#5bb3e8'; g.fillRect(0, 0, W, H); }
 
-    // Langit biru
-    const sky = ctx.createLinearGradient(0, 0, 0, roadY);
-    sky.addColorStop(0, '#3a95d9');
-    sky.addColorStop(1, '#7bc2f5');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, roadY);
-
-    // Awan putih
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    for (let cx = 60; cx < w + 120; cx += 190) {
-      ctx.beginPath();
-      ctx.arc(cx, roadY - 75, 48, 0, Math.PI * 2);
-      ctx.arc(cx + 50, roadY - 88, 56, 0, Math.PI * 2);
-      ctx.arc(cx + 105, roadY - 72, 44, 0, Math.PI * 2);
-      ctx.fill();
+    const horizonY = H * 0.56;
+    if (sp.clouds) {
+      const s = W / sp.clouds.w;
+      g.drawImage(sp.clouds.cv, 0, horizonY - sp.clouds.h * s * 1.1, W, sp.clouds.h * s);
+    }
+    if (sp.city) {
+      const s = W / sp.city.w;
+      g.drawImage(sp.city.cv, 0, horizonY - sp.city.h * s * 0.85, W, sp.city.h * s);
+    }
+    if (sp.cityClose) {
+      const s = W / sp.cityClose.w;
+      g.drawImage(sp.cityClose.cv, 0, horizonY - sp.cityClose.h * s * 0.65, W, sp.cityClose.h * s);
+    }
+    if (sp.road) {
+      const s = Math.max(W / sp.road.w, (H - horizonY) / sp.road.h);
+      g.drawImage(sp.road.cv, 0, horizonY - 20, sp.road.w * s, sp.road.h * s);
     }
 
-    // Siluet kota + Bianglala
-    ctx.fillStyle = '#5da4d6';
-    const bHeights = [90, 140, 110, 175, 95, 130, 160, 105, 150, 120];
-    for (let bx = 0, i = 0; bx < w; bx += 54, i++) {
-      const bh = bHeights[i % bHeights.length];
-      ctx.fillRect(bx, roadY - bh - 36, 48, bh + 36);
-    }
-    // Bianglala
-    ctx.strokeStyle = '#5da4d6';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(w * 0.31, roadY - 96, 44, 0, Math.PI * 2); ctx.stroke();
+    // 2. Wallet top-left
+    if (sp.money) S.draw(g, sp.money, 14, 12, 1, 1);
+    S.text(g, String(st.coins ?? 0), 96, 26, { size: 15, align: 'left' });
 
-    // Trotoar pink & Jalan raya abu-abu
-    ctx.fillStyle = '#d9a19a';
-    ctx.fillRect(0, roadY - 26, w, 34);
-    ctx.fillStyle = '#8b8d90';
-    ctx.fillRect(0, roadY + 8, w, h - roadY);
-    ctx.fillStyle = '#5c5e61';
-    ctx.fillRect(0, roadY + 8, w, 5);
-
-    // Bangunan Restoran Tetangga
-    const buildings = [
-      { x: w * 0.13, w: 205, name: 'chunky.butter', wall: '#d9c5b2', roof: '#8f4739' },
-      { x: w * 0.45, w: 215, name: 'Aroma', wall: '#d4b483', roof: '#7a5234' },
+    // 3. Visible Neighbor Restaurants + FoodkingBillBoard
+    const n1 = NEIGHBORS[scrollIdx % NEIGHBORS.length];
+    const n2 = { rest: 'insider', name: 'insider', level: st.level || 7, score: st.points || 3270, bld: 'Building02', roof: 'Roof04' };
+    const vis = [
+      { data: n1, x: W * 0.24 },
+      { data: n2, x: W * 0.54 },
     ];
-    for (const b of buildings) {
-      const by = roadY - 122;
-      // atap
-      ctx.fillStyle = b.roof;
-      ctx.strokeStyle = '#3b2a1e'; ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(b.x - 10, by + 32); ctx.lineTo(b.x + 18, by); ctx.lineTo(b.x + b.w - 18, by); ctx.lineTo(b.x + b.w + 10, by + 32);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      // dinding
-      ctx.fillStyle = b.wall;
-      ctx.fillRect(b.x, by + 32, b.w, 86);
-      ctx.strokeRect(b.x, by + 32, b.w, 86);
-      // papan nama
-      ctx.fillStyle = '#f5e2ba';
-      ctx.fillRect(b.x + b.w / 2 - 48, by + 8, 96, 20);
-      ctx.strokeRect(b.x + b.w / 2 - 48, by + 8, 96, 20);
-      ctx.fillStyle = '#3b2a1e'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(b.name, b.x + b.w / 2, by + 22);
-      // pintu & jendela
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(b.x + b.w / 2 - 16, by + 56, 32, 62);
-      ctx.strokeRect(b.x + b.w / 2 - 16, by + 56, 32, 62);
-      ctx.fillStyle = '#bfe3f7';
-      ctx.fillRect(b.x + 22, by + 56, 36, 32); ctx.strokeRect(b.x + 22, by + 56, 36, 32);
-      ctx.fillRect(b.x + b.w - 58, by + 56, 36, 32); ctx.strokeRect(b.x + b.w - 58, by + 56, 36, 32);
+    vis.forEach(({ data, x }, idx) => {
+      const bSpr = sp.blds[data.bld];
+      const rSpr = sp.roofs[data.roof];
+      if (bSpr) S.drawFit(g, bSpr, x, horizonY - 28, 220, 140);
+      if (rSpr) S.drawFit(g, rSpr, x, horizonY - 82, 230, 80);
+      S.text(g, data.rest, x, horizonY - 68, { size: 13 });
+
+      // Top player card
+      if (sp.portrait) S.draw(g, sp.portrait, x - 34, 38, 0.85, 0.85);
+      if (sp.levelIcon) S.draw(g, sp.levelIcon, x + 28, 72, 0.75, 0.75);
+      S.text(g, String(data.level), x + 52, 74, { size: 14 });
+      S.text(g, data.name, x, 108, { size: 13 });
+      S.text(g, String(data.score), x, 124, { size: 12 });
+    });
+
+    if (sp.billboard) {
+      S.drawFit(g, sp.billboard, W * 0.84, horizonY - 38, 200, 150);
     }
 
-    // Billboard Food King di kanan
-    const fx = w * 0.77, fy = roadY - 148;
-    ctx.fillStyle = '#2b3036';
-    ctx.fillRect(fx, fy, 200, 118);
-    ctx.fillStyle = '#47b8f0';
-    ctx.fillRect(fx + 6, fy + 6, 188, 106);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 20px "Trebuchet MS", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Food King', fx + 100, fy + 82);
-    ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
-    ctx.fillStyle = '#ffeb70';
-    ctx.fillText('Loves to share!', fx + 100, fy + 102);
-    // Food King karakter
-    ctx.fillStyle = '#6f2da8'; ctx.strokeStyle = '#3b2a1e'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(fx + 76, fy + 44, 48, 30, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(fx + 100, fy + 32, 18, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#f6d0a6'; ctx.beginPath(); ctx.arc(fx + 100, fy + 34, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(fx + 88, fy + 22); ctx.lineTo(fx + 93, fy + 10); ctx.lineTo(fx + 100, fy + 18); ctx.lineTo(fx + 107, fy + 10); ctx.lineTo(fx + 112, fy + 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Left / Right street scroll arrows
+    if (sp.arrowL) S.draw(g, sp.arrowL, 28, H * 0.45, 1.1, 1.1);
+    hits.push({ x: 8, y: H * 0.45 - 28, w: 44, h: 56, fn: () => { scrollIdx = (scrollIdx - 1 + NEIGHBORS.length) % NEIGHBORS.length; } });
+    if (sp.arrowR) S.draw(g, sp.arrowR, W - 28, H * 0.45, 1.1, 1.1);
+    hits.push({ x: W - 52, y: H * 0.45 - 28, w: 44, h: 56, fn: () => { scrollIdx = (scrollIdx + 1) % NEIGHBORS.length; } });
 
-    // Pejalan kaki
-    const t = now * 0.001;
-    for (const p of WALKERS) {
-      const px = ((p.x + t * p.speed * p.dir) % (w + 60) + (w + 60)) % (w + 60) - 30;
-      const py = roadY - 4;
-      const bob = Math.abs(Math.sin(t * 6 + p.x)) * 2;
-      ctx.fillStyle = p.shirt;
-      ctx.strokeStyle = '#333'; ctx.lineWidth = 1.5;
-      ctx.fillRect(px - 7, py - 24 - bob, 14, 16);
-      ctx.strokeRect(px - 7, py - 24 - bob, 14, 16);
-      ctx.fillStyle = '#f6d0a6';
-      ctx.beginPath(); ctx.arc(px, py - 32 - bob, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = p.hair;
-      ctx.beginPath(); ctx.arc(px, py - 35 - bob, 9, Math.PI, Math.PI * 2); ctx.fill();
-    }
-  }
+    // 4. Bottom FriendsBar2 (760x190)
+    const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
+    const pw = 760 * scale, ph = 190 * scale;
+    const bx = (W - pw) / 2;
+    const by = H - ph - 6;
+    const px = (x) => bx + x * scale;
+    const py = (y) => by + y * scale;
 
-  function build() {
-    if (root) return;
-    document.head.appendChild(css);
-    root = document.createElement('div');
-    root.id = 'rc-street';
-    root.innerHTML = `
-      <canvas id="rc-street-cv"></canvas>
-      <div class="rc-st-top">
-        <div class="rc-st-pcard">
-          <div class="rc-st-pframe">🧑<span class="rc-st-rank">52</span></div>
-          <div class="rc-st-pmeta"><b>chunky.butter</b><span>★ Lv 7 · 2979</span></div>
-        </div>
-        <div class="rc-st-pcard">
-          <div class="rc-st-pframe">🧑‍🍳<span class="rc-st-rank">51</span></div>
-          <div class="rc-st-pmeta"><b id="st-myname">insider</b><span id="st-myinfo">★ Lv 1 · 0</span></div>
-        </div>
-      </div>
-      <div class="rc-st-bot">
-        <div class="rc-st-acts">
-          <button type="button" class="rc-st-act" id="st-home" title="Kembali ke Restoran">🏠</button>
-          <button type="button" class="rc-st-act" id="st-garden" title="Taman & Kebun">🌻</button>
-          <button type="button" class="rc-st-act" id="st-visit" title="Kunjungi">👥</button><button type="button" class="rc-st-act" id="st-staff" title="Pegawai">🧑‍🍳</button><button type="button" class="rc-st-act" id="st-mail" title="Kotak Surat"><svg viewBox="0 0 46 38"><rect x="4" y="6" width="38" height="26" rx="4" fill="#fff7e0" stroke="#3b2a1e" stroke-width="2.2"/><path d="M5 8l18 14L41 8" fill="none" stroke="#3b2a1e" stroke-width="2.2" stroke-linejoin="round"/></svg></button>
-          <button type="button" class="rc-st-act" id="st-cam" title="Kamera"><img src="assets/ui/ButtonRoomPhoto.png" alt="Kamera"></button>
-        </div>
-        <div class="rc-st-dock">
-          <button type="button" class="rc-st-nav" id="st-prev"><img src="assets/ui/Arrow.png" width="16" alt="<"></button>
-          <div class="rc-st-friends">
-            ${FRIENDS.map(f => `
-              <div class="rc-st-fcard" data-rank="${f.rank}">
-                <div class="rc-st-frest">${f.rest}</div>
-                <div class="rc-st-fbox">🧑<span class="rc-st-frank">${f.rank}</span><span class="rc-st-flv">${f.lv}</span></div>
-                <div class="rc-st-fname">${f.name}</div>
-                <div class="rc-st-fgp">${f.gp}</div>
-              </div>
-            `).join('')}
-          </div>
-          <button type="button" class="rc-st-nav" id="st-next"><img src="assets/ui/ArrowRight.png" width="16" alt=">"></button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(root);
-    cv = root.querySelector('#rc-street-cv');
-    ctx = cv.getContext('2d');
+    g.save();
+    g.fillStyle = '#f4f4f4';
+    g.strokeStyle = '#7a7a7a';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.roundRect(px(0), py(0), pw, ph, 14 * scale);
+    g.fill();
+    g.stroke();
+    g.restore();
+    if (sp.panel4) g.drawImage(sp.panel4.cv, px(0), py(0), pw, ph);
 
-    root.querySelector('#st-home').addEventListener('click', close);
-    root.querySelector('#st-garden').addEventListener('click', () => {
-      close();
-      window.RC_GARDEN && window.RC_GARDEN.toggleOutdoor && window.RC_GARDEN.toggleOutdoor();
-    });
-    root.querySelector('#st-mail').addEventListener('click', () => {
-      window.RC_INBOX && window.RC_INBOX.open && window.RC_INBOX.open();
-    });
-    root.querySelector('#st-cam').addEventListener('click', () => {
-      window.RC_PHOTO && window.RC_PHOTO.open && window.RC_PHOTO.open();
-    });
-    root.querySelectorAll('.rc-st-fcard').forEach(c => {
-      c.addEventListener('click', () => {
-        const f = FRIENDS.find(v => v.rank === Number(c.dataset.rank));
-        if (f) window.RC_PANEL_KIT?.toast?.(`Mengunjungi ${f.rest} (${f.name})!`);
+    // Top-dock buttons
+    if (sp.myRest) S.draw(g, sp.myRest, px(30), py(-14), scale, scale);
+    hits.push({ x: px(6), y: py(-38), w: 50 * scale, h: 50 * scale, fn: () => close() });
+
+    if (sp.randStreet) S.draw(g, sp.randStreet, px(90), py(-14), scale, scale);
+    hits.push({ x: px(64), y: py(-38), w: 50 * scale, h: 50 * scale, fn: () => { scrollIdx = (scrollIdx + 1) % NEIGHBORS.length; } });
+
+    if (sp.gourmetStreet) S.draw(g, sp.gourmetStreet, px(155), py(-14), scale, scale);
+    if (sp.photo) S.draw(g, sp.photo, px(530), py(-14), scale, scale);
+
+    // 7 Friend cards (ranks 7..1)
+    const cardXs = [89, 184, 280, 375, 470, 565, 660];
+    const av = window.RC_AVATAR;
+    NEIGHBORS.forEach((n, i) => {
+      const fx = cardXs[i];
+      if (sp.friendCard) S.drawCenter(g, sp.friendCard, px(fx), py(96), scale * 0.86, scale * 0.82);
+      if (sp.portrait) S.draw(g, sp.portrait, px(fx - 28), py(66), scale * 0.72, scale * 0.72);
+      if (av?.sprite) {
+        const fr = av.sprite('waiter', i + 2);
+        if (fr) g.drawImage(fr, 20, 4, 88, 70, px(fx - 18), py(58), 36 * scale, 34 * scale);
+      }
+      S.text(g, n.rest, px(fx), py(32), { size: Math.round(10 * scale) });
+      S.text(g, String(n.rank), px(fx), py(50), { size: Math.round(14 * scale) });
+      S.text(g, String(n.level), px(fx + 26), py(88), { size: Math.round(11 * scale) });
+      S.text(g, n.name, px(fx), py(118), { size: Math.round(10 * scale) });
+      S.text(g, String(n.score), px(fx), py(134), { size: Math.round(10 * scale) });
+
+      hits.push({
+        x: px(fx - 42), y: py(24), w: 84 * scale, h: 124 * scale,
+        fn: () => { scrollIdx = i; }
       });
     });
+
+    if (sp.arrowL) S.draw(g, sp.arrowL, px(26), py(96), scale * 0.9, scale * 0.9);
+    if (sp.arrowR) S.draw(g, sp.arrowR, px(734), py(96), scale * 0.9, scale * 0.9);
   }
 
-  function open() {
-    build();
-    const s = window.RC_SIM && window.RC_SIM.sim && window.RC_SIM.sim.state;
-    if (s) {
-      const info = root.querySelector('#st-myinfo');
-      if (info) info.textContent = `★ Lv ${s.level || 1} · ${Math.round(s.points || 0)}`;
+  cv.addEventListener('click', (e) => {
+    const r = cv.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    for (let i = hits.length - 1; i >= 0; i--) {
+      const h = hits[i];
+      if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) {
+        h.fn();
+        return;
+      }
     }
-    openState = true;
-    root.classList.add('on');
-    raf = requestAnimationFrame(drawScene);
-  }
-  function close() {
-    openState = false;
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (root) root.classList.remove('on');
-  }
-  function toggle() { openState ? close() : open(); }
+  });
 
-  window.RC_STREET = { open, close, toggle, isOpen: () => openState };
+  async function open() {
+    isOpenFlag = true;
+    cv.style.display = 'block';
+    await ensureSprites();
+    requestAnimationFrame(render);
+  }
+
+  function close() {
+    isOpenFlag = false;
+    cv.style.display = 'none';
+  }
+
+  window.RC_STREET_VIEW = { open, close, toggle: () => isOpenFlag ? close() : open(), isOpen: () => isOpenFlag };
 })();

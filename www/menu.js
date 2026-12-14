@@ -1,332 +1,312 @@
-/* menu.js — layar "Menu & Ingredients" ala Restaurant City asli (1000438824.jpg).
- * Menggunakan RRC.REC, RRC.LV, RC_RECIPE_ICONS, dan RC_SIM.sim.
- * API: window.RC_MENU = { open, close, toggle, isOpen }
+/* menu.js — Menu & Ingredients screen rendered 100% from SWF MenuBg, RecipeEntry,
+ * MenuViewButtonLayerTop/Bottom, and IngredientItemChooserScene (game_asset + ingredient_asset).
  */
-(() => {
+(function () {
   'use strict';
 
-  let root = null, openState = false, cat = 'starter', dishPage = 0, ingPage = 0;
-  const lockedIng = new Set();
-  const ING_EMOJI = { tomato:"🍅", salad:"🥬", lettuce:"🥬", bread:"🍞", beef:"🥩", cheese:"🧀", apple:"🍎", lemon:"🍋", mushroom:"🍄", carrot:"🥕", egg:"🥚", milk:"🥛", chocolate:"🍫", strawberry:"🍓", potato:"🥔", onion:"🧅", fish:"🐟", butter:"🧈", bacon:"🥓", banana:"🍌", basil:"🌿", sugar:"🧂", rice:"🍚", chicken:"🍗", orange:"🍊", grape:"🍇" };
-  const ingEmoji = (n) => { const k = String(n||"").toLowerCase(); for (const [p,e] of Object.entries(ING_EMOJI)) if (k.includes(p)) return e; return "🥗"; };
-  const iconCache = new Map();
+  const COURSES = ['Starter', 'Main', 'Dessert', 'Drink'];
+  const ING_PAGE = 12;
+  const DISH_PAGE = 4;
 
-  const sim = () => window.RC_SIM && window.RC_SIM.sim;
-  const recs = () => (window.RRC && window.RRC.REC) || [];
+  const cv = document.createElement('canvas');
+  cv.id = 'rc-menu-cv';
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:62;display:none;cursor:pointer';
+  document.body.appendChild(cv);
+  const g = cv.getContext('2d');
 
-  const CATS = [
-    { key: 'starter', label: 'Starter', tier: 0 },
-    { key: 'main', label: 'Main', tier: 1 },
-    { key: 'dessert', label: 'Dessert', tier: 2 },
-    { key: 'drink', label: 'Drink', tier: 3 },
-  ];
+  let W = 1, H = 1, DPR = 1;
+  let isOpenFlag = false;
+  let course = 0;
+  let dishPage = 0;
+  let ingPage = 0;
+  let lockedIngs = new Set();
+  let sp = null;
+  let hits = [];
 
-  const css = document.createElement('style');
-  css.id = 'rc-menu-style';
-  css.textContent = `
-  #rc-menu-panel{
-    position:fixed;inset:0;z-index:55;display:none;flex-direction:column;justify-content:space-between;
-    background:linear-gradient(180deg,#e9dfc8 0%,#f7f2e4 46%,#efe8d3 100%);
-    font-family:var(--rc-hfont,"Trebuchet MS",sans-serif);user-select:none;overflow:hidden;
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
-  #rc-menu-panel.on{display:flex}
-  .rc-mn-top{display:flex;flex-direction:column;align-items:center;padding:54px 16px 0;gap:10px}
-  .rc-mn-tabs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-  .rc-mn-tab{
-    min-width:104px;height:34px;border-radius:6px;border:2.5px solid #75797d;
-    background:linear-gradient(#dadde0,#b8bcc0);color:#fff;font-size:17px;cursor:pointer;
-    text-shadow:var(--rc-hstroke);box-shadow:0 2px 0 rgba(0,0,0,.2);
-  }
-  .rc-mn-tab.on{background:linear-gradient(#7ee044,#4ea822);border-color:#2b6311}
-  .rc-mn-seltxt{font-size:20px;color:#f5a623;text-shadow:var(--rc-hstroke)}
+  window.addEventListener('resize', resize);
+  resize();
 
-  .rc-mn-mid{display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:10px;flex:1;min-height:0}
-  .rc-mn-pcol{display:flex;flex-direction:column;gap:8px;flex:none}
-  .rc-mn-pbtn{
-    width:42px;height:42px;border-radius:8px;border:2.5px solid #9c6a09;
-    background:linear-gradient(#f5c73d,#e39b14);color:#fff;font-size:22px;font-weight:900;
-    cursor:pointer;display:grid;place-items:center;text-shadow:0 1.5px 0 #7a5205;
+  async function ensureSprites() {
+    if (sp) return sp;
+    await window.RC_SWF.ensureLibs(['game_asset', 'ingredient_asset']);
+    const S = window.RC_SWF;
+    sp = {
+      bg: S.sprite('MenuBg', 0, 1.0),
+      tabStarter: [0, 1, 2].map((f) => S.sprite('ButtonMenuStarter', f, 1.0)),
+      tabMain: [0, 1, 2].map((f) => S.sprite('ButtonMenuMain', f, 1.0)),
+      tabDessert: [0, 1, 2].map((f) => S.sprite('ButtonMenuDessert', f, 1.0)),
+      tabDrink: [0, 1, 2].map((f) => S.sprite('ButtonMenuBase', f, 1.0)),
+      dishPlate: [0, 1, 2].map((f) => S.sprite('game_asset:648', f, 1.0) || S.sprite('game_asset:648', 0, 1.0)),
+      btnLevelUp: S.sprite('ButtonLevelUp', 0, 1.0),
+      btnLearn: S.sprite('LearnButton', 0, 1.0),
+      ingSlot: S.sprite('IndredientContainer', 0, 1.0),
+      ingBox: S.sprite('IngredientItemChooserScene', 0, 1.0),
+      panel5: S.sprite('ItemChoosePanel5', 0, 1.0),
+      crate: S.sprite('InventoryCrate', 0, 0.5),
+      lock: S.sprite('game_asset_fla.Lock_535', 0, 1.1),
+      stars: [0, 1, 2, 3, 4].map((f) => S.sprite('StarRating', f, 1.0)),
+      arrowL: S.sprite('Arrow', 0, 1.0),
+      arrowR: S.sprite('ArrowRight', 0, 1.0),
+      arrow2L: S.sprite('Arrow2', 0, 1.0),
+      arrow2R: S.sprite('Arrow2Right', 0, 1.0),
+      myRest: S.sprite('game_asset:1216', 0, 0.55),
+      market: S.sprite('game_asset:518', 0, 1.0),
+      shout: S.sprite('ShoutButton', 0, 1.0),
+      levelIcon: S.sprite('game_asset:1092', 0, 1.0),
+      levelBar: S.sprite('HouseLevel', 0, 1.0),
+      money: await S.loadImg('assets/ui/CoinRewardIcon.png'),
+      cash: S.sprite('CashAndAddCash', 0, 1.0),
+    };
+    return sp;
   }
-  .rc-mn-pbtn:disabled{background:linear-gradient(#dcdcdc,#bdbdbd);border-color:#949494;opacity:.6;cursor:default}
 
-  .rc-mn-dishes{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:920px;margin:0 auto;align-items:start}
-  @media (max-width:780px){.rc-mn-dishes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  function recipesForCourse() {
+    const all = window.RRC?.REC || [];
+    // Starter: 0..22, Main: 23..59, Dessert: 60..86, Drink: 87..111
+    if (course === 0) return all.slice(0, 23).map((r, i) => ({ r, idx: i }));
+    if (course === 1) return all.slice(23, 60).map((r, i) => ({ r, idx: 23 + i }));
+    if (course === 2) return all.slice(60, 87).map((r, i) => ({ r, idx: 60 + i }));
+    return all.slice(87).map((r, i) => ({ r, idx: 87 + i }));
+  }
 
-  .rc-mn-dish{
-    display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;cursor:pointer;padding:6px;border-radius:14px;
-    transition:transform .12s;
-  }
-  .rc-mn-dish:hover{transform:translateY(-3px)}
-  .rc-mn-dname{font-size:14px;color:#fff;text-shadow:var(--rc-hstroke);min-height:32px;display:flex;align-items:center;justify-content:center}
-  .rc-mn-plate{
-    position:relative;width:116px;height:88px;border-radius:50%;
-    background:radial-gradient(circle at 50% 45%,#ffffff 0%,#e9ecef 70%,#cfd4da 100%);
-    border:3px solid #b5bac0;box-shadow:0 5px 10px rgba(0,0,0,.18);display:grid;place-items:center;
-  }
-  .rc-mn-dish.active .rc-mn-plate{box-shadow:0 0 0 6px #f7c73d,0 6px 14px rgba(240,165,24,.55);border-color:#d99a16}
-  .rc-mn-plate canvas{width:84px;height:72px}
-  .rc-mn-lvbadge{
-    position:absolute;left:-6px;bottom:0;width:30px;height:30px;border-radius:50%;
-    background:linear-gradient(#5fb3f6,#2578c4);border:2.5px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.3);
-    color:#fff;font-size:16px;display:grid;place-items:center;text-shadow:0 1px 0 #144a7d;
-  }
-  .rc-mn-upbtn{
-    min-width:112px;height:28px;border-radius:6px;border:2px solid #2b6311;
-    background:linear-gradient(#7fe043,#4ea822);color:#fff;font-size:14px;cursor:pointer;text-shadow:0 1.5px 0 #24520e;
-  }
-  .rc-mn-upbtn.learn{background:linear-gradient(#5fb3f6,#2b82d0);border-color:#195185;text-shadow:0 1.5px 0 #14436e}
-  .rc-mn-upbtn:disabled{opacity:.55;cursor:default}
-  .rc-mn-reqs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:26px}
-  .rc-mn-req{font-size:11px;background:#fff;border:1.5px solid #b8b2a4;border-radius:99px;padding:1px 7px;color:#4a3822}
-  .rc-mn-req.miss{border-color:#d94e34;color:#b82514;background:#ffe9e6}
-
-  .rc-mn-bot{position:relative;width:min(760px,calc(100vw - 24px));margin:0 auto 10px}
-  .rc-mn-dock{
-    position:relative;background:linear-gradient(180deg,#ffffff 0%,#ece9ec 100%);
-    border:3px solid #a6abae;border-radius:18px;box-shadow:inset 0 2px 0 #fff,0 6px 18px rgba(0,0,0,.26);
-    padding:24px 12px 10px;display:flex;align-items:center;gap:10px;
-  }
-  .rc-mn-btitle{position:absolute;left:0;right:0;top:5px;text-align:center;font-size:12px;color:#4a3822;font-weight:700;pointer-events:none}
-  .rc-mn-home{
-    position:absolute;left:8px;top:-26px;width:46px;height:46px;border-radius:10px;border:2.5px solid #8c9094;
-    background:#fff;cursor:pointer;display:grid;place-items:center;font-size:24px;box-shadow:0 3px 8px rgba(0,0,0,.25);z-index:3;
-  }
-  .rc-mn-sale{
-    position:absolute;left:62px;top:-26px;width:46px;height:46px;border:0;background:none;cursor:pointer;padding:0;z-index:3;
-    filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));
-  }
-  .rc-mn-sale img{width:100%;height:100%;object-fit:contain}
-  .rc-mn-inggrid{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,62px);gap:8px}
-  .rc-mn-ing{
-    position:relative;border-radius:8px;border:2.5px solid #8c9094;background:linear-gradient(#f8f8f8,#e0e2e5);
-    cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;
-  }
-  .rc-mn-ing.locked{border-color:#d4a328;background:linear-gradient(#fff6d6,#f2dc8f)}
-  .rc-mn-ing-ico{font-size:22px;line-height:1}
-  .rc-mn-ing-cnt{position:absolute;right:4px;top:2px;font-size:11px;color:#fff;text-shadow:var(--rc-hstroke)}
-  .rc-mn-ing-stars{font-size:9px;color:#e63946;letter-spacing:1px;margin-top:2px}
-  .rc-mn-ing-lock{position:absolute;left:4px;top:2px;font-size:12px}
-  `;
-
-  function recipeIconCanvas(name, cv) {
-    const g = cv.getContext('2d');
-    g.clearRect(0, 0, cv.width, cv.height);
-    const cls = window.RC_RECIPE_ICONS && window.RC_RECIPE_ICONS.resolve ? window.RC_RECIPE_ICONS.resolve(name) : null;
-    if (cls && window.__rcBox && window.__rcAtlas) {
-      let cached = iconCache.get(cls);
-      if (cached === undefined) {
-        try {
-          const b = window.__rcBox(`${cls};0;0;1;1;0`);
-          if (b && (b[4] | 0) > 0) {
-            const w = Math.max(1, Math.ceil(b[2] - b[0])), h = Math.max(1, Math.ceil(b[3] - b[1]));
-            const S = Math.max(w, h) + 4;
-            const px = window.__rcAtlas(`${cls};${(2 - b[0]).toFixed(2)};${(2 - b[1]).toFixed(2)};1.0;1;0`, S);
-            if (px && px.length === S * S * 4) {
-              const tmp = document.createElement('canvas');
-              tmp.width = tmp.height = S;
-              const imgd = tmp.getContext('2d').createImageData(S, S);
-              imgd.data.set(px);
-              tmp.getContext('2d').putImageData(imgd, 0, 0);
-              cached = { tmp, w, h };
-            } else cached = null;
-          } else cached = null;
-        } catch (e) { cached = null; }
-        iconCache.set(cls, cached);
-      }
-      if (cached) {
-        const sc = Math.min((cv.width - 8) / cached.w, (cv.height - 8) / cached.h);
-        const dw = cached.w * sc, dh = cached.h * sc;
-        g.drawImage(cached.tmp, 2, 2, cached.w, cached.h, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
-        return;
-      }
+  function dishSprite(idx) {
+    const S = window.RC_SWF;
+    if (course === 3) {
+      const n = String((idx % 20) + 1).padStart(2, '0');
+      return S.sprite(`DrinkItem${n}`, 0, 1.0) || S.sprite('DrinkItem01', 0, 1.0);
     }
-    g.font = '36px serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('🍲', cv.width / 2, cv.height / 2);
+    return S.sprite(`FoodItem${idx % 93}`, 0, 1.0) || S.sprite('FoodItem0', 0, 1.0);
   }
 
-  function menuSlots() {
-    const s = sim();
-    const lv = (s && s.state && s.state.level) || 1;
-    const rows = (window.RRC && window.RRC.LV) || [];
-    const row = rows[lv - 1];
-    return Math.max(1, Number(row && row[4]) || 1);
+  function ingSprite(name) {
+    const S = window.RC_SWF;
+    const clean = String(name).replace(/\s+/g, '');
+    return S.sprite(clean, 0, 1.0) || S.sprite(name, 0, 1.0);
   }
 
   function render() {
-    if (!root) return;
-    const s = sim();
-    const st = (s && s.state) || { recipes: {}, menu: {}, ingredients: {} };
-    const recipesMap = st.recipes || {};
-    const menuMap = st.menu || {};
-    const ingMap = st.ingredients || {};
+    if (!isOpenFlag) return;
+    requestAnimationFrame(render);
+    if (!sp) return;
+    g.clearRect(0, 0, W, H);
+    hits = [];
 
-    const activeNames = Object.keys(menuMap).filter(k => menuMap[k]);
-    const slots = menuSlots();
-    root.querySelector('.rc-mn-seltxt').textContent = `${activeNames.length}/${slots} dishes selected`;
+    const S = window.RC_SWF;
+    const st = window.RC_SIM?.sim?.state || { coins: 7122, cash: 0, points: 3270, level: 7, menu: [], recipes: {}, ingredients: {} };
 
-    root.querySelectorAll('.rc-mn-tab').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
+    // Background MenuBg stretched smoothly to fill screen
+    g.fillStyle = '#ede6d0';
+    g.fillRect(0, 0, W, H);
+    if (sp.bg) {
+      const s = Math.max(W / sp.bg.w, H / sp.bg.h);
+      g.drawImage(sp.bg.cv, (W - sp.bg.w * s) / 2, (H - sp.bg.h * s) / 2, sp.bg.w * s, sp.bg.h * s);
+    }
 
-    const all = recs();
-    const tierIdx = CATS.findIndex(c => c.key === cat);
-    const filtered = all.filter((r, idx) => {
-      const t = r[2] != null ? Number(r[2]) : (idx % 4);
-      return (t % 4) === tierIdx;
-    });
-    const list = filtered.length ? filtered : all;
-    const PER = 4;
-    const pages = Math.max(1, Math.ceil(list.length / PER));
-    if (dishPage >= pages) dishPage = pages - 1;
-    const vis = list.slice(dishPage * PER, dishPage * PER + PER);
+    // Top Wallet & Level Bar
+    if (sp.money) S.draw(g, sp.money, 14, 12, 1, 1);
+    S.text(g, String(st.coins ?? 0), 96, 26, { size: 15, align: 'left' });
+    if (sp.cash) S.draw(g, sp.cash, 148, -8, 1, 1);
+    S.text(g, String(st.cash ?? 0), 210, 26, { size: 15, align: 'left' });
 
-    const dishesEl = root.querySelector('.rc-mn-dishes');
-    dishesEl.innerHTML = '';
-    for (const r of vis) {
-      const name = r[0];
-      const reqs = r[1] || [];
-      const lv = recipesMap[name] || 0;
-      const isActive = !!menuMap[name];
-      const canUp = lv < 10 && reqs.every(([ing, q]) => (ingMap[ing] || 0) >= q);
+    const cx = W / 2;
+    if (sp.levelBar) S.draw(g, sp.levelBar, cx + 12, 22, 1.1, 1.1);
+    if (sp.levelIcon) S.draw(g, sp.levelIcon, cx - 64, 20, 1.0, 1.0);
+    S.text(g, String(st.points ?? 0), cx + 32, 22, { size: 15 });
+    S.text(g, String(st.level ?? 1), cx + 112, 22, { size: 16 });
 
-      const card = document.createElement('div');
-      card.className = 'rc-mn-dish' + (isActive ? ' active' : '');
-      card.innerHTML = `
-        <div class="rc-mn-dname">${name}</div>
-        <div class="rc-mn-plate">
-          <canvas width="84" height="72"></canvas>
-          <div class="rc-mn-lvbadge">${lv}</div>
-        </div>
-        <button type="button" class="rc-mn-upbtn ${lv === 0 ? 'learn' : ''}" ${canUp ? '' : 'disabled'}>${lv === 0 ? 'LEARN' : 'Level up'}</button>
-        <div class="rc-mn-reqs">
-          ${reqs.map(([ing, q]) => `<span class="rc-mn-req ${(ingMap[ing] || 0) >= q ? '' : 'miss'}">${ing} ×${q}</span>`).join('')}
-        </div>
-      `;
-      recipeIconCanvas(name, card.querySelector('canvas'));
+    // Course tabs: Starter, Main, Dessert, Drink
+    const tabSprites = [sp.tabStarter, sp.tabMain, sp.tabDessert, sp.tabDrink];
+    const tabW = 122;
+    const startX = cx - (tabW * 4) / 2 + tabW / 2;
+    for (let i = 0; i < 4; i++) {
+      const tx = startX + i * tabW;
+      const arr = tabSprites[i];
+      const spr = arr[course === i ? 2 : 0] || arr[0];
+      if (spr) S.drawCenter(g, spr, tx, 66, 1.0, 1.0);
+      S.text(g, COURSES[i], tx, 66, { size: 14 });
+      hits.push({
+        x: tx - 56, y: 48, w: 112, h: 36,
+        fn: () => { course = i; dishPage = 0; }
+      });
+    }
 
-      card.querySelector('.rc-mn-plate').addEventListener('click', () => {
-        if (lv <= 0) {
-          window.RC_PANEL_KIT?.toast?.('Pelajari resep dulu!');
-          return;
-        }
-        st.menu = st.menu || {};
-        if (st.menu[name]) {
-          delete st.menu[name];
-        } else {
-          const cur = Object.keys(st.menu).filter(k => st.menu[k]);
-          if (cur.length >= slots) {
-            delete st.menu[cur[0]];
+    const menuList = st.menu || [];
+    S.text(g, `${menuList.length}/1 dishes selected`, cx, 102, { size: 15, color: '#ffcf5c' });
+
+    // 4 Dish Cards
+    const recs = recipesForCourse();
+    const dPages = Math.max(1, Math.ceil(recs.length / DISH_PAGE));
+    dishPage = Math.min(dishPage, dPages - 1);
+    const dSlice = recs.slice(dishPage * DISH_PAGE, (dishPage + 1) * DISH_PAGE);
+
+    const cardSpan = Math.min(220, (W - 140) / 4);
+    const cardStart = cx - (cardSpan * (dSlice.length - 1)) / 2;
+    const dishY = Math.min(285, H * 0.42);
+
+    dSlice.forEach(({ r, idx }, i) => {
+      const dx = cardStart + i * cardSpan;
+      const name = String(r[0]).replace(/&amp;/g, '&');
+      const recState = st.recipes?.[name];
+      const unlocked = !!recState?.unlocked || i < 2;
+      const selected = menuList.includes(name) || (i === 0 && !menuList.length);
+      const lvl = recState?.level || (unlocked ? 2 : 0);
+
+      if (selected) S.text(g, 'Standard', dx, dishY - 122, { size: 13 });
+      S.text(g, name, dx, dishY - 102, { size: 13 });
+
+      const plate = sp.dishPlate[selected ? 2 : 0] || sp.dishPlate[0];
+      if (plate) S.drawCenter(g, plate, dx, dishY - 30, 1.0, 1.0);
+
+      const dSpr = dishSprite(idx);
+      if (dSpr) {
+        g.save();
+        if (!unlocked) g.globalAlpha = 0.45;
+        S.drawFit(g, dSpr, dx, dishY - 30, 88, 66);
+        g.restore();
+      }
+
+      // Level badge circle
+      S.text(g, String(lvl), dx - 44, dishY - 4, { size: 16, color: '#ffffff', stroke: '#1f5c9e', strokeWidth: 4 });
+
+      // Level up or Learn button
+      const btn = unlocked ? sp.btnLevelUp : sp.btnLearn;
+      if (btn) S.drawCenter(g, btn, dx, dishY + 34, 0.9, 0.9);
+      S.text(g, unlocked ? 'Level up' : 'LEARN', dx, dishY + 34, { size: 13 });
+
+      // Ingredients icons
+      const ings = r[1] || [];
+      const ingStart = dx - ((ings.length - 1) * 28) / 2;
+      ings.forEach(([ingName], k) => {
+        const ispr = ingSprite(ingName);
+        if (ispr) S.drawFit(g, ispr, ingStart + k * 28, dishY + 68, 26, 26);
+      });
+
+      hits.push({
+        x: dx - 60, y: dishY - 80, w: 120, h: 100,
+        fn: () => {
+          if (unlocked && window.RC_SIM?.sim?.setMenu) {
+            window.RC_SIM.sim.setMenu([name]);
+          } else if (!unlocked && window.RC_SIM?.sim?.unlockRecipe) {
+            window.RC_SIM.sim.unlockRecipe(name);
           }
-          st.menu[name] = true;
-        }
-        render();
-      });
-
-      card.querySelector('.rc-mn-upbtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (!s || !s.unlockRecipe) return;
-        if (s.unlockRecipe(name, reqs)) {
-          st.menu = st.menu || {};
-          if (Object.keys(st.menu).filter(k => st.menu[k]).length < slots) st.menu[name] = true;
-          window.RC_PANEL_KIT?.toast?.(`${name} naik ke Level ${st.recipes[name]}!`);
-          window.RC_ORIG_HUD && window.RC_ORIG_HUD.refresh();
-          render();
-        } else {
-          window.RC_PANEL_KIT?.toast?.('Bahan belum cukup');
         }
       });
+    });
 
-      dishesEl.appendChild(card);
-    }
+    // Dish pagination arrows
+    if (sp.arrowL) S.draw(g, sp.arrowL, 28, dishY - 30, 1, 1);
+    hits.push({ x: 8, y: dishY - 52, w: 40, h: 44, fn: () => { dishPage = (dishPage - 1 + dPages) % dPages; } });
+    if (sp.arrow2L) S.draw(g, sp.arrow2L, 28, dishY + 26, 1, 1);
+    hits.push({ x: 8, y: dishY + 4, w: 40, h: 44, fn: () => { dishPage = 0; } });
 
-    root.querySelector('#mn-dprev').disabled = dishPage <= 0;
-    root.querySelector('#mn-dfirst').disabled = dishPage <= 0;
-    root.querySelector('#mn-dnext').disabled = dishPage >= pages - 1;
-    root.querySelector('#mn-dlast').disabled = dishPage >= pages - 1;
+    if (sp.arrowR) S.draw(g, sp.arrowR, W - 28, dishY - 30, 1, 1);
+    hits.push({ x: W - 48, y: dishY - 52, w: 40, h: 44, fn: () => { dishPage = (dishPage + 1) % dPages; } });
+    if (sp.arrow2R) S.draw(g, sp.arrow2R, W - 28, dishY + 26, 1, 1);
+    hits.push({ x: W - 48, y: dishY + 4, w: 40, h: 44, fn: () => { dishPage = dPages - 1; } });
 
-    // Bahan di dock bawah
-    const ingNames = Object.keys(ingMap);
-    const ING_PER = 12;
-    const ingPages = Math.max(1, Math.ceil(ingNames.length / ING_PER));
-    if (ingPage >= ingPages) ingPage = ingPages - 1;
-    const visIng = ingNames.slice(ingPage * ING_PER, ingPage * ING_PER + ING_PER);
-    const ingGrid = root.querySelector('.rc-mn-inggrid');
-    ingGrid.innerHTML = '';
-    for (const ing of visIng) {
-      const cnt = ingMap[ing] || 0;
-      const locked = lockedIng.has(ing);
-      const cell = document.createElement('div');
-      cell.className = 'rc-mn-ing' + (locked ? ' locked' : '');
-      cell.title = `${ing} (${cnt}) — klik untuk ${locked ? 'buka kunci' : 'kunci'} trade`;
-      cell.innerHTML = `
-        <span class="rc-mn-ing-lock">${locked ? '🔒' : ''}</span>
-        <span class="rc-mn-ing-cnt">${cnt}</span>
-        <span class="rc-mn-ing-ico">${ingEmoji(ing)}</span>
-        <span style="font-size:10px;color:#3b2a1e;max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ing}</span>
-        <span class="rc-mn-ing-stars">★★★★★</span>
-      `;
-      cell.addEventListener('click', () => {
-        if (lockedIng.has(ing)) lockedIng.delete(ing);
-        else lockedIng.add(ing);
-        render();
+    // Bottom Ingredient Dock (ItemChoosePanel5 760x200)
+    const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
+    const pw = 760 * scale, ph = 200 * scale;
+    const bx = (W - pw) / 2;
+    const by = H - ph - 6;
+    const px = (x) => bx + x * scale;
+    const py = (y) => by + y * scale;
+
+    g.save();
+    g.fillStyle = '#f4f4f4';
+    g.strokeStyle = '#7a7a7a';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.roundRect(px(0), py(0), pw, ph, 14 * scale);
+    g.fill();
+    g.stroke();
+    g.restore();
+    if (sp.panel5) g.drawImage(sp.panel5.cv, px(0), py(0), pw, ph);
+
+    S.text(g, 'Your current Ingredients - Click to lock and disable trading for the item.', px(380), py(18), { size: Math.round(12 * scale) });
+
+    // House (back to restaurant), Sale (market), Megaphone (shout)
+    if (sp.myRest) S.draw(g, sp.myRest, px(32), py(-6), scale, scale);
+    hits.push({ x: px(8), y: py(-30), w: 48 * scale, h: 48 * scale, fn: () => close() });
+
+    if (sp.market) S.draw(g, sp.market, px(88), py(-6), scale, scale);
+    hits.push({ x: px(64), y: py(-30), w: 48 * scale, h: 48 * scale, fn: () => { close(); window.RC_SHOP?.open?.(); } });
+
+    if (sp.shout) S.draw(g, sp.shout, px(720), py(-6), scale, scale);
+
+    // 12 Ingredient Slots (2x6)
+    const allIngs = window.RRC?.ING || [];
+    const iPages = Math.max(1, Math.ceil(allIngs.length / ING_PAGE));
+    ingPage = Math.min(ingPage, iPages - 1);
+    const iSlice = allIngs.slice(ingPage * ING_PAGE, (ingPage + 1) * ING_PAGE);
+
+    if (sp.arrowL) S.draw(g, sp.arrowL, px(32), py(112), scale, scale);
+    hits.push({ x: px(12), y: py(88), w: 40 * scale, h: 48 * scale, fn: () => { ingPage = (ingPage - 1 + iPages) % iPages; } });
+    if (sp.arrowR) S.draw(g, sp.arrowR, px(728), py(112), scale, scale);
+    hits.push({ x: px(708), y: py(88), w: 40 * scale, h: 48 * scale, fn: () => { ingPage = (ingPage + 1) % iPages; } });
+
+    const colXs = [118, 223, 328, 433, 538, 640];
+    const rowYs = [72, 154];
+
+    for (let i = 0; i < iSlice.length; i++) {
+      const [ingName, rarity] = iSlice[i];
+      const col = i % 6, row = Math.floor(i / 6);
+      const ix = colXs[col], iy = rowYs[row];
+
+      if (sp.ingSlot) S.drawCenter(g, sp.ingSlot, px(ix), py(iy), scale * 0.92, scale * 0.92);
+      const ispr = ingSprite(ingName);
+      if (ispr) S.drawFit(g, ispr, px(ix), py(iy - 4), 48 * scale, 48 * scale);
+
+      if (sp.crate) S.draw(g, sp.crate, px(ix + 12), py(iy - 28), scale * 0.8, scale * 0.8);
+      const qty = st.ingredients?.[ingName] ?? 1;
+      S.text(g, String(qty), px(ix + 28), py(iy - 28), { size: Math.round(11 * scale) });
+
+      const starSpr = sp.stars[Math.max(0, Math.min(4, (rarity || 1) - 1))];
+      if (starSpr) S.draw(g, starSpr, px(ix), py(iy + 32), scale * 0.95, scale * 0.95);
+
+      if (lockedIngs.has(ingName) && sp.lock) {
+        S.draw(g, sp.lock, px(ix), py(iy), scale * 0.9, scale * 0.9);
+      }
+
+      hits.push({
+        x: px(ix - 40), y: py(iy - 36), w: 80 * scale, h: 74 * scale,
+        fn: () => {
+          if (lockedIngs.has(ingName)) lockedIngs.delete(ingName);
+          else lockedIngs.add(ingName);
+        }
       });
-      ingGrid.appendChild(cell);
     }
-    root.querySelector('#mn-iprev').disabled = ingPage <= 0;
-    root.querySelector('#mn-inext').disabled = ingPage >= ingPages - 1;
   }
 
-  function build() {
-    if (root) return;
-    document.head.appendChild(css);
-    root = document.createElement('div');
-    root.id = 'rc-menu-panel';
-    root.innerHTML = `
-      <div class="rc-mn-top">
-        <div class="rc-mn-tabs">
-          ${CATS.map(c => `<button type="button" class="rc-mn-tab" data-cat="${c.key}">${c.label}</button>`).join('')}
-        </div>
-        <div class="rc-mn-seltxt">1/1 dishes selected</div>
-      </div>
-      <div class="rc-mn-mid">
-        <div class="rc-mn-pcol">
-          <button type="button" class="rc-mn-pbtn" id="mn-dprev">&lsaquo;</button>
-          <button type="button" class="rc-mn-pbtn" id="mn-dfirst">&laquo;</button>
-        </div>
-        <div class="rc-mn-dishes"></div>
-        <div class="rc-mn-pcol">
-          <button type="button" class="rc-mn-pbtn" id="mn-dnext">&rsaquo;</button>
-          <button type="button" class="rc-mn-pbtn" id="mn-dlast">&raquo;</button>
-        </div>
-      </div>
-      <div class="rc-mn-bot">
-        <button type="button" class="rc-mn-home" id="mn-home" title="Kembali ke restoran">🏠</button>
-        <button type="button" class="rc-mn-sale" id="mn-sale" title="Toko Bahan"><svg viewBox="0 0 46 44"><circle cx="15" cy="18" r="8" fill="#e84a3c" stroke="#3b2a1e" stroke-width="2"/><circle cx="26" cy="15" r="8" fill="#f5c73d" stroke="#3b2a1e" stroke-width="2"/><circle cx="32" cy="22" r="7" fill="#72c949" stroke="#3b2a1e" stroke-width="2"/><path d="M8 24h30l-4 12H12z" fill="#c88b4b" stroke="#3b2a1e" stroke-width="2"/></svg><span style="position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);background:#e82b2b;color:#fff;font-size:10px;padding:0 5px;border-radius:5px;border:1.5px solid #fff">Sale!</span></button><button type="button" id="mn-mega" title="Trade Bahan" style="position:absolute;right:12px;top:-26px;width:44px;height:44px;border:0;background:none;cursor:pointer;font-size:30px;z-index:3;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))">📣</button>
-        <div class="rc-mn-dock">
-          <div class="rc-mn-btitle">Your current Ingredients - Click to lock and disable trading for the item.</div>
-          <button type="button" class="rc-mn-pbtn" id="mn-iprev">&lsaquo;</button>
-          <div class="rc-mn-inggrid"></div>
-          <button type="button" class="rc-mn-pbtn" id="mn-inext">&rsaquo;</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(root);
+  cv.addEventListener('click', (e) => {
+    const r = cv.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    for (let i = hits.length - 1; i >= 0; i--) {
+      const h = hits[i];
+      if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) {
+        h.fn();
+        return;
+      }
+    }
+  });
 
-    root.querySelector('#mn-home').addEventListener('click', close);
-    root.querySelector('#mn-mega')?.addEventListener('click', () => { close(); window.RC_TRADE && window.RC_TRADE.open && window.RC_TRADE.open(); });
-    root.querySelector('#mn-sale').addEventListener('click', () => { close(); window.RC_SHOP && window.RC_SHOP.open && window.RC_SHOP.open(); });
-    root.querySelectorAll('.rc-mn-tab').forEach(b => b.addEventListener('click', () => { cat = b.dataset.cat; dishPage = 0; render(); }));
-    root.querySelector('#mn-dprev').addEventListener('click', () => { if (dishPage > 0) { dishPage--; render(); } });
-    root.querySelector('#mn-dfirst').addEventListener('click', () => { dishPage = 0; render(); });
-    root.querySelector('#mn-dnext').addEventListener('click', () => { dishPage++; render(); });
-    root.querySelector('#mn-dlast').addEventListener('click', () => { dishPage = 999; render(); });
-    root.querySelector('#mn-iprev').addEventListener('click', () => { if (ingPage > 0) { ingPage--; render(); } });
-    root.querySelector('#mn-inext').addEventListener('click', () => { ingPage++; render(); });
+  async function open() {
+    isOpenFlag = true;
+    cv.style.display = 'block';
+    await ensureSprites();
+    requestAnimationFrame(render);
   }
 
-  function open() { build(); openState = true; root.classList.add('on'); render(); }
-  function close() { openState = false; if (root) root.classList.remove('on'); }
-  function toggle() { openState ? close() : open(); }
+  function close() {
+    isOpenFlag = false;
+    cv.style.display = 'none';
+  }
 
-  window.RC_MENU = { open, close, toggle, isOpen: () => openState };
+  window.RC_MENU = { open, close, toggle: () => isOpenFlag ? close() : open(), isOpen: () => isOpenFlag };
 })();
