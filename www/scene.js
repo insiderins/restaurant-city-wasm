@@ -24,6 +24,7 @@ const WB = {
   AwardRatingGold: [29, 42.6],
   ElegantPine: [42.8, 78],
   MenuHolder: [46.1, 83.1],
+  'indoor_asset:1870': [46.1, 83.1],
   LetterBox: [57.2, 83.5],
   WhiteTable1x1: [80, 63.8],
   Bench: [80, 62.7],
@@ -86,6 +87,7 @@ function place(cls, gx, gy, dx = 0, dy = 0, bias = 25) {
 
 place('ElegantPine', 1, 0, 8, -4, 20);
 place('ElegantPine', 3, 0, 8, -4, 20);
+place('indoor_asset:1870', 4, 0, 6, -4, 22);
 place('ElegantPine', 5, 0, 8, -4, 20);
 place('LetterBox', 6, 0, 2, -2, 24);
 
