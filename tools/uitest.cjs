@@ -4,12 +4,15 @@
 const { chromium } = require('/usr/local/lib/node_modules/playwright');
 const EXE = process.env.HOME + '/Library/Caches/ms-playwright/chromium-1217/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
 const URL = process.argv[2] || 'http://127.0.0.1:8973/';
+/* HUD asli menutup total chrome lama (#rc-zoom-*, #rc-toolbar). Uji ini
+ * menguji chrome lama itu, jadi harus dibuka lewat escape hatch ?chrome=dev. */
+const DEV = URL + (URL.includes('?') ? '&' : '?') + 'chrome=dev';
 (async () => {
   const b = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-gl=angle'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = [];
   p.on('pageerror', e => errs.push(String(e)));
-  await p.goto(URL, { waitUntil: 'load', timeout: 60000 });
+  await p.goto(DEV, { waitUntil: 'load', timeout: 60000 });
   await p.waitForFunction(() => window.RCView && window.__rcPicking, { timeout: 120000 });
 
   const s0 = await p.evaluate(() => window.RCView.view.s);

@@ -101,7 +101,9 @@ const ok = (name, cond, extra) => { OUT.push({ name, pass: !!cond, extra }); if 
   const mp = await m.newPage();
   const mbad = []; mp.on('pageerror', e => mbad.push(e.message));
   await mp.addInitScript(() => localStorage.setItem('rc.tutorial.v1', JSON.stringify({ done: true })));
-  await mp.goto(URL, { waitUntil: 'domcontentloaded' });
+  /* tab taman hidup di dock lama; HUD asli menyembunyikan dock, jadi mode dev. */
+  await mp.goto(URL + (URL.includes('?') ? '&' : '?') + 'chrome=dev',
+    { waitUntil: 'domcontentloaded' });
   await mp.waitForFunction(() => window.RC_GARDEN && window.RC_GARDEN.ready, null, { timeout: 60000 });
   await mp.evaluate(() => window.RC_GARDEN.setMode('outdoor'));
   // JANGAN jeda tetap: di bawah beban CPU (SwiftShader + checker beruntun)

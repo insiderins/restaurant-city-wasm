@@ -54,7 +54,9 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
       }));
     } catch (e) { /* abaikan */ }
   });
-  await page.goto(URL, { waitUntil: 'domcontentloaded' });
+  /* ikon toolbar lama diperiksa di mode dev (HUD asli mematikannya). */
+  const DEV = URL + (URL.includes('?') ? '&' : '?') + 'chrome=dev';
+  await page.goto(DEV, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.RC_SIM && window.RC_SIM.sim && window.RC_TRADE, null, { timeout: 30000 });
 
   ok('modul terpasang', await page.evaluate(() =>

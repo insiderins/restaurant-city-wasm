@@ -66,9 +66,18 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     };
   });
   ok(/rc-orig-chrome/.test(chrome.body), 'body rc-orig-chrome', chrome.body);
-  ok(chrome.hud.startsWith('none'), 'chrome CSS lama (rc-hud) disembunyikan', chrome.hud);
-  ok(chrome.toolbar.startsWith('flex') || chrome.toolbar.startsWith('block'),
-    'toolbar debug tetap hidup', chrome.toolbar);
+  ok(chrome.hud.startsWith('none'), 'chrome CSS lama (rc-hud) mati', chrome.hud);
+  ok(chrome.dock.startsWith('none') && chrome.toolbar.startsWith('none'),
+    'dock & toolbar lama mati total', `dock=${chrome.dock} toolbar=${chrome.toolbar}`);
+  /* escape hatch: ?chrome=dev harus menghidupkan lagi chrome lama */
+  const devBack = await page.evaluate(() => {
+    document.body.classList.add('rc-chrome-dev');
+    const cs = getComputedStyle(document.getElementById('rc-toolbar'));
+    const out = { display: cs.display };
+    document.body.classList.remove('rc-chrome-dev');
+    return out;
+  });
+  ok(devBack.display !== 'none', 'mode ?chrome=dev menghidupkan chrome lama', devBack.display);
 
   /* setiap hotspot harus menutupi piksel nyata pada sprite */
   const cover = await page.evaluate(() => {
@@ -112,6 +121,55 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     document.body.classList.remove('rc-tut-on');
   });
   await page.waitForTimeout(300);
+
+  /* ---- chrome lama tidak boleh menimpa HUD (keluhan "ketumpuk2") -------- */
+  const clash = await page.evaluate(() => {
+    const img = document.querySelector('.rc-oh-layer:not(.rc-oh-hover)');
+    if (!img) return { err: 'tanpa sprite' };
+    const h = img.getBoundingClientRect();
+    const area = (r) => Math.max(0, Math.min(h.right, r.right) - Math.max(h.left, r.left)) *
+      Math.max(0, Math.min(h.bottom, r.bottom) - Math.max(h.top, r.top));
+    const hit = [];
+    for (const id of ['rc-dock', 'rc-toolbar', 'rc-side', 'rc-sys', 'rc-zoom', 'rc-hud', 'rc-wallet']) {
+      const e = document.getElementById(id);
+      if (!e) continue;
+      const cs = getComputedStyle(e);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+      const a = area(e.getBoundingClientRect());
+      if (a > 0) hit.push(id + '=' + Math.round(a));
+    }
+    return { hit };
+  });
+  ok(!clash.err && clash.hit.length === 0, 'nol chrome lama menimpa HUD',
+    clash.err || clash.hit.join(','));
+
+  /* ---- semua hotspot harus benar-benar bisa diklik ---------------------- */
+  const clickable = await page.evaluate(() => {
+    const bad = [];
+    for (const h of window.RC_ORIG_HUD.hotspots()) {
+      const el = document.querySelector('.rc-oh-hot[data-act="' + h.name + '"]');
+      if (!el) { bad.push(h.name + ':hilang'); continue; }
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      if (!top || top.dataset.act !== h.name) bad.push(h.name + ':' + (top ? (top.id || top.className) : 'null'));
+    }
+    return bad;
+  });
+  ok(clickable.length === 0, 'semua hotspot menerima klik', clickable.slice(0, 4).join(','));
+
+  /* ---- panel alat tambahan (pengganti toolbar lama) --------------------- */
+  const tools = await page.evaluate(() => {
+    const t = window.RC_HUD_TOOLS;
+    if (!t) return { err: 'RC_HUD_TOOLS hilang' };
+    const n = t.items().length;
+    t.open();
+    const panel = document.getElementById('rc-tools');
+    const visible = panel && !panel.hidden && panel.getBoundingClientRect().height > 100;
+    t.close();
+    return { n, visible, closed: panel.hidden };
+  });
+  ok(!tools.err && tools.n >= 15 && tools.visible && tools.closed,
+    'panel alat tambahan', JSON.stringify(tools));
 
   const market = (st && await page.evaluate(() => {
     const st2 = window.RC_ORIG_HUD.stats();

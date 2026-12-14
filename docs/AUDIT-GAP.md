@@ -26,6 +26,14 @@ Tanggal: 2026-12-12. Target: `/Users/promac/Projects/rc-lite-wasm` (remake) vs b
 - Animasi avatar **@1845174**: `animationTypes`, `cachingDirectionIndex`, `curAnimationFrameDelay` default `0x50`; library `avatar_asset` 326 kelas @12 fps.
 - Library: `game_asset` 2.655 karakter/798 kelas/25 fps/**489 animated**; `indoor_asset` 2.939/893/25 fps/**661 animated**; animasi koin `CoinsAdded` 766 (20f), `CoinsSubtract` 769 (20f).
 
+## 2b. HUD chrome (2026-12-14)
+
+Chrome HTML lama dimatikan total dan diganti HUD sprite `RoomUi` + panel alat
+(`www/hud-tools.js`). Tumpang-tindih terukur hilang: `#rc-toolbar` 52.160 px² dan
+`#rc-dock` 36.675 px² tidak lagi menutupi sprite; 14 hotspot menerima klik di
+pusatnya (resolver jarak-tengah). Detail, bukti ukur, dan kriteria uji baru:
+`docs/HUD-CHROME.md`.
+
 ## 3. Bukti remake
 
 - `www/app.js:326-334` — `tickAnim()`: frame global `f = floor((now-t0)/1000*rate)`, `uploadScene(f/rate*1000)`.

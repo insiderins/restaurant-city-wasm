@@ -51,8 +51,11 @@
   /* Kotak cadangan untuk anak yang geometrinya tidak bisa dirender sendiri
    * (tri=0 walau lewat id numerik). Dipakai hanya untuk area klik. */
   const FALLBACK = {
-    buttonChangeMenu: { x0: -34, y0: -34, x1: 34, y1: 34 },
-    buttonHireFriends: { x0: -42, y0: -36, x1: 42, y1: 36 },
+    /* Konvensi SAMA dengan bbox wasm: anchor layout = pojok kiri-atas.
+     * Dulu kotak ini dipusatkan di anchor sehingga bergeser ~34 px ke kiri
+     * dan menimpa tombol tetangga di dock. */
+    buttonChangeMenu: { x0: 0, y0: 0, x1: 48, y1: 63 },
+    buttonHireFriends: { x0: 0, y0: 0, x1: 48, y1: 63 },
     mc_levelIcon: { x0: 20, y0: 22, x1: 44, y1: 44 },
   };
 
@@ -78,16 +81,26 @@
     font-family:"Fontdinerdotcom Huggable","Trebuchet MS",sans-serif;
     text-shadow:0 1px 0 rgba(0,0,0,.6),0 0 3px rgba(0,0,0,.55);
     line-height:1;white-space:nowrap;letter-spacing:.4px}
-  /* Chrome CSS lama disembunyikan saat HUD asli hidup. Dock dibuat transparan
-   * (bukan display:none) agar alat uji yang mengklik tab taman masih dapat
-   * kotak klik yang sah. Toolbar debug dibiarkan hidup. */
-  body.${BODY_CLASS} #rc-hud,
-  body.${BODY_CLASS} #rc-status,
-  body.${BODY_CLASS} #rc-unlocks,
-  body.${BODY_CLASS} #rc-staff,
-  body.${BODY_CLASS} #rc-wallet,
-  body.${BODY_CLASS} #rc-pop-pill{display:none !important}
-  body.${BODY_CLASS} #rc-dock{opacity:0 !important;pointer-events:auto !important}
+  /* Chrome CSS lama dimatikan TOTAL saat HUD asli hidup. Sebelumnya hanya
+   * #rc-hud yang disembunyikan dan #rc-dock dibuat transparan, sehingga dock
+   * (36.675 px^2) + toolbar (52.160 px^2) menimpa sprite asli dan menelan
+   * klik kanvas. Escape hatch untuk alat uji: ?chrome=dev (atau
+   * localStorage rc.chrome='dev') memunculkan lagi chrome lama. */
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-hud,
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-status,
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-unlocks,
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-staff,
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-wallet,
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-pop-pill,
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-dock,
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-toolbar,
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-side,
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-sys,
+  body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-zoom{display:none !important}
+  /* Kotak tutorial dinaikkan supaya tidak menutupi dock HUD asli, dan hotspot
+   * HUD tidak menelan klik selama tutorial masih memandu. */
+  body.${BODY_CLASS} #rc-tut .rc-tut-box{bottom:calc(15vh + 118px)}
+  body.${BODY_CLASS}.rc-tut-on .rc-oh-hot{pointer-events:none}
   `;
 
   let built = false, scale = 1, ox = 0, oy = 0;
@@ -182,16 +195,39 @@
     hot.el.addEventListener('mouseleave', () => {
       if (hoverLayer) hoverLayer.classList.remove('on');
     });
-    hot.el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const act = ACT[hot.name];
-      if (!act) return;
-      const mod = window[act.ns];
-      if (!mod) return;
-      for (const fn of act.fns) {
-        if (typeof mod[fn] === 'function') { mod[fn](); return; }
-      }
-    });
+  }
+
+  /* ---------- jalankan aksi hotspot ------------------------------------ */
+  function fire(name) {
+    const act = ACT[name];
+    if (!act) return false;
+    const mod = window[act.ns];
+    if (!mod) return false;
+    for (const fn of act.fns) {
+      if (typeof mod[fn] === 'function') { mod[fn](); return true; }
+    }
+    return false;
+  }
+
+  /* ---------- resolver klik -------------------------------------------
+   * Tombol dock asli berjarak ~47 px (buttonPhoto 546, buttonHireFriends 593)
+   * dan kotak bbox-nya saling beririsan, jadi hotspot teratas selalu menelan
+   * klik tetangganya. Klik karenanya tidak diputuskan oleh tumpukan z, tapi
+   * oleh jarak ke pusat hotspot: klik di tengah tombol B selalu milik B. */
+  function pickHot(clientX, clientY) {
+    const r = stage.getBoundingClientRect();
+    if (!r.width || !r.height || !scale) return null;
+    const sx = (clientX - r.left) / scale;
+    const sy = (clientY - r.top) / scale;
+    let best = null, bestD = Infinity;
+    for (const h of hotspots) {
+      const [x, y, w, hh] = h.rect;
+      if (sx < x || sy < y || sx > x + w || sy > y + hh) continue;
+      const dx = sx - (x + w / 2), dy = sy - (y + hh / 2);
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = h; }
+    }
+    return best;
   }
 
   /* ---------- zoom in/out lewat mc_zoom (siklus 3 langkah) ------------- */
@@ -207,12 +243,12 @@
   /* ---------- bangun semua elemen -------------------------------------- */
   function build(list) {
     if (built) return;
-    built = true;
     document.head.appendChild(css);
     document.body.appendChild(root);
 
     composite = sprite(COMPOSITE, 0);
-    if (!composite) return;
+    if (!composite) { root.textContent = ''; css.remove(); return; }
+    built = true;
 
     const base = document.createElement('img');
     base.className = 'rc-oh-layer';
@@ -244,6 +280,13 @@
         it.x + b.x0, it.y + b.y0,
         Math.max(6, b.x1 - b.x0), Math.max(6, b.y1 - b.y0),
       ];
+      /* Tombol dock (pita bawah) berjarak ~47 px. Ada bbox yang dilaporkan
+       * 90 px lebar sehingga menelan tetangga kanan-kirinya (buttonPhoto
+       * menutupi buttonHireFriends). Batasi ke ukuran tombol dock asli. */
+      if (rect[1] > 440) {
+        rect[2] = Math.min(rect[2], 52);
+        rect[3] = Math.min(rect[3], 64);
+      }
       const el = document.createElement('div');
       el.className = 'rc-oh-hot';
       el.dataset.act = it.name;
@@ -257,6 +300,23 @@
       hotspots.push(hot);
       addHover(hot);
     }
+
+    /* Tumpukan hotspot: kotak besar (mis. bbox fallback tombol) tidak boleh
+     * menelan kotak kecil di atasnya. Dulu buttonHireFriends tertutup hotspot
+     * lain sehingga kliknya hilang. Area lebih besar -> z-index lebih rendah. */
+    hotspots.slice()
+      .sort((a, b) => b.rect[2] * b.rect[3] - a.rect[2] * a.rect[3])
+      .forEach((h, i) => { h.el.style.zIndex = String(10 + i); });
+
+    /* satu pendengar klik untuk seluruh stage; keputusan tombol lewat
+       resolver jarak-tengah supaya tetangga yang beririsan tidak tertelan */
+    stage.addEventListener('click', (e) => {
+      if (document.body.classList.contains('rc-tut-on')) return;
+      const hot = pickHot(e.clientX, e.clientY);
+      if (!hot) return;
+      e.stopPropagation();
+      fire(hot.name);
+    });
 
     /* teks dinamis di posisi aslinya.
      * mc_level @ (346.1,22.2); tf_level lokal (85,-16), tf_point lokal (-64,-8);
@@ -292,29 +352,55 @@
     try { return localStorage.getItem('rc.hud') === 'css'; } catch (e) { return false; }
   }
 
+  /* Chrome lama hanya hidup untuk alat uji (?chrome=dev). */
+  function devChrome() {
+    const q = new URLSearchParams(location.search).get('chrome');
+    if (q === 'dev') return true;
+    if (q === 'hud') return false;
+    try { return localStorage.getItem('rc.chrome') === 'dev'; } catch (e) { return false; }
+  }
+
   let loop = null;
   function show() {
     root.classList.add('on');
     document.body.classList.add(BODY_CLASS);
+    document.body.classList.toggle('rc-chrome-dev', devChrome());
     if (!loop) loop = setInterval(paint, 400);
     paint();
   }
   function hide() {
     root.classList.remove('on');
-    document.body.classList.remove(BODY_CLASS);
+    document.body.classList.remove(BODY_CLASS, 'rc-chrome-dev');
     if (loop) { clearInterval(loop); loop = null; }
   }
   const toggle = () => (root.classList.contains('on') ? hide() : show());
 
   async function boot() {
     if (wantsCss()) return { disabled: true };
+    if (root.classList.contains('on')) return { already: true };
     try { await window.RC_UI_KIT.ready(); } catch (e) { /* pack mungkin sudah ada */ }
+    /* Wasm bisa siap SESUDAH DOMContentLoaded. Dulu boot menyerah sekali di
+     * sini sehingga HUD tidak pernah muncul (layar cuma kanvas + tutorial).
+     * Sekarang tunggu sampai siap, dengan batas waktu supaya tidak menggantung. */
+    if (!window.__rcBox) {
+      const t0 = Date.now();
+      while (!window.__rcBox && Date.now() - t0 < 30000) {
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    }
     if (!window.__rcBox) return { error: 'wasm belum siap' };
     /* library HUD harus dimuat eksplisit; tanpa ini semua bbox = tri 0 */
     try { if (window.__rcAddPack) await window.__rcAddPack('game_asset'); } catch (e) { /* sudah */ }
     try { await window.__rcAddLib('game_asset'); } catch (e) { /* sudah */ }
     const doc = await (await fetch(LAYOUT, { cache: 'no-store' })).json();
     build(doc.items);
+    /* Satu percobaan gagal (atlas/GL sempat sibuk) dulu membuat HUD tidak
+     * pernah muncul sampai reload. Ulangi beberapa kali sebelum menyerah. */
+    for (let i = 0; !composite && i < 3; i++) {
+      spriteCache.clear();
+      await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+      build(doc.items);
+    }
     if (!composite) return { error: 'sprite RoomUi kosong' };
     show();
     return { composite: { w: composite.w, h: composite.h }, hotspots: hotspots.length };

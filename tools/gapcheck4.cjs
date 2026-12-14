@@ -32,6 +32,9 @@ function chromiumPath() {
   throw new Error('Chromium Playwright tidak ditemukan');
 }
 const URL = process.argv[2] || 'http://127.0.0.1:8973/';
+/* Panel hadiah/foto dibuka dari toolbar lama yang kini display:none saat HUD
+ * asli aktif; uji ini tetap menguji toolbar lama, jadi pakai ?chrome=dev. */
+const DEV = URL + (URL.includes('?') ? '&' : '?') + 'chrome=dev';
 
 (async () => {
   const browser = await chromium.launch({
@@ -55,7 +58,7 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
       }));
     } catch (e) { /* abaikan */ }
   });
-  await page.goto(URL, { waitUntil: 'domcontentloaded' });
+  await page.goto(DEV, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.RC_SIM && window.RC_SIM.sim && window.RC_PHOTO && window.RC_GIFT,
     null, { timeout: 30000 });
 
