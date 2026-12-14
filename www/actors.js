@@ -93,6 +93,20 @@
   let lastIconCls = '';                    // kelas ikon bubble terakhir (probe headless)
 
   function iconSprite(recipeName) {
+    if (window.RC_SWF) {
+      const k = 'swf:' + String(recipeName || '');
+      if (spriteCache.has(k)) return spriteCache.get(k);
+      const map = window.RC_RECIPE_ICONS;
+      let cls = null;
+      try { cls = map && map.resolve ? map.resolve(recipeName) : null; } catch {}
+      if (!cls) cls = /salad/i.test(recipeName || '') ? 'FoodItem1' : 'FoodItem0';
+      const sp = window.RC_SWF.sprite(cls, 0, 1.0);
+      if (sp && sp.cv) {
+        sp.cv._cls = cls;
+        spriteCache.set(k, sp.cv);
+        return sp.cv;
+      }
+    }
     const map = window.RC_RECIPE_ICONS;
     if (!map || !iconsOk || typeof window.__rcAtlas !== 'function') return null;
     let cls;
@@ -145,6 +159,19 @@
     };
   }
 
+
+  // Petakan delta grid (dx, dy) ke 8 arah isometris avatar-sheet (0..7)
+  // Proyeksi layar: sx = dx - dy, sy = dx + dy
+  // Di avatar-sheet: dir=0 yaw=-90° (kiri), dir=2 yaw=0° (depan), dir=4 yaw=+90° (kanan), dir=6 yaw=180° (belakang)
+  function isoDir(dx, dy, fallback = 2) {
+    const sx = dx - dy, sy = dx + dy;
+    if (Math.hypot(sx, sy) < 1e-4) return fallback;
+    const ang = Math.atan2(sy, sx); // 0=kanan, PI/2=bawah/depan, PI=kiri, -PI/2=atas/belakang
+    // Map: PI->0, PI/2->2, 0->4, -PI/2->6
+    const raw = Math.round(((Math.PI - ang) / (Math.PI / 4))) % 8;
+    return (raw + 8) % 8;
+  }
+
   /* ---------------------------------------------------------------- tuning */
   const LERP = 9;          // 1/detik: makin besar makin cepat menyusul target
   const WALK_EPS = 0.35;   // grid/detik: di bawah ini dianggap berhenti
@@ -167,6 +194,7 @@
         phase: 0,               // fase langkah (menumpuk dari jarak)
         t: 0,                   // waktu hidup (detik) untuk idle/eat
         dir: 1,                 // 1 = hadap kanan, -1 = kiri
+        faceDir: 2,             // 0..7 arah isometris asli
         mode: 'idle',
         seen: stamp,
       };
@@ -175,12 +203,20 @@
     return s;
   }
 
-  function update(s, a, dt) {
+  function update(s, a, dt, itemsById) {
     s.seen = stamp;
     s.t += dt;
 
-    // target bergerak? (sim hanya menggeser target tiap step 0.25 s)
-    s.tx = a.x; s.ty = a.y;
+    const live = a._live;
+    const seated = a.role === 'customer' && live && (a.status === 'waiting' || a.status === 'ready' || a.status === 'eating');
+    const chair = seated && live.chair != null ? itemsById.get(live.chair) : null;
+    const table = seated && live.table != null ? itemsById.get(live.table) : null;
+
+    // Jika pelanggan sudah duduk, target render langsung di atas kursinya (bukan di samping kursi)
+    s.tx = chair ? chair.x : a.x;
+    s.ty = chair ? chair.y : a.y;
+    s.seated = !!chair;
+    s.table = table || null;
 
     // interpolasi eksponensial: bebas fps, tidak pernah "teleport"
     const k = 1 - Math.exp(-LERP * dt);
@@ -194,15 +230,43 @@
     const dx = s.rx - px, dy = s.ry - py;
     const dist = Math.hypot(dx, dy);
     const inst = dt > 0 ? dist / dt : 0;
-    s.speed += (inst - s.speed) * (1 - Math.exp(-14 * dt));  // smoothing
-    if (dist > 1e-4) s.dir = dx < 0 ? -1 : dx > 0 ? 1 : s.dir;
+    s.speed += (inst - s.speed) * (1 - Math.exp(-14 * dt));
+    if (dist > 1e-4) {
+      const sx = dx - dy;
+      s.dir = sx < -1e-4 ? -1 : sx > 1e-4 ? 1 : s.dir;
+      s.faceDir = isoDir(dx, dy, s.faceDir);
+    }
 
-    // state: data sim yang ada, tanpa mengarang status baru
     const walking = s.speed > WALK_EPS;
-    if (a.status === 'eating') s.mode = 'eat';
-    else if (walking) s.mode = 'walk';
-    else if (a.role === 'customer' || a.role === 'rest') s.mode = 'idle';
-    else s.mode = 'work';
+    if (a.role === 'customer') {
+      if (chair && !walking) {
+        if (table) s.faceDir = isoDir(table.x - chair.x, table.y - chair.y, s.faceDir);
+        s.mode = a.status === 'eating' ? 'eat' : 'sit';
+      } else if (walking) {
+        s.mode = 'walk';
+      } else {
+        s.mode = a.status === 'eating' ? 'eat' : 'idle';
+      }
+    } else if (a.role === 'rest') {
+      s.mode = 'idle';
+    } else if (a.role === 'cleaner' || a.role === 'janitor') {
+      s.mode = walking ? 'walk' : 'clean';
+    } else if (a.role === 'waiter') {
+      const serving = live && live.job && live.job.type === 'serve';
+      s.mode = walking ? (serving ? 'waiterWalk' : 'walk') : (serving ? 'waiterWalk' : 'idle');
+    } else {
+      // cook / chef
+      const cooking = live && live.job && live.job.type === 'cook';
+      if (walking) {
+        s.mode = 'walk';
+      } else if (cooking) {
+        const stove = live.job.stove != null ? itemsById.get(live.job.stove) : null;
+        if (stove) s.faceDir = isoDir(stove.x - s.rx, stove.y - s.ry, s.faceDir);
+        s.mode = 'work';
+      } else {
+        s.mode = 'idle';
+      }
+    }
 
     // fase langkah diturunkan dari jarak tempuh → tidak "berenang" saat diam
     s.phase += dist * CADENCE * PHASE0;
@@ -214,24 +278,29 @@
   // pose(s, k) → { bobY, sx, sy, ang } semuanya dalam css px / radian
   function pose(s, k, h) {
     const TAU = Math.PI * 2;
-    if (s.mode === 'walk') {
-      const hop = Math.abs(Math.sin(Math.PI * s.phase));      // 2 langkah/siklus
+    if (s.mode === 'walk' || s.mode === 'waiterWalk') {
+      const hop = Math.abs(Math.sin(Math.PI * s.phase));
       const sway = Math.sin(TAU * s.phase);
       return {
-        bobY: hop * 1.6 * k,
-        sx: 1 + 0.012 * (hop - 0.5),
-        sy: 1 - 0.02 * (hop - 0.5),
-        ang: s.dir * 0.02 + sway * 0.012,
-        shadow: 1 - hop * 0.18,
+        bobY: hop * 2.4 * k,
+        sx: 1 + 0.018 * (hop - 0.5),
+        sy: 1 - 0.028 * (hop - 0.5),
+        ang: sway * 0.025,
+        shadow: 1 - hop * 0.22,
       };
     }
-    if (s.mode === 'work') {
-      const b = Math.abs(Math.sin(TAU * s.t * 1.1));
-      return { bobY: b * 1.5 * k, sx: 1 - 0.01 * b, sy: 1 + 0.014 * b, ang: 0, shadow: 1 };
+    if (s.mode === 'work' || s.mode === 'clean') {
+      const b = Math.abs(Math.sin(TAU * s.t * 1.6));
+      const sway = Math.sin(TAU * s.t * 1.6);
+      return { bobY: b * 2.0 * k, sx: 1 - 0.014 * b, sy: 1 + 0.02 * b, ang: sway * 0.04, shadow: 1 };
+    }
+    if (s.mode === 'sit') {
+      const b = Math.sin(TAU * s.t * 0.45);
+      return { bobY: -5.5 * k + b * 0.4 * k, sx: 1, sy: 0.96, ang: 0, shadow: 0.7 };
     }
     if (s.mode === 'eat') {
-      const b = Math.abs(Math.sin(TAU * s.t * 1.6));
-      return { bobY: b * 1.1 * k, sx: 1, sy: 1 + 0.010 * b, ang: s.dir * 0.05, shadow: 1 };
+      const chew = Math.abs(Math.sin(TAU * s.t * 1.9));
+      return { bobY: -5.5 * k + chew * 1.3 * k, sx: 1 + 0.012 * chew, sy: 0.96 + 0.015 * chew, ang: s.dir * 0.04 * chew, shadow: 0.7 };
     }
     // idle: napas lambat
     const b = Math.sin(TAU * s.t * 0.35);
@@ -292,16 +361,19 @@
     // snapshot() actornya TIDAK membawa recipe/patience → ambil dari state sim
     // asli. Dibungkus try/catch supaya perubahan bentuk sim tidak mematikan HUD.
     const live = new Map();
+    const itemsById = new Map();
     try {
-      const cs = sim.sim && sim.sim.state && sim.sim.state.customers;
-      if (Array.isArray(cs)) for (const c of cs) live.set('c:' + c.id, c);
+      const stAll = sim.sim && sim.sim.state;
+      if (Array.isArray(stAll?.customers)) for (const c of stAll.customers) live.set('c:' + c.id, c);
+      if (Array.isArray(stAll?.staff)) for (const sf of stAll.staff) live.set('s:' + sf.id, sf);
+      if (Array.isArray(stAll?.items)) for (const it of stAll.items) itemsById.set(it.id, it);
     } catch { /* abaikan */ }
 
     stamp++;
     // 1) update semua state, lalu 2) urutkan pakai POSISI RENDER
     for (const a of list) {
-      a._s = update(stateOf(a._key, a), a, dt);
       a._live = live.get(a._key) || null;
+      a._s = update(stateOf(a._key, a), a, dt, itemsById);
     }
     list.sort((a, b) => (a._s.rx + a._s.ry) - (b._s.rx + b._s.ry));
 
@@ -326,14 +398,11 @@
           // Frame berpose (kaki/lengan benar-benar bergerak). Walk: 1 siklus = 2 langkah
           // = 2 unit fase jarak. Work/eat: siklus berbasis waktu. Fallback ke sprite statis
           // selagi frame belum dibangun (av.posed sudah menanganinya).
-          const phase = st.mode === 'walk' ? st.phase * 0.5
-            : st.mode === 'eat' ? st.t * 1.2
-            : st.mode === 'work' ? st.t * 0.9 : 0;
-          // Arah hadap: 8 arah cache asli (CACHE_DIRECTIONS) -> yaw 90° profil.
-          // d=0 (yaw -90°) menghadap kiri, d=4 (yaw +90°) menghadap kanan.
-          const facedir = st.mode === 'walk' ? (st.dir < 0 ? 0 : 4) : -1;
-          const posedSprite = (av.posed && st.mode !== 'idle')
-            ? av.posed(a.role, seed, st.mode, phase, facedir >= 0 ? facedir : 0)
+          const phase = (st.mode === 'walk' || st.mode === 'waiterWalk') ? st.phase * 0.55
+            : st.mode === 'eat' ? st.t * 1.35
+            : (st.mode === 'work' || st.mode === 'clean') ? st.t * 1.15 : 0;
+          const posedSprite = av.posed
+            ? av.posed(a.role, seed, st.mode, phase, st.faceDir)
             : null;
           const sprite = posedSprite || av.sprite(a.role, seed);
           if (sprite) {
@@ -353,6 +422,74 @@
         } catch { badFrame++; }
       }
       if (!drew) blob(a.role, fx, fy, k, st.dir, 0);
+
+      // Efek hidup: uap memasak di kompor, piring masakan di meja saat makan, nampan makanan pelayan, Zzz istirahat, nama staf
+      if (a.role !== 'customer') {
+        // Nama staf halus di atas kepala (seperti Akira / Agustina / Insider di game asli)
+        if (a.name) {
+          ctx.save();
+          ctx.font = `700 ${Math.max(10, Math.round(11 * k))}px ${bubbleFace()}`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+          ctx.strokeText(a.name, fx, fy - h * 0.92);
+          ctx.fillStyle = '#2b241c';
+          ctx.fillText(a.name, fx, fy - h * 0.92);
+          ctx.restore();
+        }
+        // Chef memasak: uap masakan + percikan hangat naik di depan chef
+        if (st.mode === 'work' && (a.role === 'cook' || a.role === 'chef')) {
+          ctx.save();
+          for (let pi = 0; pi < 3; pi++) {
+            const prog = (st.t * 1.1 + pi * 0.33) % 1;
+            const px = fx + Math.sin(st.t * 4 + pi * 2) * 8 * k + (st.dir * 10 * k);
+            const py = fy - 24 * k - prog * 28 * k;
+            ctx.globalAlpha = (1 - prog) * 0.65;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(px, py, (4 + prog * 5) * k, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        // Waiter mengantar makanan: tampilkan ikon masakan di atas nampannya
+        if (a.role === 'waiter' && a._live && a._live.job && a._live.job.type === 'serve') {
+          const targetC = live.get('c:' + a._live.job.customer);
+          const dish = targetC && targetC.recipe ? iconSprite(targetC.recipe) : null;
+          if (dish) {
+            ctx.drawImage(dish, fx + st.dir * 12 * k - 12 * k, fy - 42 * k, 24 * k, 24 * k);
+          }
+        }
+        // Pegawai istirahat: animasi Zzz mengambang
+        if (a.role === 'rest') {
+          const prog = (st.t * 0.6) % 1;
+          ctx.save();
+          ctx.globalAlpha = 1 - prog;
+          ctx.font = `700 ${Math.round(13 * k)}px ${bubbleFace()}`;
+          ctx.fillStyle = '#5c93d6';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.strokeText('Zzz', fx + 12 * k, fy - h * 0.85 - prog * 18 * k);
+          ctx.fillText('Zzz', fx + 12 * k, fy - h * 0.85 - prog * 18 * k);
+          ctx.restore();
+        }
+      } else if (a.status === 'eating' && st.table) {
+        // Pelanggan sedang makan: tampilkan piring masakan SWF asli di atas meja + uap lezat
+        const tArt = artCenter(st.table.x, st.table.y);
+        const tp = project(tArt.x, tArt.y);
+        const dish = a._live && a._live.recipe ? iconSprite(a._live.recipe) : null;
+        if (tp && dish) {
+          ctx.drawImage(dish, tp.x - 14 * k, tp.y - 26 * k, 28 * k, 28 * k);
+          ctx.save();
+          const prog = (st.t * 0.9) % 1;
+          ctx.globalAlpha = (1 - prog) * 0.55;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(tp.x + Math.sin(st.t * 3) * 4 * k, tp.y - 26 * k - prog * 16 * k, (3 + prog * 3) * k, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
 
       // --- HUD: bubble ikon pesanan asli + patience bar + popup koin ---
       const topY = fy - h * 0.9;

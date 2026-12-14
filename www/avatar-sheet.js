@@ -152,9 +152,8 @@ function variant(preset, seed, look = null) {
   }
   // seed 0 memakai outfit 0 supaya cook/waiter tetap seperti semula.
   let outfit = OUTFITS[(seed ? (h >>> 16) : 0) % OUTFITS.length];
-  if (seed) {
-    // Topi: ganti bentuk topi bawaan preset, atau beri topi bila preset belum
-    // punya. Semua kandidat ada di HAT_ROTATION (kelas teksturnya sudah 100%).
+  if (seed && preset === DEFAULT_AVATAR) {
+    // Hanya pelanggan acak yang memakai topi acak; chef tetap memakai topi chef putih (hat06) & waiter tanpa topi acak
     const hat = HAT_ROTATION[(h >>> 12) % HAT_ROTATION.length];
     const i = meshes.findIndex(m => m.startsWith('hat'));
     if (i >= 0) meshes[i] = hat; else meshes.push(hat);
@@ -237,13 +236,17 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
 let spent = 0;
 requestAnimationFrame(function reset() { spent = 0; requestAnimationFrame(reset); });
 
-const FRAMES = { walk: 8, work: 6, eat: 4 };
-const AMP = 0.62;
+const FRAMES = { walk: 8, waiterWalk: 8, work: 6, eat: 6, sit: 2, clean: 6, idle: 2 };
+const AMP = 0.72;
 function poseFor(mode, i, frames = 0) {
-  const n = frames || FRAMES[mode], p = (i % n) / n, s = Math.sin(p * Math.PI * 2);
-  if (mode === 'walk') return { legL: AMP * s, legR: -AMP * s, armL: -0.8 * AMP * s, armR: 0.8 * AMP * s };
-  if (mode === 'work') return { legL: 0, legR: 0, armL: 0.35 + 0.15 * s, armR: 0.9 + 0.35 * Math.sin(p * Math.PI * 4) };
-  return { legL: 0, legR: 0, armL: 0.1, armR: 1.25 + 0.22 * s };   // eat
+  const n = frames || FRAMES[mode] || 4, p = (i % n) / n, s = Math.sin(p * Math.PI * 2);
+  if (mode === 'walk') return { legL: AMP * s, legR: -AMP * s, armL: -0.85 * AMP * s, armR: 0.85 * AMP * s };
+  if (mode === 'waiterWalk') return { legL: AMP * s, legR: -AMP * s, armL: -0.5 * AMP * s, armR: 1.18 + 0.08 * s };
+  if (mode === 'work') return { legL: 0.08 * s, legR: -0.08 * s, armL: 0.55 + 0.28 * s, armR: 1.05 + 0.38 * Math.sin(p * Math.PI * 4) };
+  if (mode === 'clean') return { legL: 0.22 * s, legR: -0.22 * s, armL: 0.45 + 0.25 * s, armR: 0.85 - 0.35 * s };
+  if (mode === 'sit') return { legL: 1.28, legR: 1.28, armL: 0.22, armR: 0.22 };
+  if (mode === 'eat') return { legL: 1.28, legR: 1.28, armL: 0.32 + 0.1 * s, armR: 1.25 + 0.32 * Math.sin(p * Math.PI * 2) };
+  return { legL: 0, legR: 0, armL: 0.06 * s, armR: -0.06 * s };
 }
 /* mode aktor -> nama animasi asli (avatar-anim.json). Dipakai untuk jumlah
  * frame, delay, arah cache, DAN objek pegangan (tray/bucket/brush/repair). */
