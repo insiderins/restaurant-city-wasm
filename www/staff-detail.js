@@ -1,4 +1,4 @@
-/* staff-detail.js — Employee Detail Modal rendered 100% from SWF EmployeeInstructionPanel (cid 1231). */
+/* staff-detail.js — Clean Employee Detail Modal from SWF EmployeeInstructionPanel (cid 1231). */
 (function () {
   'use strict';
 
@@ -35,9 +35,8 @@
     await window.RC_SWF.ensureLibs(['game_asset']);
     const S = window.RC_SWF;
     sp = {
-      bg: S.sprite('game_asset:1206', 0, 1.0) || S.sprite('ItemChoosePanel3', 0, 1.0),
-      portrait: S.sprite('game_asset:854', 0, 1.0),
-      myRest: S.sprite('game_asset:1216', 0, 0.65),
+      bg: S.sprite('game_asset:1206', 0, 1.0),
+      myRest: S.sprite('game_asset:1216', 0, 0.55),
       rest: [0, 1, 2].map((f) => S.sprite('ButtonNoJob', f, 1.0)),
       cleaner: [0, 1, 2].map((f) => S.sprite('game_asset_fla.ButtonCleaner_558', f, 1.0)),
       cook: [0, 1, 2].map((f) => S.sprite('game_asset_fla.ButtonChef_552', f, 1.0)),
@@ -45,9 +44,9 @@
       clock: S.sprite('Clock', 0, 1.0),
       fire: S.sprite('ButtonFire', 0, 1.0),
       gift: S.sprite('ButtonIngredientGift', 0, 1.2),
-      uniform: S.sprite('game_asset:1226', 0, 1.1),
-      prev: S.sprite('Arrow', 0, 1.2),
-      next: S.sprite('ArrowRight', 0, 1.2),
+      uniform: S.sprite('game_asset:1225', 0, 1.15),
+      prev: S.sprite('Arrow', 0, 1.15),
+      next: S.sprite('ArrowRight', 0, 1.15),
       ok: S.sprite('ButtonOk', 0, 1.0),
       itemBtn: S.sprite('BaseButton', 0, 1.0),
       foods: FOOD_ITEMS.map((it) => S.sprite(it.cls, 0, 0.9) || S.sprite('FoodItem0', 0, 0.9)),
@@ -64,13 +63,12 @@
 
     const S = window.RC_SWF;
     const st = window.RC_SIM?.sim?.state;
-    const staff = st?.staff || [];
-    if (!staff.length) return;
+    const staff = (st?.staff && st.staff.length) ? st.staff : [{ id: 0, name: 'Chef', role: 'chef', stamina: 100 }];
     if (staffIdx >= staff.length) staffIdx = 0;
     const emp = staff[staffIdx];
 
     const pw = 516, ph = 430;
-    const scale = Math.min(1.15, (W * 0.92) / pw, (H * 0.88) / ph);
+    const scale = Math.min(1.12, (W * 0.92) / pw, (H * 0.88) / ph);
     const ox = (W - pw * scale) / 2;
     const oy = (H - ph * scale) / 2;
 
@@ -78,47 +76,54 @@
     const py = (y) => oy + y * scale;
     const hit = (x, y, w, h, fn) => hits.push({ x: px(x), y: py(y), w: w * scale, h: h * scale, fn });
 
-    if (sp.bg) S.draw(g, sp.bg, px(8), py(0), scale, scale);
+    if (sp.bg) g.drawImage(sp.bg.cv, ox, oy, pw * scale, ph * scale);
 
-    // Portrait + Restaurant icon
-    if (sp.portrait) S.draw(g, sp.portrait, px(2), py(32), scale, scale);
+    // Top-left Portrait frame inside modal + small house icon right below it
+    g.save();
+    g.fillStyle = '#ffffff';
+    g.strokeStyle = '#707070';
+    g.lineWidth = 2;
+    g.fillRect(px(22), py(22), 56 * scale, 56 * scale);
+    g.strokeRect(px(22), py(22), 56 * scale, 56 * scale);
+    g.restore();
+
     const av = window.RC_AVATAR;
     if (av?.sprite) {
       const fr = av.sprite(emp.role || 'waiter', staffIdx + 1);
-      if (fr) g.drawImage(fr, 20, 4, 88, 70, px(12), py(40), 50 * scale, 48 * scale);
+      if (fr) g.drawImage(fr, 22, 6, 84, 68, px(26), py(26), 48 * scale, 48 * scale);
     }
-    if (sp.myRest) S.draw(g, sp.myRest, px(26), py(128), scale, scale);
+    if (sp.myRest) S.drawCenter(g, sp.myRest, px(50), py(94), scale * 0.56, scale * 0.56);
 
-    // Role buttons: Rest, Janitor, Chef, Waiter
+    // 4 Role Buttons: Rest, Janitor, Chef, Waiter
     const role = emp.role || 'waiter';
     const roles = [
-      { id: 'rest', label: 'Rest', spr: sp.rest, x: 126 },
-      { id: 'cleaner', label: 'Janitor', spr: sp.cleaner, x: 196 },
-      { id: 'cook', label: 'Chef', spr: sp.cook, x: 266 },
-      { id: 'waiter', label: 'Waiter', spr: sp.waiter, x: 336 },
+      { id: 'rest', label: 'Rest', spr: sp.rest, x: 136 },
+      { id: 'cleaner', label: 'Janitor', spr: sp.cleaner, x: 204 },
+      { id: 'cook', label: 'Chef', spr: sp.cook, x: 272 },
+      { id: 'waiter', label: 'Waiter', spr: sp.waiter, x: 340 },
     ];
     for (const r of roles) {
       const active = role === r.id;
       const img = r.spr[active ? 2 : 0] || r.spr[0];
-      if (img) S.draw(g, img, px(r.x), py(86), scale * (active ? 1.08 : 0.95), scale * (active ? 1.08 : 0.95));
-      S.text(g, r.label, px(r.x + 12), py(118), { size: Math.round(12 * scale) });
-      hit(r.x - 24, 54, 62, 74, () => {
+      if (img) S.drawCenter(g, img, px(r.x), py(58), scale * (active ? 0.96 : 0.86), scale * (active ? 0.96 : 0.86));
+      S.text(g, r.label, px(r.x), py(96), { size: Math.round(12 * scale) });
+      hit(r.x - 28, 22, 56, 82, () => {
         window.RC_SIM?.sim?.setRole?.(emp.id, r.id);
       });
     }
 
-    // Employee name
-    S.text(g, emp.name || 'Chef', px(246), py(138), { size: Math.round(16 * scale) });
+    // Employee name centered below role buttons
+    S.text(g, emp.name || 'Chef', px(256), py(124), { size: Math.round(16 * scale) });
 
-    // Clock & stamina timer
-    if (sp.clock) S.draw(g, sp.clock, px(432), py(66), scale, scale);
+    // Top-right Clock & Timer
+    if (sp.clock) S.drawCenter(g, sp.clock, px(444), py(54), scale * 0.95, scale * 0.95);
     const timerSec = Math.round(((emp.stamina ?? 100) / 100) * 14400);
-    S.text(g, S.formatTime(timerSec), px(442), py(114), { size: Math.round(14 * scale) });
+    S.text(g, S.formatTime(timerSec), px(444), py(98), { size: Math.round(14 * scale) });
 
-    // Sack (fire)
-    if (sp.fire) S.draw(g, sp.fire, px(30), py(190), scale, scale);
-    S.text(g, 'Sack', px(44), py(222), { size: Math.round(12 * scale) });
-    hit(14, 168, 56, 60, () => {
+    // Left Sack (fire) button cleanly below house
+    if (sp.fire) S.drawCenter(g, sp.fire, px(48), py(184), scale * 0.88, scale * 0.88);
+    S.text(g, 'Sack', px(48), py(214), { size: Math.round(12 * scale) });
+    hit(20, 152, 56, 68, () => {
       if (staff.length > 1) {
         window.RC_SIM?.sim?.fire?.(emp.id);
         staffIdx = Math.max(0, staffIdx - 1);
@@ -126,39 +131,47 @@
     });
 
     // Prev / Next arrows
-    if (sp.prev) S.draw(g, sp.prev, px(28), py(252), scale * 1.15, scale * 1.15);
-    hit(8, 232, 44, 52, () => { staffIdx = (staffIdx - 1 + staff.length) % staff.length; });
-    if (sp.next) S.draw(g, sp.next, px(452), py(252), scale * 1.15, scale * 1.15);
-    hit(432, 232, 44, 52, () => { staffIdx = (staffIdx + 1) % staff.length; });
+    if (sp.prev) S.drawCenter(g, sp.prev, px(46), py(264), scale * 1.05, scale * 1.05);
+    hit(20, 238, 52, 52, () => { staffIdx = (staffIdx - 1 + staff.length) % staff.length; });
+    if (sp.next) S.drawCenter(g, sp.next, px(468), py(264), scale * 1.05, scale * 1.05);
+    hit(442, 238, 52, 52, () => { staffIdx = (staffIdx + 1) % staff.length; });
 
-    // Green Checkmark (OK / Close)
-    if (sp.ok) S.draw(g, sp.ok, px(424), py(150), scale, scale);
-    hit(422, 148, 60, 68, () => close());
+    // Green OK Checkmark
+    if (sp.ok) S.drawCenter(g, sp.ok, px(468), py(184), scale * 0.95, scale * 0.95);
+    hit(438, 150, 60, 68, () => close());
 
-    // Send Gift + Uniform
-    S.text(g, 'Send Gift', px(136), py(162), { size: Math.round(14 * scale) });
-    if (sp.gift) S.draw(g, sp.gift, px(136), py(216), scale * 1.15, scale * 1.15);
-    hit(98, 174, 76, 80, () => { close(); window.RC_GIFT?.open?.(); });
+    // Send Gift & Uniform cards (clean white inner cards)
+    g.save();
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.roundRect(px(104), py(154), 84 * scale, 108 * scale, 10 * scale);
+    g.roundRect(px(326), py(154), 84 * scale, 108 * scale, 10 * scale);
+    g.fill();
+    g.restore();
 
-    S.text(g, 'Uniform', px(356), py(162), { size: Math.round(14 * scale) });
-    if (sp.uniform) S.draw(g, sp.uniform, px(356), py(216), scale * 1.15, scale * 1.15);
-    hit(318, 174, 76, 80, () => { close(); window.RC_WARDROBE?.open?.(staffIdx); });
+    S.text(g, 'Send Gift', px(146), py(172), { size: Math.round(13 * scale) });
+    if (sp.gift) S.drawCenter(g, sp.gift, px(146), py(222), scale * 1.05, scale * 1.05);
+    hit(104, 154, 84, 108, () => { close(); window.RC_GIFT?.open?.(); });
+
+    S.text(g, 'Uniform', px(368), py(172), { size: Math.round(13 * scale) });
+    if (sp.uniform) S.drawCenter(g, sp.uniform, px(368), py(222), scale * 0.95, scale * 0.95);
+    hit(326, 154, 84, 108, () => { close(); window.RC_WARDROBE?.open?.(staffIdx); });
 
     // Center full avatar
     if (av?.sprite) {
       const fr = av.sprite(emp.role || 'waiter', staffIdx + 1);
-      if (fr) g.drawImage(fr, 0, 0, fr.width, fr.height, px(190), py(168), 110 * scale, 110 * scale);
+      if (fr) g.drawImage(fr, 0, 0, fr.width, fr.height, px(202), py(158), 108 * scale, 108 * scale);
     }
 
-    // 4 Stamina Food Slots
-    const slotXs = [78, 188, 298, 408];
+    // Bottom 4 Stamina Food Slots
+    const slotXs = [88, 198, 308, 418];
     for (let i = 0; i < 4; i++) {
       const it = FOOD_ITEMS[i];
       const sx = slotXs[i];
-      if (sp.itemBtn) S.drawCenter(g, sp.itemBtn, px(sx), py(356), scale * 0.92, scale * 0.92);
-      if (sp.foods[i]) S.drawFit(g, sp.foods[i], px(sx), py(348), 52 * scale, 48 * scale);
-      S.text(g, String(it.cost), px(sx), py(392), { size: Math.round(13 * scale) });
-      hit(sx - 44, 308, 88, 96, () => {
+      if (sp.itemBtn) S.drawCenter(g, sp.itemBtn, px(sx), py(354), scale * 0.92, scale * 0.92);
+      if (sp.foods[i]) S.drawFit(g, sp.foods[i], px(sx), py(346), 48 * scale, 44 * scale);
+      S.text(g, String(it.cost), px(sx), py(378), { size: Math.round(13 * scale) });
+      hit(sx - 42, 312, 84, 84, () => {
         if ((st?.coins || 0) >= it.cost) {
           window.RC_SIM?.sim?.feed?.(emp.id, it.stamina, it.cost);
         }
@@ -176,11 +189,9 @@
         return;
       }
     }
-    // Click outside panel closes
-    const pw = 516 * Math.min(1.15, (W * 0.92) / 516, (H * 0.88) / 430);
-    const ph = 430 * Math.min(1.15, (W * 0.92) / 516, (H * 0.88) / 430);
-    const ox = (W - pw) / 2, oy = (H - ph) / 2;
-    if (mx < ox || mx > ox + pw || my < oy || my > oy + ph) close();
+    const scale = Math.min(1.12, (W * 0.92) / 516, (H * 0.88) / 430);
+    const ox = (W - 516 * scale) / 2, oy = (H - 430 * scale) / 2;
+    if (mx < ox || mx > ox + 516 * scale || my < oy || my > oy + 430 * scale) close();
   });
 
   async function open(idx = 0) {

@@ -1,5 +1,5 @@
-/* menu.js — Menu & Ingredients screen rendered 100% from SWF MenuBg, RecipeEntry,
- * MenuViewButtonLayerTop/Bottom, and IngredientItemChooserScene (game_asset + ingredient_asset).
+/* menu.js — Clean Menu & Ingredients screen from SWF MenuBg, ButtonMenuStarter,
+ * recipe-icons.json, and IngredientItemChooserScene.
  */
 (function () {
   'use strict';
@@ -20,6 +20,7 @@
   let dishPage = 0;
   let ingPage = 0;
   let lockedIngs = new Set();
+  let recIcons = null;
   let sp = null;
   let hits = [];
 
@@ -33,50 +34,64 @@
   resize();
 
   async function ensureSprites() {
+    if (!recIcons) {
+      try {
+        recIcons = await fetch('assets/recipe-icons.json').then((r) => r.json());
+      } catch { recIcons = { icons: {}, meta: {} }; }
+    }
     if (sp) return sp;
     await window.RC_SWF.ensureLibs(['game_asset', 'ingredient_asset']);
     const S = window.RC_SWF;
     sp = {
       bg: S.sprite('MenuBg', 0, 1.0),
-      tabStarter: [0, 1, 2].map((f) => S.sprite('ButtonMenuStarter', f, 1.0)),
-      tabMain: [0, 1, 2].map((f) => S.sprite('ButtonMenuMain', f, 1.0)),
-      tabDessert: [0, 1, 2].map((f) => S.sprite('ButtonMenuDessert', f, 1.0)),
-      tabDrink: [0, 1, 2].map((f) => S.sprite('ButtonMenuBase', f, 1.0)),
-      dishPlate: [0, 1, 2].map((f) => S.sprite('game_asset:648', f, 1.0) || S.sprite('game_asset:648', 0, 1.0)),
+      // All 4 course tabs use ButtonMenuStarter (cid 553) in original SWF!
+      tabInactive: S.sprite('ButtonMenuStarter', 0, 1.0),
+      tabActive: S.sprite('ButtonMenuStarter', 2, 1.0) || S.sprite('ButtonMenuStarter', 1, 1.0),
       btnLevelUp: S.sprite('ButtonLevelUp', 0, 1.0),
       btnLearn: S.sprite('LearnButton', 0, 1.0),
       ingSlot: S.sprite('IndredientContainer', 0, 1.0),
-      ingBox: S.sprite('IngredientItemChooserScene', 0, 1.0),
-      panel5: S.sprite('ItemChoosePanel5', 0, 1.0),
-      crate: S.sprite('InventoryCrate', 0, 0.5),
-      lock: S.sprite('game_asset_fla.Lock_535', 0, 1.1),
+      crate: S.sprite('InventoryCrate', 0, 0.45),
+      lock: S.sprite('game_asset_fla.Lock_535', 0, 0.9),
       stars: [0, 1, 2, 3, 4].map((f) => S.sprite('StarRating', f, 1.0)),
       arrowL: S.sprite('Arrow', 0, 1.0),
       arrowR: S.sprite('ArrowRight', 0, 1.0),
       arrow2L: S.sprite('Arrow2', 0, 1.0),
       arrow2R: S.sprite('Arrow2Right', 0, 1.0),
       myRest: S.sprite('game_asset:1216', 0, 0.55),
-      market: S.sprite('game_asset:518', 0, 1.0),
-      shout: S.sprite('ShoutButton', 0, 1.0),
+      market: S.sprite('game_asset:518', 0, 0.95),
+      shout: S.sprite('ShoutButton', 0, 0.9),
       levelIcon: S.sprite('game_asset:1092', 0, 1.0),
-      levelBar: S.sprite('HouseLevel', 0, 1.0),
-      money: await S.loadImg('assets/ui/CoinRewardIcon.png'),
-      cash: S.sprite('CashAndAddCash', 0, 1.0),
+      cashIcon: S.sprite('CashIcon', 0, 1.0),
+      pfCash: S.sprite('game_asset:141', 0, 1.0),
     };
     return sp;
   }
 
   function recipesForCourse() {
     const all = window.RRC?.REC || [];
-    // Starter: 0..22, Main: 23..59, Dessert: 60..86, Drink: 87..111
-    if (course === 0) return all.slice(0, 23).map((r, i) => ({ r, idx: i }));
-    if (course === 1) return all.slice(23, 60).map((r, i) => ({ r, idx: 23 + i }));
-    if (course === 2) return all.slice(60, 87).map((r, i) => ({ r, idx: 60 + i }));
-    return all.slice(87).map((r, i) => ({ r, idx: 87 + i }));
+    const targetG = COURSES[course];
+    const meta = recIcons?.meta || {};
+    const filtered = [];
+    all.forEach((r, idx) => {
+      const name = String(r[0]).replace(/&amp;/g, '&');
+      const m = meta[name];
+      if (m && m.g) {
+        if (m.g === targetG) filtered.push({ r, idx, name });
+      } else {
+        const gIdx = idx < 23 ? 0 : idx < 60 ? 1 : idx < 87 ? 2 : 3;
+        if (gIdx === course) filtered.push({ r, idx, name });
+      }
+    });
+    return filtered;
   }
 
-  function dishSprite(idx) {
+  function dishSprite(name, idx) {
     const S = window.RC_SWF;
+    const mapped = recIcons?.icons?.[name];
+    if (mapped) {
+      const s = S.sprite(mapped, 0, 1.0);
+      if (s) return s;
+    }
     if (course === 3) {
       const n = String((idx % 20) + 1).padStart(2, '0');
       return S.sprite(`DrinkItem${n}`, 0, 1.0) || S.sprite('DrinkItem01', 0, 1.0);
@@ -86,8 +101,16 @@
 
   function ingSprite(name) {
     const S = window.RC_SWF;
-    const clean = String(name).replace(/\s+/g, '');
-    return S.sprite(clean, 0, 1.0) || S.sprite(name, 0, 1.0);
+    const raw = String(name || '');
+    const clean = raw.replace(/[^a-zA-Z0-9]/g, '');
+    const parts = raw.trim().split(/\s+/);
+    const last = parts[parts.length - 1] || '';
+    const map = { BayLeaf: 'Bayleaf', BellPepper: 'Pepper', RedPepper: 'Pepper', GreenPepper: 'Pepper', ChiliPepper: 'Chili', Chili: 'Chilli', Beans: 'Bean', GreenBeans: 'Bean' };
+    return S.sprite(clean, 0, 1.0)
+      || S.sprite(map[clean] || '', 0, 1.0)
+      || S.sprite(clean.replace(/s$/, ''), 0, 1.0)
+      || S.sprite(last, 0, 1.0)
+      || S.sprite(raw, 0, 1.0);
   }
 
   function render() {
@@ -98,9 +121,9 @@
     hits = [];
 
     const S = window.RC_SWF;
-    const st = window.RC_SIM?.sim?.state || { coins: 7122, cash: 0, points: 3270, level: 7, menu: [], recipes: {}, ingredients: {} };
+    const st = window.RC_SIM?.sim?.state || { coins: 1030, cash: 0, points: 2, level: 1, menu: [], recipes: {}, ingredients: {} };
 
-    // Background MenuBg stretched smoothly to fill screen
+    // Background MenuBg
     g.fillStyle = '#ede6d0';
     g.fillRect(0, 0, W, H);
     if (sp.bg) {
@@ -108,170 +131,199 @@
       g.drawImage(sp.bg.cv, (W - sp.bg.w * s) / 2, (H - sp.bg.h * s) / 2, sp.bg.w * s, sp.bg.h * s);
     }
 
-    // Top Wallet & Level Bar
-    if (sp.money) S.draw(g, sp.money, 14, 12, 1, 1);
-    S.text(g, String(st.coins ?? 0), 96, 26, { size: 15, align: 'left' });
-    if (sp.cash) S.draw(g, sp.cash, 148, -8, 1, 1);
-    S.text(g, String(st.cash ?? 0), 210, 26, { size: 15, align: 'left' });
+    // Top-left Wallet (clean CashIcon + Fish Cash)
+    if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 34, 24, 0.9, 0.9);
+    S.text(g, String(Math.floor(st.coins ?? 0)), 62, 24, { size: 16, align: 'left' });
+    if (sp.pfCash) S.drawCenter(g, sp.pfCash, 154, 24, 0.95, 0.95);
+    S.text(g, String(st.cash ?? 0), 174, 24, { size: 16, align: 'left' });
 
+    // Top-center clean XP Bar
     const cx = W / 2;
-    if (sp.levelBar) S.draw(g, sp.levelBar, cx + 12, 22, 1.1, 1.1);
-    if (sp.levelIcon) S.draw(g, sp.levelIcon, cx - 64, 20, 1.0, 1.0);
-    S.text(g, String(st.points ?? 0), cx + 32, 22, { size: 15 });
-    S.text(g, String(st.level ?? 1), cx + 112, 22, { size: 16 });
+    const barLeft = cx - 84, barTop = 14, barLen = 168, barHt = 18;
+    const pct = Math.min(1, Math.max(0.08, ((st.points || 0) % 100) / 100));
+    g.save();
+    g.fillStyle = '#3b2410';
+    g.beginPath(); g.roundRect(barLeft - 2, barTop - 2, barLen + 4, barHt + 4, 10); g.fill();
+    g.fillStyle = '#f8f6f0';
+    g.beginPath(); g.roundRect(barLeft, barTop, barLen, barHt, 8); g.fill();
+    g.fillStyle = '#f2b830';
+    g.beginPath(); g.roundRect(barLeft, barTop, barLen * pct, barHt, 8); g.fill();
+    g.restore();
+    if (sp.levelIcon) S.drawCenter(g, sp.levelIcon, barLeft - 6, barTop + barHt / 2, 1.0, 1.0);
+    S.text(g, String(Math.floor(st.points ?? 0)), cx, barTop + barHt / 2 + 1, { size: 14 });
+    S.text(g, String(st.level ?? 1), barLeft + barLen + 14, barTop + barHt / 2 + 1, { size: 17 });
 
-    // Course tabs: Starter, Main, Dessert, Drink
-    const tabSprites = [sp.tabStarter, sp.tabMain, sp.tabDessert, sp.tabDrink];
-    const tabW = 122;
+    // 4 Course Tabs (ALL use ButtonMenuStarter — crisp and uniform!)
+    const tabW = 124;
     const startX = cx - (tabW * 4) / 2 + tabW / 2;
     for (let i = 0; i < 4; i++) {
       const tx = startX + i * tabW;
-      const arr = tabSprites[i];
-      const spr = arr[course === i ? 2 : 0] || arr[0];
-      if (spr) S.drawCenter(g, spr, tx, 66, 1.0, 1.0);
+      const active = course === i;
+      if (active) {
+        g.save();
+        g.fillStyle = '#7ed321';
+        g.strokeStyle = '#3f7a0b';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.roundRect(tx - 56, 50, 112, 32, 4);
+        g.fill();
+        g.stroke();
+        g.restore();
+      } else if (sp.tabInactive) {
+        S.drawCenter(g, sp.tabInactive, tx, 66, 1.0, 1.0);
+      }
       S.text(g, COURSES[i], tx, 66, { size: 14 });
-      hits.push({
-        x: tx - 56, y: 48, w: 112, h: 36,
-        fn: () => { course = i; dishPage = 0; }
-      });
+      hits.push({ x: tx - 56, y: 48, w: 112, h: 36, fn: () => { course = i; dishPage = 0; } });
     }
 
     const menuList = st.menu || [];
-    S.text(g, `${menuList.length}/1 dishes selected`, cx, 102, { size: 15, color: '#ffcf5c' });
+    S.text(g, `${Math.max(1, menuList.length)}/1 dishes selected`, cx, 102, { size: 15, color: '#ffcf5c' });
 
-    // 4 Dish Cards
+    // 4 Horizontal Dish Cards
     const recs = recipesForCourse();
     const dPages = Math.max(1, Math.ceil(recs.length / DISH_PAGE));
     dishPage = Math.min(dishPage, dPages - 1);
     const dSlice = recs.slice(dishPage * DISH_PAGE, (dishPage + 1) * DISH_PAGE);
 
-    const cardSpan = Math.min(220, (W - 140) / 4);
+    const cardSpan = Math.min(230, (W - 160) / 4);
     const cardStart = cx - (cardSpan * (dSlice.length - 1)) / 2;
-    const dishY = Math.min(285, H * 0.42);
+    const dishY = Math.min(280, H * 0.41);
 
-    dSlice.forEach(({ r, idx }, i) => {
+    dSlice.forEach(({ r, idx, name }, i) => {
       const dx = cardStart + i * cardSpan;
-      const name = String(r[0]).replace(/&amp;/g, '&');
       const recState = st.recipes?.[name];
-      const unlocked = !!recState?.unlocked || i < 2;
-      const selected = menuList.includes(name) || (i === 0 && !menuList.length);
+      const unlocked = !!recState?.unlocked || (dishPage === 0 && i < 2);
+      const selected = menuList.includes(name) || (dishPage === 0 && i === 0 && !menuList.length);
       const lvl = recState?.level || (unlocked ? 2 : 0);
 
-      if (selected) S.text(g, 'Standard', dx, dishY - 122, { size: 13 });
-      S.text(g, name, dx, dishY - 102, { size: 13 });
+      if (selected) S.text(g, 'Standard', dx, dishY - 108, { size: 13 });
+      S.text(g, name, dx, dishY - 88, { size: 13 });
 
-      const plate = sp.dishPlate[selected ? 2 : 0] || sp.dishPlate[0];
-      if (plate) S.drawCenter(g, plate, dx, dishY - 30, 1.0, 1.0);
-
-      const dSpr = dishSprite(idx);
-      if (dSpr) {
+      // Selection golden ring behind selected dish
+      if (selected) {
         g.save();
-        if (!unlocked) g.globalAlpha = 0.45;
-        S.drawFit(g, dSpr, dx, dishY - 30, 88, 66);
+        g.strokeStyle = '#f5b82e';
+        g.lineWidth = 6;
+        g.beginPath();
+        g.ellipse(dx, dishY - 26, 62, 34, 0, 0, Math.PI * 2);
+        g.stroke();
         g.restore();
       }
 
-      // Level badge circle
-      S.text(g, String(lvl), dx - 44, dishY - 4, { size: 16, color: '#ffffff', stroke: '#1f5c9e', strokeWidth: 4 });
+      const dSpr = dishSprite(name, idx);
+      if (dSpr) {
+        g.save();
+        if (!unlocked) g.globalAlpha = 0.45;
+        S.drawFit(g, dSpr, dx, dishY - 28, 96, 72);
+        g.restore();
+      }
 
-      // Level up or Learn button
+      // Blue level badge circle
+      g.save();
+      g.fillStyle = '#53a5e6';
+      g.strokeStyle = '#265c8a';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(dx - 48, dishY - 2, 14, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.restore();
+      S.text(g, String(lvl), dx - 48, dishY - 1, { size: 14 });
+
       const btn = unlocked ? sp.btnLevelUp : sp.btnLearn;
       if (btn) S.drawCenter(g, btn, dx, dishY + 34, 0.9, 0.9);
-      S.text(g, unlocked ? 'Level up' : 'LEARN', dx, dishY + 34, { size: 13 });
+      S.text(g, unlocked ? 'Level up' : 'LEARN', dx + (unlocked ? 6 : 0), dishY + 34, { size: 13 });
 
-      // Ingredients icons
       const ings = r[1] || [];
-      const ingStart = dx - ((ings.length - 1) * 28) / 2;
+      const ingStart = dx - ((ings.length - 1) * 30) / 2;
       ings.forEach(([ingName], k) => {
         const ispr = ingSprite(ingName);
-        if (ispr) S.drawFit(g, ispr, ingStart + k * 28, dishY + 68, 26, 26);
+        if (ispr) S.drawFit(g, ispr, ingStart + k * 30, dishY + 70, 26, 26);
       });
 
       hits.push({
-        x: dx - 60, y: dishY - 80, w: 120, h: 100,
+        x: dx - 60, y: dishY - 80, w: 120, h: 120,
         fn: () => {
-          if (unlocked && window.RC_SIM?.sim?.setMenu) {
-            window.RC_SIM.sim.setMenu([name]);
-          } else if (!unlocked && window.RC_SIM?.sim?.unlockRecipe) {
-            window.RC_SIM.sim.unlockRecipe(name);
-          }
+          if (unlocked && window.RC_SIM?.sim?.setMenu) window.RC_SIM.sim.setMenu([name]);
+          else if (!unlocked && window.RC_SIM?.sim?.unlockRecipe) window.RC_SIM.sim.unlockRecipe(name);
         }
       });
     });
 
     // Dish pagination arrows
-    if (sp.arrowL) S.draw(g, sp.arrowL, 28, dishY - 30, 1, 1);
-    hits.push({ x: 8, y: dishY - 52, w: 40, h: 44, fn: () => { dishPage = (dishPage - 1 + dPages) % dPages; } });
-    if (sp.arrow2L) S.draw(g, sp.arrow2L, 28, dishY + 26, 1, 1);
-    hits.push({ x: 8, y: dishY + 4, w: 40, h: 44, fn: () => { dishPage = 0; } });
+    if (sp.arrowL) S.drawCenter(g, sp.arrowL, 30, dishY - 28, 1, 1);
+    hits.push({ x: 10, y: dishY - 50, w: 40, h: 44, fn: () => { dishPage = (dishPage - 1 + dPages) % dPages; } });
+    if (sp.arrow2L) S.drawCenter(g, sp.arrow2L, 30, dishY + 26, 1, 1);
+    hits.push({ x: 10, y: dishY + 4, w: 40, h: 44, fn: () => { dishPage = 0; } });
 
-    if (sp.arrowR) S.draw(g, sp.arrowR, W - 28, dishY - 30, 1, 1);
-    hits.push({ x: W - 48, y: dishY - 52, w: 40, h: 44, fn: () => { dishPage = (dishPage + 1) % dPages; } });
-    if (sp.arrow2R) S.draw(g, sp.arrow2R, W - 28, dishY + 26, 1, 1);
-    hits.push({ x: W - 48, y: dishY + 4, w: 40, h: 44, fn: () => { dishPage = dPages - 1; } });
+    if (sp.arrowR) S.drawCenter(g, sp.arrowR, W - 30, dishY - 28, 1, 1);
+    hits.push({ x: W - 50, y: dishY - 50, w: 40, h: 44, fn: () => { dishPage = (dishPage + 1) % dPages; } });
+    if (sp.arrow2R) S.drawCenter(g, sp.arrow2R, W - 30, dishY + 26, 1, 1);
+    hits.push({ x: W - 50, y: dishY + 4, w: 40, h: 44, fn: () => { dishPage = dPages - 1; } });
 
-    // Bottom Ingredient Dock (ItemChoosePanel5 760x200)
-    const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
-    const pw = 760 * scale, ph = 200 * scale;
+    // Bottom Ingredient Dock (760x216)
+    const scale = Math.min(1.02, Math.max(0.62, (W - 24) / 760));
+    const pw = 760 * scale, ph = 216 * scale;
     const bx = (W - pw) / 2;
-    const by = H - ph - 6;
+    const by = H - ph - 8;
     const px = (x) => bx + x * scale;
     const py = (y) => by + y * scale;
 
     g.save();
-    g.fillStyle = '#f4f4f4';
-    g.strokeStyle = '#7a7a7a';
+    g.fillStyle = '#f6f6f4';
+    g.strokeStyle = '#6c6c6c';
     g.lineWidth = 2;
     g.beginPath();
-    g.roundRect(px(0), py(0), pw, ph, 14 * scale);
+    g.roundRect(bx, by, pw, ph, 14 * scale);
     g.fill();
     g.stroke();
     g.restore();
-    if (sp.panel5) g.drawImage(sp.panel5.cv, px(0), py(0), pw, ph);
 
     S.text(g, 'Your current Ingredients - Click to lock and disable trading for the item.', px(380), py(18), { size: Math.round(12 * scale) });
 
-    // House (back to restaurant), Sale (market), Megaphone (shout)
-    if (sp.myRest) S.draw(g, sp.myRest, px(32), py(-6), scale, scale);
-    hits.push({ x: px(8), y: py(-30), w: 48 * scale, h: 48 * scale, fn: () => close() });
+    // Small House (back), Market, Megaphone sitting neatly on top rim
+    if (sp.myRest) S.drawCenter(g, sp.myRest, px(34), py(-10), scale * 0.62, scale * 0.62);
+    hits.push({ x: px(8), y: py(-34), w: 52 * scale, h: 48 * scale, fn: () => close() });
 
-    if (sp.market) S.draw(g, sp.market, px(88), py(-6), scale, scale);
-    hits.push({ x: px(64), y: py(-30), w: 48 * scale, h: 48 * scale, fn: () => { close(); window.RC_SHOP?.open?.(); } });
+    if (sp.market) S.drawCenter(g, sp.market, px(92), py(-10), scale * 0.82, scale * 0.82);
+    hits.push({ x: px(66), y: py(-34), w: 52 * scale, h: 48 * scale, fn: () => { close(); window.RC_SHOP?.open?.(); } });
 
-    if (sp.shout) S.draw(g, sp.shout, px(720), py(-6), scale, scale);
+    if (sp.shout) S.drawCenter(g, sp.shout, px(722), py(-10), scale * 0.88, scale * 0.88);
 
-    // 12 Ingredient Slots (2x6)
     const allIngs = window.RRC?.ING || [];
     const iPages = Math.max(1, Math.ceil(allIngs.length / ING_PAGE));
     ingPage = Math.min(ingPage, iPages - 1);
     const iSlice = allIngs.slice(ingPage * ING_PAGE, (ingPage + 1) * ING_PAGE);
 
-    if (sp.arrowL) S.draw(g, sp.arrowL, px(32), py(112), scale, scale);
-    hits.push({ x: px(12), y: py(88), w: 40 * scale, h: 48 * scale, fn: () => { ingPage = (ingPage - 1 + iPages) % iPages; } });
-    if (sp.arrowR) S.draw(g, sp.arrowR, px(728), py(112), scale, scale);
-    hits.push({ x: px(708), y: py(88), w: 40 * scale, h: 48 * scale, fn: () => { ingPage = (ingPage + 1) % iPages; } });
+    if (sp.arrowL) S.drawCenter(g, sp.arrowL, px(30), py(118), scale * 0.92, scale * 0.92);
+    hits.push({ x: px(10), y: py(94), w: 40 * scale, h: 48 * scale, fn: () => { ingPage = (ingPage - 1 + iPages) % iPages; } });
+    if (sp.arrowR) S.drawCenter(g, sp.arrowR, px(730), py(118), scale * 0.92, scale * 0.92);
+    hits.push({ x: px(710), y: py(94), w: 40 * scale, h: 48 * scale, fn: () => { ingPage = (ingPage + 1) % iPages; } });
 
-    const colXs = [118, 223, 328, 433, 538, 640];
-    const rowYs = [72, 154];
+    // Cleanly spaced 2x6 Ingredient Slots (no crate/star overlap!)
+    const colXs = [122, 225, 328, 431, 534, 637];
+    const rowYs = [72, 162];
 
     for (let i = 0; i < iSlice.length; i++) {
       const [ingName, rarity] = iSlice[i];
       const col = i % 6, row = Math.floor(i / 6);
       const ix = colXs[col], iy = rowYs[row];
 
-      if (sp.ingSlot) S.drawCenter(g, sp.ingSlot, px(ix), py(iy), scale * 0.92, scale * 0.92);
+      if (sp.ingSlot) S.drawCenter(g, sp.ingSlot, px(ix), py(iy), scale * 0.86, scale * 0.84);
       const ispr = ingSprite(ingName);
-      if (ispr) S.drawFit(g, ispr, px(ix), py(iy - 4), 48 * scale, 48 * scale);
+      if (ispr) S.drawFit(g, ispr, px(ix), py(iy - 2), 44 * scale, 42 * scale);
 
-      if (sp.crate) S.draw(g, sp.crate, px(ix + 12), py(iy - 28), scale * 0.8, scale * 0.8);
+      // Compact crate + quantity badge at top-right corner
+      if (sp.crate) S.drawCenter(g, sp.crate, px(ix + 18), py(iy - 26), scale * 0.58, scale * 0.58);
       const qty = st.ingredients?.[ingName] ?? 1;
-      S.text(g, String(qty), px(ix + 28), py(iy - 28), { size: Math.round(11 * scale) });
+      S.text(g, String(qty), px(ix + 32), py(iy - 26), { size: Math.round(11 * scale) });
 
+      // 5-star rarity cleanly below slot
       const starSpr = sp.stars[Math.max(0, Math.min(4, (rarity || 1) - 1))];
-      if (starSpr) S.draw(g, starSpr, px(ix), py(iy + 32), scale * 0.95, scale * 0.95);
+      if (starSpr) S.drawCenter(g, starSpr, px(ix), py(iy + 36), scale * 0.82, scale * 0.82);
 
       if (lockedIngs.has(ingName) && sp.lock) {
-        S.draw(g, sp.lock, px(ix), py(iy), scale * 0.9, scale * 0.9);
+        S.drawCenter(g, sp.lock, px(ix), py(iy), scale * 0.72, scale * 0.72);
       }
 
       hits.push({

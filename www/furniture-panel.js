@@ -67,7 +67,7 @@
         gift: S.sprite('SendGift', 0, 1.0),
         clear: S.sprite('ButtonClearRoom', 0, 1.0),
         ok: S.sprite('ButtonOk', 0, 1.0),
-        cashIcon: S.sprite('CashIcon', 0, 0.7),
+        fishCash: S.sprite('game_asset:141', 0, 0.7),
         tabs: {},
         cats: {},
       };
@@ -111,7 +111,7 @@
 
     const S = window.RC_SWF;
     const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
-    const pw = 760 * scale, ph = 248 * scale;
+    const pw = 760 * scale, ph = 258 * scale;
     const bx = (W - pw) / 2;
     const by = H - ph - 6;
 
@@ -119,60 +119,60 @@
     const py = (y) => by + y * scale;
     const hit = (x, y, w, h, fn) => hits.push({ x: px(x), y: py(y), w: w * scale, h: h * scale, fn });
 
-    // Panel background (ItemChoosePanel3 is 760x220)
+    // 4 top tabs drawn behind the panel top rim: NEW!, SHOP, Cash, Crate
+    const tabXs = [60, 126, 190, 254];
+    TABS.forEach((t, idx) => {
+      const active = tab === t.key;
+      const spr = sp.tabs[t.key][active ? 2 : 0] || sp.tabs[t.key][0];
+      if (spr) S.drawFit(g, spr, px(tabXs[idx]), py(active ? 10 : 14), 56 * scale, 52 * scale);
+      hit(tabXs[idx] - 28, -14, 56, 48, () => { tab = t.key; page = 0; });
+    });
+
+    // Green OK Checkmark sitting cleanly above top-right of dock
+    if (sp.ok) S.drawFit(g, sp.ok, px(716), py(-4), 60 * scale, 64 * scale);
+    hit(684, -36, 64, 68, () => close());
+
+    // Panel background (clean light-grey rounded dock)
     g.save();
-    g.fillStyle = '#f4f4f4';
-    g.strokeStyle = '#7a7a7a';
-    g.lineWidth = 2;
+    g.fillStyle = '#f2f2f2';
+    g.strokeStyle = '#6f6f6f';
+    g.lineWidth = 2.5 * scale;
     g.beginPath();
-    g.roundRect(px(0), py(28), 760 * scale, 220 * scale, 14 * scale);
+    g.roundRect(px(0), py(32), 760 * scale, 226 * scale, 14 * scale);
     g.fill();
     g.stroke();
     g.restore();
-    if (sp.panel) g.drawImage(sp.panel.cv, px(0), py(28), 760 * scale, 220 * scale);
 
-    // 4 top tabs: NEW!, SHOP, Cash, Crate
-    const tabXs = [52, 116, 180, 244];
-    TABS.forEach((t, idx) => {
-      const spr = sp.tabs[t.key][tab === t.key ? 2 : 0] || sp.tabs[t.key][0];
-      if (spr) S.draw(g, spr, px(tabXs[idx]), py(14), scale, scale);
-      hit(tabXs[idx] - 28, -4, 56, 40, () => { tab = t.key; page = 0; });
-    });
-
-    // Green OK Checkmark top-right of dock
-    if (sp.ok) S.draw(g, sp.ok, px(690), py(-32), scale, scale);
-    hit(688, -34, 64, 68, () => close());
-
-    // 11 Category tabs
-    const catXs = [88, 138, 196, 255, 313, 371, 429, 488, 546, 605, 665];
+    // 11 Category tabs cleanly aligned along the top rim
+    const catXs = [92, 144, 198, 252, 306, 360, 414, 468, 522, 578, 634];
     CATS.forEach((c, idx) => {
       const active = cat === c.key;
       const arr = sp.cats[c.key] || [];
       const spr = arr[active ? 2 : 0] || arr[0];
-      if (spr) S.draw(g, spr, px(catXs[idx]), py(46), scale * (active ? 1.08 : 0.95), scale * (active ? 1.08 : 0.95));
-      hit(catXs[idx] - 24, 24, 48, 44, () => { cat = c.key; page = 0; });
+      if (spr) S.drawFit(g, spr, px(catXs[idx]), py(46), (active ? 50 : 42) * scale, (active ? 44 : 38) * scale);
+      hit(catXs[idx] - 24, 22, 48, 46, () => { cat = c.key; page = 0; });
     });
 
-    // Sell, Gift, Clear Room, Arrows
-    if (sp.sell) S.draw(g, sp.sell, px(37), py(66), scale, scale);
-    hit(14, 42, 46, 48, () => { window.RC_SELL?.toggle?.(); });
-    if (sp.gift) S.draw(g, sp.gift, px(721), py(66), scale, scale);
-    hit(698, 42, 46, 48, () => { window.RC_GIFT?.open?.(); });
-    if (sp.clear) S.draw(g, sp.clear, px(724), py(210), scale * 0.9, scale * 0.9);
+    // Sell (left), Gift (top-right), Clear Room (bottom-right)
+    if (sp.sell) S.drawFit(g, sp.sell, px(36), py(66), 48 * scale, 48 * scale);
+    hit(12, 42, 48, 48, () => { window.RC_SELL?.toggle?.(); });
+    if (sp.gift) S.drawFit(g, sp.gift, px(724), py(66), 48 * scale, 48 * scale);
+    hit(700, 42, 48, 48, () => { window.RC_GIFT?.open?.(); });
+    if (sp.clear) S.drawFit(g, sp.clear, px(724), py(218), 44 * scale, 44 * scale);
 
     const items = currentItems();
     const pages = Math.max(1, Math.ceil(items.length / PAGE));
     page = Math.min(page, pages - 1);
 
-    if (sp.arrowL) S.draw(g, sp.arrowL, px(32), py(152), scale, scale);
-    hit(12, 128, 40, 50, () => { page = (page - 1 + pages) % pages; });
-    if (sp.arrowR) S.draw(g, sp.arrowR, px(728), py(152), scale, scale);
-    hit(708, 128, 40, 50, () => { page = (page + 1) % pages; });
+    if (sp.arrowL) S.drawFit(g, sp.arrowL, px(32), py(154), 38 * scale, 46 * scale);
+    hit(12, 130, 40, 50, () => { page = (page - 1 + pages) % pages; });
+    if (sp.arrowR) S.drawFit(g, sp.arrowR, px(728), py(154), 38 * scale, 46 * scale);
+    hit(708, 130, 40, 50, () => { page = (page + 1) % pages; });
 
     // 2x6 grid of ItemButtons
     const slice = items.slice(page * PAGE, (page + 1) * PAGE);
     const colXs = [130, 230, 330, 430, 530, 630];
-    const rowYs = [116, 202];
+    const rowYs = [122, 208];
 
     for (let i = 0; i < slice.length; i++) {
       const it = slice[i];
@@ -181,15 +181,15 @@
       const cx = colXs[col];
       const cy = rowYs[row];
 
-      if (sp.itemBtn) S.drawCenter(g, sp.itemBtn, px(cx), py(cy), scale * 0.92, scale * 0.92);
+      if (sp.itemBtn) S.drawCenter(g, sp.itemBtn, px(cx), py(cy), scale * 0.90, scale * 0.90);
       const itemSpr = S.sprite(it.cls, 0, 1.0);
-      if (itemSpr) S.drawFit(g, itemSpr, px(cx), py(cy - 6), 62 * scale, 52 * scale);
+      if (itemSpr) S.drawFit(g, itemSpr, px(cx), py(cy - 8), 60 * scale, 48 * scale);
 
       if (it.cashCost > 0) {
-        if (sp.cashIcon) S.draw(g, sp.cashIcon, px(cx - 22), py(cy + 14), scale * 0.65, scale * 0.65);
-        S.text(g, String(it.cashCost), px(cx + 6), py(cy + 26), { size: Math.round(12 * scale) });
+        if (sp.fishCash) S.drawFit(g, sp.fishCash, px(cx - 18), py(cy + 22), 18 * scale, 18 * scale);
+        S.text(g, String(it.cashCost), px(cx + 8), py(cy + 27), { size: Math.round(12 * scale) });
       } else {
-        S.text(g, String(it.cost), px(cx), py(cy + 26), { size: Math.round(12 * scale) });
+        S.text(g, String(it.cost), px(cx), py(cy + 27), { size: Math.round(12 * scale) });
       }
 
       hit(cx - 46, cy - 42, 92, 82, () => {
@@ -210,7 +210,7 @@
     const mx = e.clientX - r.left, my = e.clientY - r.top;
     const over = hits.some((h) => mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h);
     const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
-    const inDock = my >= H - 256 * scale;
+    const inDock = my >= H - 264 * scale;
     cv.style.pointerEvents = (over || inDock) ? 'auto' : 'none';
   }, true);
 

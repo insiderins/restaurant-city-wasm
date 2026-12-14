@@ -1,6 +1,4 @@
-/* orig-hud.js — 100% built-in SWF/WASM HUD rendered on <canvas> from game_asset.
- * Matches RoomUi (cid 2511) + EmployeeBar2 (cid 1168) + Money + CashAndAddCash.
- */
+/* orig-hud.js — Clean built-in SWF/WASM HUD rendered on <canvas> from game_asset. */
 (function () {
   'use strict';
 
@@ -27,6 +25,7 @@
     body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-furn-toggle{display:none !important}
   `;
   document.head.appendChild(css);
+  document.body.classList.add(BODY_CLASS); // immediate
 
   const cv = document.createElement('canvas');
   cv.id = 'rc-orig-hud-cv';
@@ -37,10 +36,10 @@
   let ready = false;
   let active = false;
   let rafOn = false;
-  let hits = []; // { x, y, w, h, id, tip, onClick }
+  let hits = [];
   let hoverId = null;
   let staffPage = 0;
-  let sp = {}; // cached SWF sprites
+  let sp = {};
 
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -70,39 +69,37 @@
     if (!window.RC_SWF) return false;
     await window.RC_SWF.ensureLibs(['game_asset']);
     const S = window.RC_SWF;
-    const [money, cash, levelBar, popIcon, zoomPanel, zoomLever, btnDecor, btnMenu, btnMsg, btnAward, btnGift, btnMarket, btnMusic, btnPhoto, btnHire, btnFull, barTrim] = await Promise.all([
-      S.loadImg('assets/ui/CoinRewardIcon.png'),
-      S.loadImg('assets/ui/CashAndAddCash.png'),
-      S.loadImg('assets/ui/HouseLevel.png'),
+    const [popIcon, zoomPanel, zoomLever, btnGift, btnFull] = await Promise.all([
       S.loadImg('assets/ui/PopularityUiIcon.png'),
       S.loadImg('assets/ui/ZoomPanel.png'),
       S.loadImg('assets/ui/ZoomLever.png'),
-      Promise.resolve(S.sprite('game_asset:605', 0, 1.0)),
-      Promise.resolve(S.sprite('game_asset:2508', 0, 1.0)),
-      Promise.resolve(S.sprite('UnReadMail', 0, 1.0)),
-      S.loadImg('assets/ui/ButtonAwards.png'),
       S.loadImg('assets/ui/ButtonIngredientGift.png'),
-      Promise.resolve(S.sprite('game_asset:518', 0, 1.0)),
-      Promise.resolve(S.sprite('game_asset:479', 0, 1.0)),
-      Promise.resolve(S.sprite('game_asset:588', 0, 1.0)),
-      Promise.resolve(S.sprite('SearchIcon', 0, 1.0)),
       S.loadImg('assets/ui/ButtonFullscreen.png'),
-      S.loadImg('assets/ui/EmployeeBar2.png'),
     ]);
     sp = {
-      money, cash, levelBar, popIcon, zoomPanel, zoomLever,
-      btnDecor, btnMenu, btnMsg, btnAward, btnGift, btnMarket, btnMusic, btnPhoto, btnHire, btnFull, barTrim,
+      cashIcon: S.sprite('CashIcon', 0, 1.0),
+      pfCash: S.sprite('game_asset:141', 0, 1.0),
       levelIcon: S.sprite('game_asset:1092', 0, 1.0),
-      stars: S.sprite('game_asset:1841', 0, 1.0),
+      popIcon,
+      zoomPanel,
+      zoomLever,
       arrowL: S.sprite('Arrow', 0, 0.9),
       arrowR: S.sprite('ArrowRight', 0, 0.9),
-      empSlot: S.sprite('game_asset:854', 0, 0.95),
       empUnlock: S.sprite('EmployeeContainerUnlock', 0, 0.95),
-      empEmpty: S.sprite('EmptyEmployeeContainerButton2', 0, 0.95) || S.sprite('EmptyEmployeeContainerButton', 0, 0.95),
+      empEmpty: S.sprite('EmptyEmployeeContainerButton2', 0, 0.95),
       lock: S.sprite('LockAsset3', 0, 0.9),
-      clock: S.sprite('Clock', 0, 0.85),
-      btnStreet: S.sprite('game_asset:492', 0, 0.95) || S.sprite('ButtonFriendsStreet', 0, 0.95),
+      clock: S.sprite('Clock', 0, 0.8),
+      btnStreet: S.sprite('game_asset:492', 0, 0.95),
+      btnDecor: S.sprite('game_asset:605', 0, 0.95),
       btnAvatar: S.sprite('game_asset:481', 0, 0.95),
+      btnMenu: S.sprite('game_asset:2508', 0, 0.95),
+      btnMarket: S.sprite('game_asset:518', 0, 0.95),
+      btnMsg: S.sprite('UnReadMail', 0, 0.95),
+      btnHire: S.sprite('SearchIcon', 0, 0.95),
+      btnPhoto: S.sprite('game_asset:588', 0, 0.95),
+      btnGift,
+      btnMusic: S.sprite('game_asset:479', 0, 0.85),
+      btnFull,
     };
     ready = true;
     show();
@@ -113,8 +110,13 @@
     active = true;
     document.body.classList.add(BODY_CLASS);
     cv.classList.add('on');
-    document.querySelectorAll('button').forEach(b=>{if(b.textContent==='Item (B)')b.style.display='none';});
-    if (!rafOn) { rafOn = true; requestAnimationFrame(render); }
+    document.querySelectorAll('button').forEach((b) => {
+      if (b.textContent === 'Item (B)') b.style.display = 'none';
+    });
+    if (!rafOn) {
+      rafOn = true;
+      requestAnimationFrame(render);
+    }
   }
 
   function hide() {
@@ -135,7 +137,7 @@
     const f = av.sprite(staff.role || 'waiter', idx + 1);
     if (!f) return;
     if (headOnly) {
-      ctx.drawImage(f, 20, 4, 88, 70, cx - size / 2, cy - size / 2, size, size);
+      ctx.drawImage(f, 22, 6, 84, 68, cx - size / 2, cy - size / 2, size, size);
     } else {
       ctx.drawImage(f, 0, 0, f.width, f.height, cx - size / 2, cy - size / 2, size, size);
     }
@@ -151,162 +153,210 @@
       g.clearRect(0, 0, W, H);
       return;
     }
-    cv.style.pointerEvents = 'auto';
     g.clearRect(0, 0, W, H);
     hits = [];
 
     const S = window.RC_SWF;
-    const st = window.RC_SIM?.sim?.state || { coins: 7091, cash: 0, points: 3247, level: 7, popularity: 11.8, staff: [] };
+    const st = window.RC_SIM?.sim?.state || { coins: 1015, cash: 0, points: 1, level: 1, popularity: 20.1, staff: [] };
 
-    // 1. Top-left: Coins + Cash + System buttons
-    if (sp.money) S.draw(g, sp.money, 14, 14, 1, 1);
-    S.text(g, String(st.coins ?? 0), 96, 28, { size: 16, align: 'left' });
-    if (sp.cash) S.draw(g, sp.cash, 148, -6, 1, 1);
-    S.text(g, String(st.cash ?? 0), 210, 28, { size: 16, align: 'left' });
-    addHit(148, 10, 120, 36, 'cash', 'Cash Shop', () => callAction('RC_CASH', ['open', 'toggle']));
+    // 1. Top-left: Coins (CashIcon) + Fish Cash (141) + System buttons
+    if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 34, 24, 0.9, 0.9);
+    S.text(g, String(Math.floor(st.coins ?? 0)), 62, 24, { size: 16, align: 'left' });
+
+    if (sp.pfCash) S.drawCenter(g, sp.pfCash, 154, 24, 0.95, 0.95);
+    S.text(g, String(st.cash ?? 0), 174, 24, { size: 16, align: 'left' });
+    addHit(134, 8, 70, 34, 'cash', 'Cash Shop', () => callAction('RC_CASH', ['open', 'toggle']));
 
     if (sp.btnMusic) {
-      S.draw(g, sp.btnMusic, 22, 62, 0.72, 0.72);
-      addHit(8, 48, 30, 30, 'sys_music', 'Music', () => callAction('RC_AUDIO', ['toggleMute']));
+      S.drawCenter(g, sp.btnMusic, 22, 62, 0.72, 0.72);
+      addHit(8, 48, 28, 28, 'sys_music', 'Music', () => callAction('RC_AUDIO', ['toggleMute']));
     }
     if (sp.btnFull) {
-      S.draw(g, sp.btnFull, 22, 94, 0.72, 0.72);
-      addHit(8, 80, 30, 30, 'sys_full', 'Fullscreen', () => {
+      S.drawCenter(g, sp.btnFull, 22, 92, 0.85, 0.85);
+      addHit(8, 78, 28, 28, 'sys_full', 'Fullscreen', () => {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
         else document.exitFullscreen?.();
       });
     }
 
-    // 2. Top-center: Level & XP Bar
+    // 2. Top-center: Clean Level & XP Bar
     const cx = W / 2;
-    if (sp.levelBar) S.draw(g, sp.levelBar, cx + 12, 24, 1.15, 1.15);
-    if (sp.levelIcon) S.draw(g, sp.levelIcon, cx - 64, 22, 1.05, 1.05);
-    if (sp.stars) S.draw(g, sp.stars, cx - 18, 34, 1.0, 1.0);
-    S.text(g, String(st.points ?? 0), cx + 32, 24, { size: 15 });
-    S.text(g, String(st.level ?? 1), cx + 112, 24, { size: 16 });
-    addHit(cx - 80, 6, 220, 42, 'level', 'Restaurant Info', () => callAction('RC_INFO', ['toggle', 'open']));
+    const barLeft = cx - 84, barTop = 15, barLen = 168, barHt = 18;
+    const pct = Math.min(1, Math.max(0.08, ((st.points || 0) % 100) / 100));
+    g.save();
+    g.fillStyle = '#3b2410';
+    g.beginPath();
+    g.roundRect(barLeft - 2, barTop - 2, barLen + 4, barHt + 4, 10);
+    g.fill();
+    g.fillStyle = '#f8f6f0';
+    g.beginPath();
+    g.roundRect(barLeft, barTop, barLen, barHt, 8);
+    g.fill();
+    g.fillStyle = '#f2b830';
+    g.beginPath();
+    g.roundRect(barLeft, barTop, barLen * pct, barHt, 8);
+    g.fill();
+    g.restore();
+
+    if (sp.levelIcon) S.drawCenter(g, sp.levelIcon, barLeft - 6, barTop + barHt / 2, 1.0, 1.0);
+    S.text(g, String(Math.floor(st.points ?? 0)), cx, barTop + barHt / 2 + 1, { size: 14 });
+    S.text(g, String(st.level ?? 1), barLeft + barLen + 14, barTop + barHt / 2 + 1, { size: 17 });
+    addHit(barLeft - 24, 6, barLen + 56, 36, 'level', 'Restaurant Info', () => callAction('RC_INFO', ['toggle', 'open']));
 
     // 3. Top-right: Popularity
-    const pop = Number(st.popularity ?? 11.8).toFixed(1);
-    if (sp.popIcon) S.draw(g, sp.popIcon, W - 125, 10, 0.85, 0.85);
-    S.text(g, `${pop} / 50`, W - 52, 28, { size: 15 });
-    addHit(W - 135, 8, 125, 40, 'pop', 'Popularity', () => callAction('RC_INFO', ['toggle', 'open']));
+    const pop = Number(st.popularity ?? 20.1).toFixed(1);
+    if (sp.popIcon) S.drawCenter(g, sp.popIcon, W - 102, 24, 0.72, 0.72);
+    S.text(g, `${pop} / 50`, W - 46, 24, { size: 15 });
+    addHit(W - 125, 6, 118, 36, 'pop', 'Popularity', () => callAction('RC_INFO', ['toggle', 'open']));
 
     // 4. Right-middle: Zoom Panel
-    const zx = W - 44, zy = H * 0.44;
-    if (sp.zoomPanel) S.draw(g, sp.zoomPanel, zx, zy, 1.1, 1.1);
+    const zx = W - 26, zy = H * 0.48;
+    if (sp.zoomPanel) S.drawCenter(g, sp.zoomPanel, zx, zy, 1.0, 1.0);
     if (sp.zoomLever) {
       const zval = window.RCView?.view?.s || 1;
       const t = Math.max(0, Math.min(1, (1.6 - zval) / 1.0));
-      S.draw(g, sp.zoomLever, zx + 4, zy + 18 + t * 44, 1.0, 1.0);
+      S.drawCenter(g, sp.zoomLever, zx, zy - 22 + t * 44, 0.95, 0.95);
     }
-    addHit(zx - 6, zy - 6, 40, 48, 'zoom_in', 'Zoom In', () => {
+    addHit(zx - 18, zy - 48, 36, 48, 'zoom_in', 'Zoom In', () => {
       const v = window.RCView?.view;
       if (v) v.s = Math.min(2.0, v.s * 1.15);
     });
-    addHit(zx - 6, zy + 44, 40, 48, 'zoom_out', 'Zoom Out', () => {
+    addHit(zx - 18, zy, 36, 48, 'zoom_out', 'Zoom Out', () => {
       const v = window.RCView?.view;
       if (v) v.s = Math.max(0.45, v.s / 1.15);
     });
 
-    // 5. Bottom-center: EmployeeBar2 (760x190) + Top Action Buttons
-    const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
+    // Hide bottom dock when Decorate shop is open
+    if (window.RC_FURN?.isOpen?.()) return;
+
+    // 5. Bottom-center: EmployeeBar2 (760x178)
+    const scale = Math.min(1.02, Math.max(0.62, (W - 24) / 760));
     const barW = 760 * scale;
-    const barH = 190 * scale;
+    const barH = 176 * scale;
     const bx = (W - barW) / 2;
     const by = H - barH - 6;
 
-    if (!window.RC_FURN?.isOpen?.()) {
-      g.save();
-      g.fillStyle = '#f5f5f5';
-      g.strokeStyle = '#7a7a7a';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.roundRect(bx, by, barW, barH, 14 * scale);
-      g.fill();
-      g.stroke();
-      g.restore();
-      if (sp.barTrim) g.drawImage(sp.barTrim.cv, bx + 4 * scale, by + 2 * scale, barW - 8 * scale, 40 * scale);
-    }
+    g.save();
+    g.fillStyle = '#f6f6f4';
+    g.strokeStyle = '#6c6c6c';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.roundRect(bx, by, barW, barH, 14 * scale);
+    g.fill();
+    g.stroke();
+    g.restore();
 
-    if (window.RC_FURN?.isOpen?.()) return;
-    // Action buttons along the top rim of the bottom bar
+    // Top-rim Action Buttons (left group: Street, Decorate, Outfit, Menu, Market; right group: Messages, Hire, Photo, Gift)
     const dockBtns = [
-      { id: 'street', spr: sp.btnStreet, x: 46, y: -12, tip: 'Street', fn: () => callAction('RC_STREET_VIEW', ['open', 'toggle']) },
-      { id: 'decor', spr: sp.btnDecor, x: 108, y: -16, tip: 'Decorate', fn: () => callAction('RC_FURN', ['toggle', 'open']) },
-      { id: 'avatar', spr: sp.btnAvatar, x: 162, y: -12, tip: 'Outfit', fn: () => callAction('RC_WARDROBE', ['toggle', 'open']) },
-      { id: 'menu', spr: sp.btnMenu, x: 214, y: -10, tip: 'Menu', fn: () => callAction('RC_MENU', ['toggle', 'open']) },
-      { id: 'market', spr: sp.btnMarket, x: 274, y: -12, tip: 'Market', fn: () => callAction('RC_SHOP', ['toggle', 'open']) },
-      { id: 'msg', spr: sp.btnMsg, x: 515, y: -12, tip: 'Messages', fn: () => callAction('RC_INBOX', ['toggle', 'open']) },
-      { id: 'hire', spr: sp.btnHire, x: 576, y: -12, tip: 'Hire', fn: () => callAction('RC_STAFF_PANEL', ['toggle', 'open']) },
-      { id: 'photo', spr: sp.btnPhoto, x: 636, y: -12, tip: 'Photo', fn: () => callAction('RC_PHOTO', ['toggle', 'open']) },
-      { id: 'gift', spr: sp.btnGift, x: 696, y: -12, tip: 'Gift', fn: () => callAction('RC_GIFT', ['toggle', 'open']) },
+      { id: 'street', spr: sp.btnStreet, x: 46, tip: 'Street', fn: () => callAction('RC_STREET_VIEW', ['open', 'toggle']) },
+      { id: 'decor', spr: sp.btnDecor, x: 102, tip: 'Decorate', fn: () => callAction('RC_FURN', ['toggle', 'open']) },
+      { id: 'avatar', spr: sp.btnAvatar, x: 156, tip: 'Outfit', fn: () => callAction('RC_WARDROBE', ['toggle', 'open']) },
+      { id: 'menu', spr: sp.btnMenu, x: 210, tip: 'Menu', fn: () => callAction('RC_MENU', ['toggle', 'open']) },
+      { id: 'market', spr: sp.btnMarket, x: 266, tip: 'Market', fn: () => callAction('RC_SHOP', ['toggle', 'open']) },
+      { id: 'msg', spr: sp.btnMsg, x: 526, tip: 'Messages', fn: () => callAction('RC_INBOX', ['toggle', 'open']) },
+      { id: 'hire', spr: sp.btnHire, x: 582, tip: 'Hire', fn: () => callAction('RC_STAFF_PANEL', ['toggle', 'open']) },
+      { id: 'photo', spr: sp.btnPhoto, x: 638, tip: 'Photo', fn: () => callAction('RC_PHOTO', ['toggle', 'open']) },
+      { id: 'gift', spr: sp.btnGift, x: 696, tip: 'Gift', fn: () => callAction('RC_GIFT', ['toggle', 'open']) },
     ];
     for (const b of dockBtns) {
       if (!b.spr) continue;
       const sx = bx + b.x * scale;
-      const sy = by + b.y * scale;
-      const hs = hoverId === b.id ? scale * 1.08 : scale;
-      S.drawCenter(g, b.spr, sx, sy, hs * 0.85, hs * 0.85);
-      addHit(sx - 26 * scale, sy - 26 * scale, 52 * scale, 52 * scale, b.id, b.tip, b.fn);
+      const sy = by - 6 * scale;
+      const hs = hoverId === b.id ? scale * 0.92 : scale * 0.82;
+      S.drawCenter(g, b.spr, sx, sy, hs, hs);
+      addHit(sx - 24 * scale, sy - 24 * scale, 48 * scale, 48 * scale, b.id, b.tip, b.fn);
     }
 
-    // Left/Right page arrows on EmployeeBar2
+    // Left / Right pagination arrows
     if (sp.arrowL) {
-      const ax = bx + 26 * scale, ay = by + 98 * scale;
-      S.draw(g, sp.arrowL, ax, ay, scale, scale);
+      const ax = bx + 26 * scale, ay = by + 92 * scale;
+      S.drawCenter(g, sp.arrowL, ax, ay, scale * 0.9, scale * 0.9);
       addHit(ax - 18 * scale, ay - 22 * scale, 36 * scale, 44 * scale, 'emp_prev', 'Previous', () => {
         staffPage = Math.max(0, staffPage - 1);
       });
     }
     if (sp.arrowR) {
-      const ax = bx + 734 * scale, ay = by + 98 * scale;
-      S.draw(g, sp.arrowR, ax, ay, scale, scale);
+      const ax = bx + 734 * scale, ay = by + 92 * scale;
+      S.drawCenter(g, sp.arrowR, ax, ay, scale * 0.9, scale * 0.9);
       addHit(ax - 18 * scale, ay - 22 * scale, 36 * scale, 44 * scale, 'emp_next', 'Next', () => {
         staffPage = Math.min(1, staffPage + 1);
       });
     }
 
-    // 7 Employee slots (matching EmployeeBar2 x positions: 89, 185.9, 282.8, 379.7, 476.6, 573.5, 670.4)
-    const slotXs = [92, 187, 282, 377, 472, 567, 662];
+    // 7 Employee / Locked Slots
+    const slotXs = [95, 190, 285, 380, 475, 570, 665];
     const staff = st.staff || [];
     const curLevel = st.level || 1;
+    const cardW = 86 * scale, cardH = 142 * scale;
+    const cardTop = by + 22 * scale;
 
     for (let i = 0; i < 7; i++) {
       const slotIdx = staffPage * 7 + i;
       const sx = bx + slotXs[i] * scale;
-      const sy = by + 96 * scale;
       const emp = staff[slotIdx];
       const reqLvl = UNLOCK_LEVELS[slotIdx] || 14;
 
       if (emp) {
-        // Card frame
-        if (sp.empSlot) S.draw(g, sp.empSlot, sx - 32 * scale, sy - 66 * scale, scale * 0.9, scale * 0.9);
-        drawAvatarThumb(g, emp, slotIdx, sx, sy - 38 * scale, 42 * scale, true);
-        if (sp.clock) S.draw(g, sp.clock, sx - 28 * scale, sy - 10 * scale, scale * 0.78, scale * 0.78);
+        // Clean employee card frame matching EmployeeContainerUnlock size
+        g.save();
+        g.fillStyle = '#e8f1f5';
+        g.strokeStyle = '#6c6c6c';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.roundRect(sx - cardW / 2, cardTop, cardW, cardH, 6 * scale);
+        g.fill();
+        g.stroke();
+
+        // White square portrait frame at top
+        const pfSize = 44 * scale;
+        g.fillStyle = '#ffffff';
+        g.strokeStyle = '#7c8a92';
+        g.fillRect(sx - pfSize / 2, cardTop + 6 * scale, pfSize, pfSize);
+        g.strokeRect(sx - pfSize / 2, cardTop + 6 * scale, pfSize, pfSize);
+        g.restore();
+
+        drawAvatarThumb(g, emp, slotIdx, sx, cardTop + 28 * scale, 38 * scale, true);
+
+        // Clock icon + timer cleanly below portrait
+        if (sp.clock) S.drawCenter(g, sp.clock, sx - 26 * scale, cardTop + 56 * scale, scale * 0.52, scale * 0.52);
         const timerSec = Math.round(((emp.stamina ?? 100) / 100) * 14400);
-        S.text(g, S.formatTime(timerSec), sx + 6 * scale, sy - 2 * scale, { size: Math.round(12 * scale) });
-        drawAvatarThumb(g, emp, slotIdx, sx, sy + 36 * scale, 54 * scale, false);
-        S.text(g, emp.name || 'Chef', sx, sy + 72 * scale, { size: Math.round(11 * scale) });
-        addHit(sx - 44 * scale, sy - 76 * scale, 88 * scale, 152 * scale, `emp_${slotIdx}`, emp.name || 'Staff', () => {
+        S.text(g, S.formatTime(timerSec), sx + 6 * scale, cardTop + 62 * scale, { size: Math.round(11 * scale) });
+
+        // Full avatar standing at bottom of card
+        drawAvatarThumb(g, emp, slotIdx, sx, cardTop + 102 * scale, 52 * scale, false);
+        S.text(g, emp.name || 'Chef', sx, cardTop + 132 * scale, { size: Math.round(11 * scale) });
+
+        addHit(sx - cardW / 2, cardTop, cardW, cardH, `emp_${slotIdx}`, emp.name || 'Staff', () => {
           if (window.RC_STAFF_DETAIL?.open) window.RC_STAFF_DETAIL.open(slotIdx);
           else callAction('RC_STAFF_PANEL', ['toggle', 'open']);
         });
       } else if (curLevel >= reqLvl) {
-        if (sp.empEmpty) S.draw(g, sp.empEmpty, sx - 36 * scale, sy - 68 * scale, scale * 0.92, scale * 0.92);
-        addHit(sx - 44 * scale, sy - 76 * scale, 88 * scale, 152 * scale, `emp_empty_${slotIdx}`, 'Hire Staff', () => {
+        g.save();
+        g.fillStyle = '#ececec';
+        g.strokeStyle = '#7a7a7a';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.roundRect(sx - cardW / 2, cardTop, cardW, cardH, 6 * scale);
+        g.fill();
+        g.stroke();
+        g.restore();
+        if (sp.empEmpty) S.drawFit(g, sp.empEmpty, sx, cardTop + cardH / 2, cardW - 10, cardH - 10);
+        addHit(sx - cardW / 2, cardTop, cardW, cardH, `emp_empty_${slotIdx}`, 'Hire Staff', () => {
           callAction('RC_STAFF_PANEL', ['toggle', 'open']);
         });
       } else {
-        if (sp.empUnlock) S.draw(g, sp.empUnlock, sx - 42 * scale, sy - 70 * scale, scale * 0.96, scale * 0.96);
-        if (sp.lock) S.draw(g, sp.lock, sx, sy - 20 * scale, scale * 0.85, scale * 0.85);
-        S.text(g, 'Unlocks', sx, sy + 32 * scale, { size: Math.round(12 * scale) });
-        S.text(g, `at level ${reqLvl}`, sx, sy + 48 * scale, { size: Math.round(12 * scale) });
+        if (sp.empUnlock) {
+          g.drawImage(sp.empUnlock.cv, sx - cardW / 2, cardTop, cardW, cardH);
+        }
+        if (sp.lock) S.drawCenter(g, sp.lock, sx, cardTop + 52 * scale, scale * 0.85, scale * 0.85);
+        S.text(g, 'Unlocks', sx, cardTop + 104 * scale, { size: Math.round(12 * scale) });
+        S.text(g, `at level ${reqLvl}`, sx, cardTop + 120 * scale, { size: Math.round(12 * scale) });
       }
     }
   }
 
-  cv.addEventListener('mousemove', (e) => {
+  window.addEventListener('mousemove', (e) => {
+    if (!active || !ready) return;
     const r = cv.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top;
     let found = null;
@@ -319,16 +369,7 @@
     }
     hoverId = found;
     cv.style.cursor = found ? 'pointer' : 'default';
-    if (!found) cv.style.pointerEvents = 'none';
-  });
-
-  // Allow clicks on empty canvas area to pass through to the restaurant WebGL canvas
-  window.addEventListener('mousemove', (e) => {
-    if (!active || !ready) return;
-    const r = cv.getBoundingClientRect();
-    const mx = e.clientX - r.left, my = e.clientY - r.top;
-    const over = hits.some((h) => mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h);
-    cv.style.pointerEvents = over ? 'auto' : 'none';
+    cv.style.pointerEvents = found ? 'auto' : 'none';
   }, true);
 
   cv.addEventListener('click', (e) => {
@@ -344,14 +385,6 @@
     }
   });
 
-  window.RC_ORIG_HUD = {
-    boot,
-    show,
-    hide,
-    toggle,
-    refresh: () => {},
-    isOpen: () => active,
-  };
-
+  window.RC_ORIG_HUD = { boot, show, hide, toggle, refresh: () => {}, isOpen: () => active };
   setTimeout(() => { boot().catch(() => {}); }, 250);
 })();

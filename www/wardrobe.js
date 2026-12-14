@@ -1,6 +1,5 @@
-/* wardrobe.js — Employee Outfit & Create Your Chef screen rendered 100% from SWF
- * CustomiseAvatarScene (862), CustomiseAvatarUI (863), AvatarItemChooserScene2 (160),
- * and avatar-catalog.json (avatar.raw).
+/* wardrobe.js — Clean Employee Outfit & Create Your Chef screen from SWF
+ * CustomiseAvatarScene (862), AvatarItemChooserScene2 (160), and avatar-catalog.json.
  */
 (function () {
   'use strict';
@@ -63,10 +62,7 @@
       const S = window.RC_SWF;
       sp = {
         bg: S.sprite('CustomiseAvatarBg', 0, 1.0),
-        panel: S.sprite('ItemChoosePanel3', 0, 1.0),
         itemBtn: S.sprite('BaseButton', 0, 1.0),
-        portrait: S.sprite('game_asset:854', 0, 1.0),
-        rotate: S.sprite('RotateModel', 0, 0.8),
         photo: S.sprite('game_asset:588', 0, 1.0),
         defCloth: S.sprite('ButtonDefaultCloth', 0, 1.0),
         done: S.sprite('ButtonDone', 0, 1.0),
@@ -76,9 +72,8 @@
         gift: S.sprite('SendGift', 0, 1.0),
         arrowL: S.sprite('Arrow', 0, 1.0),
         arrowR: S.sprite('ArrowRight', 0, 1.0),
-        money: await S.loadImg('assets/ui/CoinRewardIcon.png'),
-        cash: S.sprite('CashAndAddCash', 0, 1.0),
-        cashIcon: S.sprite('CashIcon', 0, 0.7),
+        cashIcon: S.sprite('CashIcon', 0, 1.0),
+        pfCash: S.sprite('game_asset:141', 0, 1.0),
         tabs: {},
         cats: {},
       };
@@ -105,10 +100,10 @@
     hits = [];
 
     const S = window.RC_SWF;
-    const st = window.RC_SIM?.sim?.state || { coins: 7124, cash: 0, staff: [] };
+    const st = window.RC_SIM?.sim?.state || { coins: 1015, cash: 0, staff: [] };
     const emp = st.staff?.[staffIdx] || { name: 'Chef', role: 'waiter' };
 
-    // Background CustomiseAvatarBg stretched cleanly
+    // Studio background (CustomiseAvatarBg)
     g.fillStyle = '#c8c8c8';
     g.fillRect(0, 0, W, H);
     if (sp.bg) {
@@ -116,112 +111,124 @@
       g.drawImage(sp.bg.cv, (W - sp.bg.w * s) / 2, (H - sp.bg.h * s) / 2, sp.bg.w * s, sp.bg.h * s);
     }
 
-    // Top-left Wallet
-    if (sp.money) S.draw(g, sp.money, 14, 12, 1, 1);
-    S.text(g, String(st.coins ?? 0), 96, 26, { size: 15, align: 'left' });
-    if (sp.cash) S.draw(g, sp.cash, 148, -8, 1, 1);
-    S.text(g, String(st.cash ?? 0), 210, 26, { size: 15, align: 'left' });
+    // Top-left Wallet (clean CashIcon + Fish Cash)
+    if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 34, 24, 0.9, 0.9);
+    S.text(g, String(Math.floor(st.coins ?? 0)), 62, 24, { size: 16, align: 'left' });
+    if (sp.pfCash) S.drawCenter(g, sp.pfCash, 154, 24, 0.95, 0.95);
+    S.text(g, String(st.cash ?? 0), 174, 24, { size: 16, align: 'left' });
 
     const cx = W / 2;
-    S.text(g, onboardingMode ? 'Create Your Chef' : 'Employee Outfit', cx, 34, { size: 22 });
+    S.text(g, onboardingMode ? 'Create Your Chef' : 'Employee Outfit', cx, 32, { size: 22 });
 
-    // Top-right Employee Portrait
-    if (sp.portrait) S.draw(g, sp.portrait, W - 180, 12, 0.9, 0.9);
+    // Top-right Employee Portrait cleanly framed
+    const prX = W - 140, prY = 16;
+    g.save();
+    g.fillStyle = '#ffffff';
+    g.strokeStyle = '#707070';
+    g.lineWidth = 2;
+    g.fillRect(prX, prY, 54, 54);
+    g.strokeRect(prX, prY, 54, 54);
+    g.restore();
+
     const av = window.RC_AVATAR;
+    const avY = Math.min(205, H * 0.34);
     if (av?.sprite) {
       const fr = av.sprite(emp.role || 'waiter', staffIdx + 1);
       if (fr) {
-        g.drawImage(fr, 20, 4, 88, 70, W - 170, 18, 44, 42);
-        // Center Avatar
-        const avY = Math.min(200, H * 0.34);
-        g.drawImage(fr, 0, 0, fr.width, fr.height, cx - 76, avY - 76, 152, 152);
+        g.drawImage(fr, 22, 6, 84, 68, prX + 4, prY + 4, 46, 46);
+        g.save();
+        g.translate(cx, avY);
+        if (rotAngle % 2 === 1) g.scale(-1, 1);
+        g.drawImage(fr, 0, 0, fr.width, fr.height, -76, -76, 152, 152);
+        g.restore();
       }
     }
-    S.text(g, emp.name || 'Chef', W - 148, 86, { size: 13 });
+    S.text(g, emp.name || 'Chef', prX + 27, prY + 68, { size: 13 });
 
-    // Rotate arrows & Camera
-    const avY = Math.min(200, H * 0.34);
-    if (sp.rotate) {
-      S.draw(g, sp.rotate, cx - 72, avY + 46, -0.8, 0.8);
-      hits.push({ x: cx - 102, y: avY + 20, w: 50, h: 50, fn: () => { rotAngle = (rotAngle + 3) % 4; } });
-      S.draw(g, sp.rotate, cx + 72, avY + 46, 0.8, 0.8);
-      hits.push({ x: cx + 52, y: avY + 20, w: 50, h: 50, fn: () => { rotAngle = (rotAngle + 1) % 4; } });
+    // Clean Rotate Left/Right Arrows & Camera button
+    if (sp.arrowL) {
+      S.drawCenter(g, sp.arrowL, cx - 86, avY + 42, 0.9, 0.9);
+      hits.push({ x: cx - 108, y: avY + 20, w: 44, h: 44, fn: () => { rotAngle = (rotAngle + 3) % 4; } });
+    }
+    if (sp.arrowR) {
+      S.drawCenter(g, sp.arrowR, cx + 86, avY + 42, 0.9, 0.9);
+      hits.push({ x: cx + 64, y: avY + 20, w: 44, h: 44, fn: () => { rotAngle = (rotAngle + 1) % 4; } });
     }
     if (sp.photo) {
-      S.draw(g, sp.photo, cx + 110, avY + 10, 0.95, 0.95);
-      hits.push({ x: cx + 88, y: avY - 12, w: 46, h: 46, fn: () => window.RC_PHOTO?.open?.() });
+      S.drawCenter(g, sp.photo, cx + 114, avY - 6, 0.9, 0.9);
+      hits.push({ x: cx + 92, y: avY - 28, w: 44, h: 44, fn: () => window.RC_PHOTO?.open?.() });
     }
 
-    // Skin & Hair panels in onboarding mode
     if (onboardingMode) {
-      if (sp.skinPanel) S.draw(g, sp.skinPanel, 90, avY, 0.95, 0.95);
-      if (sp.hairPanel) S.draw(g, sp.hairPanel, W - 90, avY, 0.95, 0.95);
+      if (sp.skinPanel) S.drawCenter(g, sp.skinPanel, 95, avY, 0.9, 0.9);
+      if (sp.hairPanel) S.drawCenter(g, sp.hairPanel, W - 95, avY, 0.9, 0.9);
     }
 
-    // Bottom Dock (AvatarItemChooserScene2 760x248)
-    const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
-    const pw = 760 * scale, ph = 248 * scale;
+    // Bottom Dock (760x220)
+    const scale = Math.min(1.02, Math.max(0.62, (W - 24) / 760));
+    const pw = 760 * scale, ph = 220 * scale;
     const bx = (W - pw) / 2;
-    const by = H - ph - 6;
+    const by = H - ph - 8;
     const px = (x) => bx + x * scale;
     const py = (y) => by + y * scale;
     const hit = (x, y, w, h, fn) => hits.push({ x: px(x), y: py(y), w: w * scale, h: h * scale, fn });
 
     g.save();
-    g.fillStyle = '#f4f4f4';
-    g.strokeStyle = '#7a7a7a';
+    g.fillStyle = '#f6f6f4';
+    g.strokeStyle = '#6c6c6c';
     g.lineWidth = 2;
     g.beginPath();
-    g.roundRect(px(0), py(28), 760 * scale, 220 * scale, 14 * scale);
+    g.roundRect(bx, by, pw, ph, 14 * scale);
     g.fill();
     g.stroke();
     g.restore();
-    if (sp.panel) g.drawImage(sp.panel.cv, px(0), py(28), 760 * scale, 220 * scale);
 
-    // 4 Top tabs
-    const tabXs = [52, 116, 180, 244];
+    // 4 Top Tabs sitting above dock rim
+    const tabXs = [58, 122, 184, 246];
     TABS.forEach((t, idx) => {
-      const spr = sp.tabs[t.key][tab === t.key ? 2 : 0] || sp.tabs[t.key][0];
-      if (spr) S.draw(g, spr, px(tabXs[idx]), py(14), scale, scale);
-      hit(tabXs[idx] - 28, -4, 56, 40, () => { tab = t.key; page = 0; });
+      const active = tab === t.key;
+      const spr = sp.tabs[t.key][active ? 2 : 0] || sp.tabs[t.key][0];
+      if (spr) S.drawCenter(g, spr, px(tabXs[idx]), py(active ? -18 : -14), scale * 0.92, scale * 0.92);
+      hit(tabXs[idx] - 28, -42, 56, 44, () => { tab = t.key; page = 0; });
     });
 
-    // Uniform (ButtonDefaultCloth) + DONE (ButtonDone) above right side of dock
-    if (sp.defCloth) S.draw(g, sp.defCloth, px(550), py(-26), scale, scale);
-    hit(520, -48, 62, 56, () => { /* Reset default uniform */ });
+    // Uniform (red ButtonDefaultCloth) + DONE (green ButtonDone) cleanly aligned above right rim
+    if (sp.defCloth) S.drawCenter(g, sp.defCloth, px(554), py(-32), scale * 0.95, scale * 0.95);
+    hit(524, -62, 60, 58, () => {});
 
-    if (sp.done) S.draw(g, sp.done, px(644), py(-24), scale, scale);
-    S.text(g, 'DONE', px(674), py(8), { size: Math.round(18 * scale) });
-    hit(606, -46, 128, 66, () => finish());
+    if (sp.done) S.drawCenter(g, sp.done, px(664), py(-32), scale * 0.95, scale * 0.95);
+    S.text(g, 'DONE', px(664), py(-30), { size: Math.round(19 * scale) });
+    hit(606, -62, 116, 60, () => finish());
 
     // Category tabs
-    const visibleCats = onboardingMode ? CATS : CATS.slice(6); // Hat, Shirt, Skirt, Pants in Outfit mode
-    const catStart = onboardingMode ? 104 : 388;
+    const visibleCats = onboardingMode ? CATS : CATS.slice(6);
+    const catStart = onboardingMode ? 120 : 400;
     const catStep = 48;
     visibleCats.forEach((c, idx) => {
       const cxTab = catStart + idx * catStep;
       const active = cat === c.key;
       const arr = sp.cats[c.key] || [];
       const spr = arr[active ? 2 : 0] || arr[0];
-      if (spr) S.draw(g, spr, px(cxTab), py(32), scale * (active ? 1.12 : 0.95), scale * (active ? 1.12 : 0.95));
-      hit(cxTab - 22, 12, 44, 42, () => { cat = c.key; page = 0; });
+      if (spr) S.drawCenter(g, spr, px(cxTab), py(16), scale * (active ? 1.08 : 0.92), scale * (active ? 1.08 : 0.92));
+      hit(cxTab - 22, -6, 44, 44, () => { cat = c.key; page = 0; });
     });
 
-    if (sp.sell) S.draw(g, sp.sell, px(37), py(66), scale, scale);
-    if (sp.gift) S.draw(g, sp.gift, px(721), py(66), scale, scale);
+    if (sp.sell) S.drawCenter(g, sp.sell, px(36), py(36), scale * 0.9, scale * 0.9);
+    if (sp.gift) S.drawCenter(g, sp.gift, px(722), py(36), scale * 0.9, scale * 0.9);
 
     const items = currentItems();
     const pages = Math.max(1, Math.ceil(items.length / PAGE));
     page = Math.min(page, pages - 1);
 
-    if (sp.arrowL) S.draw(g, sp.arrowL, px(32), py(152), scale, scale);
-    hit(12, 128, 40, 50, () => { page = (page - 1 + pages) % pages; });
-    if (sp.arrowR) S.draw(g, sp.arrowR, px(728), py(152), scale, scale);
-    hit(708, 128, 40, 50, () => { page = (page + 1) % pages; });
+    if (sp.arrowL) S.drawCenter(g, sp.arrowL, px(32), py(126), scale * 0.95, scale * 0.95);
+    hit(12, 100, 40, 52, () => { page = (page - 1 + pages) % pages; });
+    if (sp.arrowR) S.drawCenter(g, sp.arrowR, px(728), py(126), scale * 0.95, scale * 0.95);
+    hit(708, 100, 40, 52, () => { page = (page + 1) % pages; });
 
+    // 2x6 Grid with EXACT avatar_asset iconName sprites!
     const slice = items.slice(page * PAGE, (page + 1) * PAGE);
     const colXs = [130, 230, 330, 430, 530, 630];
-    const rowYs = [116, 202];
+    const rowYs = [86, 172];
 
     for (let i = 0; i < slice.length; i++) {
       const it = slice[i];
@@ -229,20 +236,18 @@
       const ix = colXs[col], iy = rowYs[row];
 
       if (sp.itemBtn) S.drawCenter(g, sp.itemBtn, px(ix), py(iy), scale * 0.92, scale * 0.92);
-      const pfxMap = { Hat: 'Hat', Shirt: 'Shirt', Skirt: 'Skirt', Pants: 'Pants', Hair: 'Hair', Eyes: 'Eyes', Mouth: 'Mouth', Eyebrows: 'EyeBrow', FacialFeature: 'Extra', Beard: 'Beard' };
-      const pfx = pfxMap[cat] || 'Shirt';
-      const num = String((page * PAGE + i) + 1).padStart(2, '0');
-      const itemSpr = S.sprite(it.cls, 0, 1.0) || S.sprite(`${pfx}${num}`, 0, 1.0) || S.sprite(`${pfx}${(page * PAGE + i) + 1}`, 0, 1.0);
-      if (itemSpr) S.drawFit(g, itemSpr, px(ix), py(iy - 6), 56 * scale, 48 * scale);
+      const itemSpr = (it.icon && it.icon !== 'null' ? S.sprite(it.icon, 0, 1.0) : null) ||
+                      (it.cls && it.cls !== 'null' ? S.sprite(it.cls, 0, 1.0) : null);
+      if (itemSpr) S.drawFit(g, itemSpr, px(ix), py(iy - 6), 54 * scale, 46 * scale);
 
       if (it.cashCost > 0) {
-        if (sp.cashIcon) S.draw(g, sp.cashIcon, px(ix - 22), py(iy + 14), scale * 0.65, scale * 0.65);
-        S.text(g, String(it.cashCost), px(ix + 6), py(iy + 26), { size: Math.round(12 * scale) });
+        if (sp.pfCash) S.drawCenter(g, sp.pfCash, px(ix - 18), py(iy + 24), scale * 0.55, scale * 0.55);
+        S.text(g, String(it.cashCost), px(ix + 6), py(iy + 24), { size: Math.round(12 * scale) });
       } else {
-        S.text(g, it.cost === 0 ? 'Free' : String(it.cost), px(ix), py(iy + 26), { size: Math.round(12 * scale) });
+        S.text(g, it.cost === 0 ? 'Free' : String(it.cost), px(ix), py(iy + 24), { size: Math.round(12 * scale) });
       }
 
-      hit(ix - 46, iy - 42, 92, 82, () => {
+      hit(ix - 44, iy - 40, 88, 80, () => {
         if (window.RC_SIM?.sim?.buySkin && it.cost > 0) {
           window.RC_SIM.sim.buySkin(it.cls, it.cost);
         }
@@ -284,10 +289,5 @@
     cv.style.display = 'none';
   }
 
-  window.RC_WARDROBE = {
-    open,
-    close,
-    toggle: () => isOpenFlag ? close() : open(0),
-    isOpen: () => isOpenFlag,
-  };
+  window.RC_WARDROBE = { open, close, toggle: () => isOpenFlag ? close() : open(0), isOpen: () => isOpenFlag };
 })();

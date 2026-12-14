@@ -1,17 +1,17 @@
-/* street-view.js — Street View rendered 100% from SWF StreetViewScene (2592),
- * StreetViewButtonLayer (2590), FriendsBar2 (1779), and outdoor_asset buildings.
+/* street-view.js — Clean Street View from SWF StreetViewScene, FriendsBar2,
+ * FoodkingBillBoard, and clean outdoor_asset building/roof child cids.
  */
 (function () {
   'use strict';
 
   const NEIGHBORS = [
-    { rank: 7, rest: "Taylor's Version", name: 'anahel', level: 31, score: 445796, bld: 'Building01', roof: 'Roof03' },
-    { rank: 6, rest: 'Xanandra', name: 'Xanandra', level: 31, score: 468573, bld: 'Building02', roof: 'Roof04' },
-    { rank: 5, rest: 'agustinap', name: 'agustinap', level: 33, score: 596104, bld: 'Building03', roof: 'Roof05' },
-    { rank: 4, rest: 'Galadia', name: 'Infinite', level: 33, score: 631448, bld: 'Building04', roof: 'Roof06' },
-    { rank: 3, rest: 'Sarbosa', name: 'Sarbosa', level: 33, score: 640702, bld: 'Building05', roof: 'Roof07' },
-    { rank: 2, rest: 'LA CARLITA', name: 'RUBENSB', level: 40, score: 1221097, bld: 'Building06', roof: 'Roof08' },
-    { rank: 1, rest: 'OSAKER', name: 'Sataa_Andagii', level: 42, score: 1369976, bld: 'Building07', roof: 'CupcakeRoof' },
+    { rank: 7, rest: "Taylor's Version", name: 'anahel', level: 31, score: 445796, bld: 'outdoor_asset:11', roof: 'outdoor_asset:590' },
+    { rank: 6, rest: 'Xanandra', name: 'Xanandra', level: 31, score: 468573, bld: 'outdoor_asset:13', roof: 'outdoor_asset:592' },
+    { rank: 5, rest: 'agustinap', name: 'agustinap', level: 33, score: 596104, bld: 'outdoor_asset:11', roof: 'outdoor_asset:590' },
+    { rank: 4, rest: 'Galadia', name: 'Infinite', level: 33, score: 631448, bld: 'outdoor_asset:13', roof: 'outdoor_asset:592' },
+    { rank: 3, rest: 'Sarbosa', name: 'Sarbosa', level: 33, score: 640702, bld: 'outdoor_asset:11', roof: 'outdoor_asset:590' },
+    { rank: 2, rest: 'LA CARLITA', name: 'RUBENSB', level: 40, score: 1221097, bld: 'outdoor_asset:13', roof: 'outdoor_asset:592' },
+    { rank: 1, rest: 'OSAKER', name: 'Sataa_Andagii', level: 42, score: 1369976, bld: 'outdoor_asset:11', roof: 'outdoor_asset:590' },
   ];
 
   const cv = document.createElement('canvas');
@@ -40,30 +40,33 @@
     await window.RC_SWF.ensureLibs(['game_asset', 'outdoor_asset']);
     const S = window.RC_SWF;
     sp = {
-      sky: S.sprite('StreetSky', 0, 1.0),
-      clouds: S.sprite('Clouds', 0, 1.0),
-      city: S.sprite('CityScape', 0, 1.0),
-      cityClose: S.sprite('CityScapeClose', 0, 1.0),
-      road: S.sprite('SidewalkRoad', 0, 1.0),
+      clouds: S.sprite('Clouds', 0, 0.75),
+      city: S.sprite('CityScape', 0, 0.6),
+      cityClose: S.sprite('CityScapeClose', 0, 0.75),
+      road: S.sprite('SidewalkRoad', 0, 0.75),
+      win1: S.sprite('Window01', 0, 1.0),
+      win2: S.sprite('Window02', 0, 1.0),
       billboard: S.sprite('FoodkingBillBoard', 0, 1.0),
-      panel4: S.sprite('ItemChoosePanel4', 0, 1.0),
-      friendCard: S.sprite('FriendListPanelAsset2', 0, 1.0),
-      portrait: S.sprite('game_asset:854', 0, 0.9),
+      cardBg: S.sprite('game_asset:1161', 0, 1.0),
+      banner: S.sprite('Sign02', 0, 1.0),
       levelIcon: S.sprite('game_asset:1092', 0, 0.8),
-      money: await S.loadImg('assets/ui/CoinRewardIcon.png'),
+      cashIcon: S.sprite('CashIcon', 0, 1.0),
       myRest: S.sprite('game_asset:1216', 0, 0.55),
       randStreet: S.sprite('game_asset:597', 0, 0.95),
       gourmetStreet: S.sprite('game_asset:501', 0, 0.95),
-      photo: S.sprite('game_asset:588', 0, 1.0),
+      photo: S.sprite('game_asset:588', 0, 0.95),
       arrowL: S.sprite('Arrow', 0, 1.0),
       arrowR: S.sprite('ArrowRight', 0, 1.0),
-      blds: {},
-      roofs: {},
+      door: S.sprite('Door01', 0, 1.0),
+      blds: {
+        'outdoor_asset:11': S.sprite('outdoor_asset:11', 0, 1.0),
+        'outdoor_asset:13': S.sprite('outdoor_asset:13', 0, 1.0),
+      },
+      roofs: {
+        'outdoor_asset:590': S.sprite('outdoor_asset:590', 0, 1.0),
+        'outdoor_asset:592': S.sprite('outdoor_asset:592', 0, 1.0),
+      },
     };
-    for (const n of NEIGHBORS) {
-      sp.blds[n.bld] = S.sprite('Door01', 0, 1.0);
-      sp.roofs[n.roof] = S.sprite(n.roof, 0, 1.0);
-    }
     return sp;
   }
 
@@ -75,120 +78,198 @@
     hits = [];
 
     const S = window.RC_SWF;
-    const st = window.RC_SIM?.sim?.state || { coins: 7122, level: 7, points: 3270 };
+    const st = window.RC_SIM?.sim?.state || { coins: 1045, level: 1, points: 3 };
 
-    // 1. StreetViewScene layers (sky, clouds, city, close city, road)
-    if (sp.sky) g.drawImage(sp.sky.cv, 0, 0, W, H);
-    else { g.fillStyle = '#5bb3e8'; g.fillRect(0, 0, W, H); }
+    // 1. Sky gradient + SWF Clouds + CityScape + Pink Sidewalk + Road
+    const horizonY = Math.round(H * 0.58);
+    const skyGrad = g.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, '#4ea8e0');
+    skyGrad.addColorStop(1, '#a9def7');
+    g.fillStyle = skyGrad;
+    g.fillRect(0, 0, W, horizonY);
 
-    const horizonY = H * 0.56;
     if (sp.clouds) {
       const s = W / sp.clouds.w;
-      g.drawImage(sp.clouds.cv, 0, horizonY - sp.clouds.h * s * 1.1, W, sp.clouds.h * s);
+      g.drawImage(sp.clouds.cv, 0, horizonY - sp.clouds.h * s * 1.05, W, sp.clouds.h * s);
     }
     if (sp.city) {
       const s = W / sp.city.w;
-      g.drawImage(sp.city.cv, 0, horizonY - sp.city.h * s * 0.85, W, sp.city.h * s);
+      g.drawImage(sp.city.cv, 0, horizonY - sp.city.h * s * 0.9, W, sp.city.h * s);
     }
     if (sp.cityClose) {
       const s = W / sp.cityClose.w;
-      g.drawImage(sp.cityClose.cv, 0, horizonY - sp.cityClose.h * s * 0.65, W, sp.cityClose.h * s);
+      g.drawImage(sp.cityClose.cv, 0, horizonY - sp.cityClose.h * s * 0.72, W, sp.cityClose.h * s);
     }
+
+    // Pink sidewalk + gray road
+    g.fillStyle = '#d8a6a8';
+    g.fillRect(0, horizonY, W, 28);
+    g.fillStyle = '#8b8e94';
+    g.fillRect(0, horizonY + 28, W, H - horizonY - 28);
     if (sp.road) {
-      const s = Math.max(W / sp.road.w, (H - horizonY) / sp.road.h);
-      g.drawImage(sp.road.cv, 0, horizonY - 20, sp.road.w * s, sp.road.h * s);
+      g.drawImage(sp.road.cv, 0, horizonY, W, Math.min(180, H - horizonY));
     }
 
-    // 2. Wallet top-left
-    if (sp.money) S.draw(g, sp.money, 14, 12, 1, 1);
-    S.text(g, String(st.coins ?? 0), 96, 26, { size: 15, align: 'left' });
+    // 2. Top-left Wallet (clean CashIcon)
+    if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 34, 24, 0.9, 0.9);
+    S.text(g, String(Math.floor(st.coins ?? 0)), 62, 24, { size: 16, align: 'left' });
 
-    // 3. Visible Neighbor Restaurants + FoodkingBillBoard
+    // 3. Visible Neighbor Restaurants + FoodkingBillBoard (zero black boxes!)
     const n1 = NEIGHBORS[scrollIdx % NEIGHBORS.length];
-    const n2 = { rest: 'insider', name: 'insider', level: st.level || 7, score: st.points || 3270, bld: 'Building02', roof: 'Roof04' };
+    const n2 = { rest: 'Aroma', name: 'insider', level: st.level || 7, score: st.points || 3270, bld: 'outdoor_asset:13', roof: 'outdoor_asset:592' };
     const vis = [
-      { data: n1, x: W * 0.24 },
-      { data: n2, x: W * 0.54 },
+      { data: n1, x: W * 0.24, seed: scrollIdx + 2 },
+      { data: n2, x: W * 0.54, seed: 1 },
     ];
-    vis.forEach(({ data, x }, idx) => {
-      const bSpr = sp.blds[data.bld];
-      const rSpr = sp.roofs[data.roof];
-      if (bSpr) S.drawFit(g, bSpr, x, horizonY - 28, 220, 140);
-      if (rSpr) S.drawFit(g, rSpr, x, horizonY - 82, 230, 80);
-      S.text(g, data.rest, x, horizonY - 68, { size: 13 });
+    const av = window.RC_AVATAR;
 
-      // Top player card
-      if (sp.portrait) S.draw(g, sp.portrait, x - 34, 38, 0.85, 0.85);
-      if (sp.levelIcon) S.draw(g, sp.levelIcon, x + 28, 72, 0.75, 0.75);
-      S.text(g, String(data.level), x + 52, 74, { size: 14 });
-      S.text(g, data.name, x, 108, { size: 13 });
-      S.text(g, String(data.score), x, 124, { size: 12 });
+    vis.forEach(({ data, x, seed }, idx) => {
+      const rSpr = sp.roofs[data.roof];
+      // Clean warm stone/wood facade (avoiding SWF black mask shape)
+      const bw = 204, bh = 104, bx0 = x - bw / 2, by0 = horizonY - bh + 2;
+      g.save();
+      g.fillStyle = idx === 0 ? '#dcd4c4' : '#d8b47c';
+      g.strokeStyle = '#6f5a40';
+      g.lineWidth = 2;
+      g.fillRect(bx0, by0, bw, bh);
+      g.strokeRect(bx0, by0, bw, bh);
+      // Subtle horizontal plank / stone lines
+      g.strokeStyle = idx === 0 ? 'rgba(130,120,105,0.28)' : 'rgba(120,80,35,0.28)';
+      g.lineWidth = 1;
+      for (let yy = by0 + 16; yy < by0 + bh; yy += 16) {
+        g.beginPath(); g.moveTo(bx0, yy); g.lineTo(bx0 + bw, yy); g.stroke();
+      }
+      g.restore();
+      const winSpr = idx === 0 ? sp.win1 : sp.win2;
+      if (winSpr) {
+        S.drawFit(g, winSpr, x - 64, horizonY - 40, 32, 42);
+        S.drawFit(g, winSpr, x + 64, horizonY - 40, 32, 42);
+      }
+      if (sp.door) S.drawFit(g, sp.door, x, horizonY - 26, 56, 68);
+      if (rSpr) S.drawFit(g, rSpr, x, horizonY - 108, 232, 72);
+
+      // Restaurant sign on building facade
+      g.save();
+      g.fillStyle = '#f5d97e';
+      g.strokeStyle = '#7c5321';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(x - 62, horizonY - 96, 124, 24, 5);
+      g.fill();
+      g.stroke();
+      g.restore();
+      S.text(g, data.rest, x, horizonY - 84, { size: 12, color: '#4a2e10', strokeWidth: 0 });
+
+      // Top player info card
+      g.save();
+      g.fillStyle = '#ffffff';
+      g.strokeStyle = '#707070';
+      g.lineWidth = 2;
+      g.fillRect(x - 28, 22, 56, 56);
+      g.strokeRect(x - 28, 22, 56, 56);
+      g.restore();
+      if (av?.sprite) {
+        const fr = av.sprite('waiter', seed);
+        if (fr) g.drawImage(fr, 22, 6, 84, 68, x - 24, 26, 48, 48);
+      }
+      if (sp.levelIcon) S.drawCenter(g, sp.levelIcon, x + 36, 68, 0.72, 0.72);
+      S.text(g, String(data.level), x + 56, 68, { size: 14 });
+      S.text(g, data.name, x, 94, { size: 13 });
+      S.text(g, String(data.score), x, 110, { size: 12 });
     });
 
     if (sp.billboard) {
-      S.drawFit(g, sp.billboard, W * 0.84, horizonY - 38, 200, 150);
+      S.drawFit(g, sp.billboard, W * 0.84, horizonY - 48, 220, 155);
     }
 
     // Left / Right street scroll arrows
-    if (sp.arrowL) S.draw(g, sp.arrowL, 28, H * 0.45, 1.1, 1.1);
+    if (sp.arrowL) S.drawCenter(g, sp.arrowL, 30, H * 0.45, 1.1, 1.1);
     hits.push({ x: 8, y: H * 0.45 - 28, w: 44, h: 56, fn: () => { scrollIdx = (scrollIdx - 1 + NEIGHBORS.length) % NEIGHBORS.length; } });
-    if (sp.arrowR) S.draw(g, sp.arrowR, W - 28, H * 0.45, 1.1, 1.1);
+    if (sp.arrowR) S.drawCenter(g, sp.arrowR, W - 30, H * 0.45, 1.1, 1.1);
     hits.push({ x: W - 52, y: H * 0.45 - 28, w: 44, h: 56, fn: () => { scrollIdx = (scrollIdx + 1) % NEIGHBORS.length; } });
 
-    // 4. Bottom FriendsBar2 (760x190)
-    const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
-    const pw = 760 * scale, ph = 190 * scale;
+    // 4. Bottom FriendsBar2 (760x180)
+    const scale = Math.min(1.02, Math.max(0.62, (W - 24) / 760));
+    const pw = 760 * scale, ph = 180 * scale;
     const bx = (W - pw) / 2;
-    const by = H - ph - 6;
+    const by = H - ph - 8;
     const px = (x) => bx + x * scale;
     const py = (y) => by + y * scale;
 
     g.save();
-    g.fillStyle = '#f4f4f4';
-    g.strokeStyle = '#7a7a7a';
+    g.fillStyle = '#f6f6f4';
+    g.strokeStyle = '#6c6c6c';
     g.lineWidth = 2;
     g.beginPath();
-    g.roundRect(px(0), py(0), pw, ph, 14 * scale);
+    g.roundRect(bx, by, pw, ph, 14 * scale);
     g.fill();
     g.stroke();
     g.restore();
-    if (sp.panel4) g.drawImage(sp.panel4.cv, px(0), py(0), pw, ph);
 
-    // Top-dock buttons
-    if (sp.myRest) S.draw(g, sp.myRest, px(30), py(-14), scale, scale);
-    hits.push({ x: px(6), y: py(-38), w: 50 * scale, h: 50 * scale, fn: () => close() });
+    // Top-dock buttons sitting cleanly above the rim
+    if (sp.myRest) S.drawCenter(g, sp.myRest, px(36), py(-14), scale * 0.62, scale * 0.62);
+    hits.push({ x: px(10), y: py(-38), w: 52 * scale, h: 48 * scale, fn: () => close() });
 
-    if (sp.randStreet) S.draw(g, sp.randStreet, px(90), py(-14), scale, scale);
-    hits.push({ x: px(64), y: py(-38), w: 50 * scale, h: 50 * scale, fn: () => { scrollIdx = (scrollIdx + 1) % NEIGHBORS.length; } });
+    if (sp.randStreet) S.drawCenter(g, sp.randStreet, px(96), py(-14), scale * 0.85, scale * 0.85);
+    hits.push({ x: px(70), y: py(-38), w: 52 * scale, h: 48 * scale, fn: () => { scrollIdx = (scrollIdx + 1) % NEIGHBORS.length; } });
 
-    if (sp.gourmetStreet) S.draw(g, sp.gourmetStreet, px(155), py(-14), scale, scale);
-    if (sp.photo) S.draw(g, sp.photo, px(530), py(-14), scale, scale);
+    if (sp.gourmetStreet) S.drawCenter(g, sp.gourmetStreet, px(158), py(-14), scale * 0.85, scale * 0.85);
+    if (sp.photo) S.drawCenter(g, sp.photo, px(540), py(-14), scale * 0.85, scale * 0.85);
 
-    // 7 Friend cards (ranks 7..1)
-    const cardXs = [89, 184, 280, 375, 470, 565, 660];
-    const av = window.RC_AVATAR;
+    // 7 Clean Friend Cards (ranks 7..1) — zero black boxes, crisp vertical layout!
+    const cardXs = [95, 190, 285, 380, 475, 570, 665];
+    const cardW = 86 * scale, cardH = 144 * scale;
+    const cardTop = by + 24 * scale;
+
     NEIGHBORS.forEach((n, i) => {
-      const fx = cardXs[i];
-      if (sp.friendCard) S.drawCenter(g, sp.friendCard, px(fx), py(96), scale * 0.86, scale * 0.82);
-      if (sp.portrait) S.draw(g, sp.portrait, px(fx - 28), py(66), scale * 0.72, scale * 0.72);
+      const fx = bx + cardXs[i] * scale;
+
+      // Clean card box
+      g.save();
+      g.fillStyle = '#e8eaed';
+      g.strokeStyle = '#6c6c6c';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.roundRect(fx - cardW / 2, cardTop, cardW, cardH, 6 * scale);
+      g.fill();
+      g.stroke();
+
+      // Top restaurant name pill
+      g.fillStyle = '#fffdf5';
+      g.beginPath();
+      g.roundRect(fx - cardW / 2 + 2, cardTop - 8 * scale, cardW - 4, 20 * scale, 5 * scale);
+      g.fill();
+      g.stroke();
+
+      // Portrait frame inside card
+      const pf = 48 * scale;
+      g.fillStyle = '#ffffff';
+      g.fillRect(fx - pf / 2, cardTop + 34 * scale, pf, pf);
+      g.strokeRect(fx - pf / 2, cardTop + 34 * scale, pf, pf);
+      g.restore();
+
+      S.text(g, n.rest.slice(0, 12), fx, cardTop + 2 * scale, { size: Math.round(9.5 * scale), color: '#4a351e', strokeWidth: 0 });
+      S.text(g, String(n.rank), fx, cardTop + 22 * scale, { size: Math.round(14 * scale) });
+
       if (av?.sprite) {
         const fr = av.sprite('waiter', i + 2);
-        if (fr) g.drawImage(fr, 20, 4, 88, 70, px(fx - 18), py(58), 36 * scale, 34 * scale);
+        if (fr) g.drawImage(fr, 22, 6, 84, 68, fx - 21 * scale, cardTop + 37 * scale, 42 * scale, 42 * scale);
       }
-      S.text(g, n.rest, px(fx), py(32), { size: Math.round(10 * scale) });
-      S.text(g, String(n.rank), px(fx), py(50), { size: Math.round(14 * scale) });
-      S.text(g, String(n.level), px(fx + 26), py(88), { size: Math.round(11 * scale) });
-      S.text(g, n.name, px(fx), py(118), { size: Math.round(10 * scale) });
-      S.text(g, String(n.score), px(fx), py(134), { size: Math.round(10 * scale) });
+
+      if (sp.levelIcon) S.drawCenter(g, sp.levelIcon, fx + 20 * scale, cardTop + 76 * scale, scale * 0.55, scale * 0.55);
+      S.text(g, String(n.level), fx + 34 * scale, cardTop + 78 * scale, { size: Math.round(11 * scale) });
+
+      S.text(g, n.name, fx, cardTop + 104 * scale, { size: Math.round(10 * scale) });
+      S.text(g, String(n.score), fx, cardTop + 122 * scale, { size: Math.round(10 * scale) });
 
       hits.push({
-        x: px(fx - 42), y: py(24), w: 84 * scale, h: 124 * scale,
+        x: fx - cardW / 2, y: cardTop, w: cardW, h: cardH,
         fn: () => { scrollIdx = i; }
       });
     });
 
-    if (sp.arrowL) S.draw(g, sp.arrowL, px(26), py(96), scale * 0.9, scale * 0.9);
-    if (sp.arrowR) S.draw(g, sp.arrowR, px(734), py(96), scale * 0.9, scale * 0.9);
+    if (sp.arrowL) S.drawCenter(g, sp.arrowL, px(26), py(94), scale * 0.9, scale * 0.9);
+    if (sp.arrowR) S.drawCenter(g, sp.arrowR, px(734), py(94), scale * 0.9, scale * 0.9);
   }
 
   cv.addEventListener('click', (e) => {
