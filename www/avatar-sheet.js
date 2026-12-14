@@ -183,15 +183,24 @@ function variant(preset, seed, look = null) {
   return { meshes, yaw, outfit, hatMesh: hatOf(meshes), skin: (look && look.skin) || null };
 }
 
-function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false) {
+function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false, opts = null) {
   if (!composer) return null;
   const preset = ROLES[role] || DEFAULT_AVATAR;
   const look = LOOKS.get(String(seed)) || null;
-  const { meshes, yaw, outfit, hatMesh, skin: lookSkin } = variant(preset, seed, look);
+  const { meshes, yaw: seedYaw, outfit, hatMesh, skin: lookSkin } = variant(preset, seed, look);
+  // Arah 8-dir asli (cacheDirections): yaw per 45°, bukan mirror bitmap.
+  const yaw = opts && Number.isInteger(opts.dir) ? (opts.dir % 8) * (Math.PI / 4) - Math.PI / 2 : seedYaw;
+  // Objek pegangan animasi asli (tray/bucket/brush/repair) ikut dirender.
+  const held = (opts && opts.held) || [];
+  const have = composer.mesh.meshes;
+  for (const h of held) if (have[h] && !meshes.includes(h)) meshes.push(h);
   const skinKey = (colors && colors.face0) || lookSkin || preset.skin;
   const atlas = ensureAtlas(skinKey, outfit, hatMesh);
   const key = role + '|' + seed + '|' + (atlas ? 'T:' + skinKey + '|' + outfitKey(outfit, hatMesh) : 'C')
-    + '|' + (colors ? JSON.stringify(colors) : '') + '|' + poseKey + (look ? '|L' + JSON.stringify(look) : '');
+    + '|' + (colors ? JSON.stringify(colors) : '') + '|' + poseKey
+    + (opts && Number.isInteger(opts.dir) ? '|d' + opts.dir : '')
+    + (held.length ? '|h' + held.join('+') : '')
+    + (look ? '|L' + JSON.stringify(look) : '');
   const hit = cache.get(key);
   if (hit) return hit;
   if (lazy) { if (spent >= 2) return null; spent++; }   // anggaran build per frame layar
@@ -230,18 +239,55 @@ requestAnimationFrame(function reset() { spent = 0; requestAnimationFrame(reset)
 
 const FRAMES = { walk: 8, work: 6, eat: 4 };
 const AMP = 0.62;
-function poseFor(mode, i) {
-  const n = FRAMES[mode], p = (i % n) / n, s = Math.sin(p * Math.PI * 2);
+function poseFor(mode, i, frames = 0) {
+  const n = frames || FRAMES[mode], p = (i % n) / n, s = Math.sin(p * Math.PI * 2);
   if (mode === 'walk') return { legL: AMP * s, legR: -AMP * s, armL: -0.8 * AMP * s, armR: 0.8 * AMP * s };
   if (mode === 'work') return { legL: 0, legR: 0, armL: 0.35 + 0.15 * s, armR: 0.9 + 0.35 * Math.sin(p * Math.PI * 4) };
   return { legL: 0, legR: 0, armL: 0.1, armR: 1.25 + 0.22 * s };   // eat
 }
+/* mode aktor -> nama animasi asli (avatar-anim.json). Dipakai untuk jumlah
+ * frame, delay, arah cache, DAN objek pegangan (tray/bucket/brush/repair). */
+const MODE_ANIM = {
+  walk: 'WALK', work: 'COOKING', eat: 'EAT', idle: 'IDLE',
+  clean: 'CLEAN', waiterWalk: 'WAITOR_WALK', waiterWork: 'WAITOR_WORKING',
+  sit: 'SIT', repair: 'CLEANER_REPAIR',
+};
+function animRec(mode) {
+  const a = animApi();
+  if (!a) return null;
+  const nm = MODE_ANIM[mode] || (mode || '').toUpperCase();
+  try { return { api: a, rec: a.get(nm), name: nm }; } catch (e) { return null; }
+}
+// Objek di tangan untuk mode ini (tray saat mengantar, bucket+brush saat bersih).
+export function heldFor(role, mode) {
+  const r = animRec(mode);
+  return (r && r.rec && r.rec.objects) ? r.rec.objects.slice() : [];
+}
+// Jumlah arah cache asli untuk sebuah mode (8 untuk jalan/idle, 4 untuk duduk/eat).
+export function directions(mode) {
+  const r = animRec(mode);
+  const dirs = r && r.rec && r.rec.cacheDirections;
+  return (dirs && dirs.length) || 8;
+}
 // phase 0..1 = posisi dalam siklus; kembali ke sprite statis bila frame belum siap.
-function posed(role, seed = 0, mode = 'walk', phase = 0) {
-  const n = FRAMES[mode];
-  if (!n || !composer) return sprite(role, seed);
+// `dir` 0..7 = arah hadap; dipakai yaw 45° (frame arah asli, bukan mirror).
+function posed(role, seed = 0, mode = 'walk', phase = 0, dir = 0) {
+  if (!composer) return sprite(role, seed);
+  const r = animRec(mode);
+  const n = (r && r.rec && r.rec.frames) || FRAMES[mode];
+  if (!n) return sprite(role, seed);
   const i = Math.floor((((phase % 1) + 1) % 1) * n) % n;
-  return sprite(role, seed, undefined, poseFor(mode, i), mode + i, true) || sprite(role, seed);
+  const held = (r && r.rec && r.rec.objects) || [];
+  const dirs = directions(mode);
+  // Arah di snap ke cache asli terdekat (mis. SIT hanya punya arah 1,3,5,7).
+  let d = ((dir | 0) % 8 + 8) % 8;
+  if (r && r.rec && r.rec.cacheDirections && r.rec.cacheDirections.length) {
+    const list = r.rec.cacheDirections;
+    if (!list.includes(d)) d = list.reduce((best, x) => (Math.abs(x - d) < Math.abs(best - d) ? x : best), list[0]);
+  }
+  const pose = poseFor(mode, i, n);
+  return sprite(role, seed, undefined, pose, mode + i, true, { dir: d, held })
+    || sprite(role, seed);
 }
 
 // ---- animasi asli (port dari bundle) --------------------------------------
@@ -322,6 +368,8 @@ window.RC_AVATAR = {
   sprite,
   draw,
   posed,
+  heldFor,
+  directions,
   frames,
   delay,
   spriteFrame,

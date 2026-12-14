@@ -329,13 +329,18 @@
           const phase = st.mode === 'walk' ? st.phase * 0.5
             : st.mode === 'eat' ? st.t * 1.2
             : st.mode === 'work' ? st.t * 0.9 : 0;
-          const sprite = (av.posed && st.mode !== 'idle')
-            ? av.posed(a.role, seed, st.mode, phase)
-            : av.sprite(a.role, seed);
+          // Arah hadap: 8 arah cache asli (CACHE_DIRECTIONS) -> yaw 90° profil.
+          // d=0 (yaw -90°) menghadap kiri, d=4 (yaw +90°) menghadap kanan.
+          const facedir = st.mode === 'walk' ? (st.dir < 0 ? 0 : 4) : -1;
+          const posedSprite = (av.posed && st.mode !== 'idle')
+            ? av.posed(a.role, seed, st.mode, phase, facedir >= 0 ? facedir : 0)
+            : null;
+          const sprite = posedSprite || av.sprite(a.role, seed);
           if (sprite) {
             ctx.save();
             ctx.translate(fx, fy);
-            if (st.dir < 0) ctx.scale(-1, 1);           // mirror, bukan frame lain
+            // Sprite berpose sudah memuat arah asli; mirror hanya untuk fallback statis.
+            if (!posedSprite && st.dir < 0) ctx.scale(-1, 1);
             ctx.scale(po.sx, po.sy);                    // squash anchored di kaki
             if (po.ang) {
               const py = -h * 0.5;                      // pivot sekitar pinggul

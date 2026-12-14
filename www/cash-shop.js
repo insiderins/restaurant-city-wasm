@@ -48,6 +48,8 @@
     err_not_approved: 'Pembayaran belum disetujui.', err_expired: 'Order kedaluwarsa.',
     err_capture: 'Gagal mengonfirmasi pembayaran.', err_amount: 'Nominal harus {min}–{max} USD.',
     offline: 'Toko cash butuh server /api/cash (katalog & harga dihitung server). Offline: tidak ada transaksi.',
+    offline_local: 'Server cash tidak tersedia. Menampilkan katalog lokal {total} item ({cash} berharga cash) dari data asli; pembelian butuh server.',
+    cash_item_price: '{cash} cash · {cost} koin',
   };
   var texts = Object.assign({}, DEFAULT_TEXTS, cfg.textos || {});
 
@@ -60,7 +62,7 @@
   };
 
   var ui = { dialog: null, body: null, title: null, shop: null, packId: '', amount: '',
-    busy: false, fallback: null, cards: [], pay: null, status: null, summary: null, custom: null };
+    busy: false, fallback: null, local: null, cards: [], pay: null, status: null, summary: null, custom: null };
   var stats = { opens: 0, loads: 0, checkouts: 0, errors: 0, lastError: '', lastSummary: '' };
 
   function t(key, vars) {
@@ -181,6 +183,12 @@
       '.rcc-btn{border:0;border-radius:8px;padding:9px 16px;background:#f08a24;color:#fff;font:600 15px/1 inherit;cursor:pointer}',
       '.rcc-btn.alt{background:#5c7388}.rcc-btn:disabled{opacity:.55;cursor:default}',
       '.rcc-done h3{margin:4px 0 6px}.rcc-ref{font-size:.85rem;color:#456}',
+      '.rcc-note{margin:4px 0 10px;padding:8px 10px;background:#fdf0dc;border-radius:8px;color:#6b4a12}',
+      '.rcc-local-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}',
+      '.rcc-local-item{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;background:#fff;',
+      'border:1px solid #c3d0dc;border-radius:8px;font-size:.92rem}',
+      '.rcc-local-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.rcc-local-price{color:#0b5a99;font-variant-numeric:tabular-nums;white-space:nowrap}',
     ].join('');
     var style = document.createElement('style');
     style.id = 'rcc-css';
@@ -367,6 +375,49 @@
     });
   }
 
+  /* ---- katalog lokal (fallback offline) -------------------------------
+   * Harga & isi toko tetap milik server (/api/cash/tienda). Kalau server tidak
+   * ada, remake memakai `assets/cash-catalog.json` hasil ekstraksi
+   * `original/bundle-capture/_restaurant.bin` (637 item, 23 di antaranya
+   * berharga Playfish cash) supaya daftar & harga tidak dikarang di kode.
+   * Tidak ada transaksi offline: tombol bayar tetap butuh server. */
+  function loadLocalCatalog() {
+    if (ui.local) return Promise.resolve(ui.local);
+    return fetch('assets/cash-catalog.json', { cache: 'no-store' }).then(function (response) {
+      if (!response.ok) throw new Error('catalog_' + response.status);
+      return response.json();
+    }).then(function (data) {
+      var items = [];
+      (data.groups || []).forEach(function (group) {
+        (group.items || []).forEach(function (item) {
+          if (item.currency !== 'cash') return;
+          items.push({ id: item.id, name: item.name, className: item.className,
+            cost: item.cost, cash: item.cash, group: group.name || group.buttonName });
+        });
+      });
+      ui.local = { total: data.total || 0, cash: items.length, items: items };
+      return ui.local;
+    });
+  }
+
+  function renderLocal(catalog) {
+    ui.body.replaceChildren();
+    var intro = el('p', 'rcc-note', t('offline_local', { total: catalog.total, cash: catalog.cash }));
+    ui.body.appendChild(intro);
+    var list = el('div', 'rcc-local-list');
+    catalog.items.forEach(function (item) {
+      var row = el('div', 'rcc-local-item');
+      row.appendChild(el('span', 'rcc-local-name', item.name || item.className || String(item.id)));
+      row.appendChild(el('span', 'rcc-local-price', t('cash_item_price', { cash: item.cash, cost: item.cost || 0 })));
+      list.appendChild(row);
+    });
+    ui.body.appendChild(list);
+    // renderLocal mengganti seluruh isi body, jadi node status lama sudah lepas;
+    // bikin ulang supaya pesan offline benar-benar terlihat di dialog.
+    ui.status = el('p', 'rcc-status error', t('offline_local', { total: catalog.total, cash: catalog.cash }));
+    ui.body.insertBefore(ui.status, list);
+  }
+
   /* fallback = yang dijalankan saat config `tienda:false` (persis modul asli) */
   function open(fallback) {
     stats.opens++;
@@ -383,9 +434,19 @@
     return loadShop().then(function () { render(); return true; }, function (error) {
       stats.errors++;
       stats.lastError = error.code || 'offline';
-      if (ui.dialog.open) ui.dialog.close();
-      if (ui.fallback) ui.fallback(error);
-      return false;
+      // Semua kegagalan server (offline / 404 / 5xx): jangan tutup panel,
+      // tampilkan katalog + harga hasil ekstraksi data asli. Transaksi tetap
+      // ditolak karena tidak ada server pembayaran.
+      return loadLocalCatalog().then(function (catalog) {
+        stats.localItems = catalog.items.length;
+        renderLocal(catalog);
+        if (ui.fallback) ui.fallback(error);
+        return false;
+      }, function () {
+        if (ui.dialog.open) ui.dialog.close();
+        if (ui.fallback) ui.fallback(error);
+        return false;
+      });
     });
   }
 
@@ -401,6 +462,8 @@
     },
     setShop: setShop,
     shop: function () { return ui.shop; },
+    catalog: function () { return ui.local; },
+    loadCatalog: function () { return loadLocalCatalog(); },
     packs: function () { return (ui.shop && ui.shop.packs) || []; },
     summary: summaryText,
     validAmount: validAmount,
