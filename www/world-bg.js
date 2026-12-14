@@ -33,8 +33,7 @@
       await window.RC_SWF.ensureLibs(['indoor_asset', 'outdoor_asset', 'game_asset']);
       const S = window.RC_SWF;
       sprites = {
-        garden: S.sprite('GardenPlot', 3, 1.1) || S.sprite('GardenPlot', 2, 1.1) || S.sprite('HerbGarden', 0, 1.1),
-        mailbox: S.sprite('LetterBox', 0, 1.0),
+        garden: S.sprite('GardenPlot', 3, 1.0) || S.sprite('GardenPlot', 2, 1.0),
         tree1: S.sprite('PineTree', 0, 1.1),
         bush: S.sprite('BloomingBush', 0, 1.0),
         greenBush: S.sprite('GreenBush', 0, 1.0),
@@ -44,13 +43,103 @@
     } catch (e) {}
   }
 
-  function isoPoly(ctx, pts, fill, stroke) {
+  function isoPoly(ctx, pts, fill, stroke, lw = 1.5) {
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
     ctx.closePath();
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+
+  function drawCartoonTree(ctx, x, y, s) {
+    ctx.save();
+    // Ground shadow
+    ctx.fillStyle = 'rgba(60, 110, 30, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6 * s, 34 * s, 14 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Trunk
+    ctx.fillStyle = '#8b5a2b';
+    ctx.strokeStyle = '#5c3a18';
+    ctx.lineWidth = 2 * s;
+    ctx.beginPath();
+    ctx.roundRect(x - 10 * s, y - 34 * s, 20 * s, 40 * s, 5 * s);
+    ctx.fill();
+    ctx.stroke();
+    // Lush rounded foliage (separate puffs so there are zero chord lines)
+    const puffs = [[-20, -48, 26], [20, -48, 26], [0, -74, 30]];
+    ctx.strokeStyle = '#3d7018';
+    ctx.lineWidth = 4.5 * s;
+    for (const [dx, dy, r] of puffs) {
+      ctx.beginPath();
+      ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#5ca328';
+    for (const [dx, dy, r] of puffs) {
+      ctx.beginPath();
+      ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#6db834';
+    for (const [dx, dy, r] of [[-12, -56, 20], [12, -56, 18], [0, -78, 22]]) {
+      ctx.beginPath();
+      ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawGardenBed(ctx, toScreen, vs) {
+    // Neat white-fenced isometric garden bed on top-right lawn (matching 1000438821.jpg)
+    const ox = 250, oy = -70;
+    const u = [110, 55];   // right-down isometric axis
+    const v = [100, -50];  // right-up isometric axis
+    const pt = (a, b) => toScreen(ox + a * u[0] + b * v[0], oy + a * u[1] + b * v[1]);
+
+    // Soil bed polygon
+    const soil = [pt(0, 0), pt(2.2, 0), pt(2.2, 2.2), pt(0, 2.2)];
+    isoPoly(ctx, soil, '#b6895a', '#8c6239', 2.5 * vs);
+
+    // Subtle dirt plot rows inside
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        const [px, py] = pt(0.35 + r * 0.9, 0.35 + c * 0.65);
+        if (sprites.garden) {
+          window.RC_SWF.drawFit(ctx, sprites.garden, px, py, 86 * vs, 44 * vs);
+        }
+      }
+    }
+
+    // White picket fence posts around the garden perimeter
+    const posts = [
+      pt(0, 0), pt(0.55, 0), pt(1.1, 0), pt(1.65, 0), pt(2.2, 0),
+      pt(2.2, 0.55), pt(2.2, 1.1), pt(2.2, 1.65), pt(2.2, 2.2),
+      pt(1.65, 2.2), pt(1.1, 2.2), pt(0.55, 2.2), pt(0, 2.2),
+      pt(0, 1.65), pt(0, 1.1), pt(0, 0.55),
+    ];
+    ctx.save();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(2, 4 * vs);
+    ctx.beginPath();
+    posts.forEach(([x, y], i) => {
+      if (i === 0) ctx.moveTo(x, y - 10 * vs);
+      else ctx.lineTo(x, y - 10 * vs);
+    });
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#b9b4a8';
+    ctx.lineWidth = 1.2 * vs;
+    for (const [x, y] of posts) {
+      ctx.beginPath();
+      ctx.roundRect(x - 4 * vs, y - 18 * vs, 8 * vs, 18 * vs, 2 * vs);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawWorld() {
@@ -61,8 +150,8 @@
     }
     cv.style.display = 'block';
 
-    // Base grass lawn
-    g.fillStyle = '#82c846';
+    // Bright original RC grass lawn
+    g.fillStyle = '#8ad146';
     g.fillRect(0, 0, W, H);
 
     const view = window.RCView?.view || { x: W * 0.5, y: H * 0.18, s: 1 };
@@ -71,70 +160,68 @@
 
     // Isometric road along top-left
     const roadPts = [
-      toScreen(-950, 260),
-      toScreen(120, -275),
-      toScreen(220, -225),
-      toScreen(-850, 310),
+      toScreen(-980, 240),
+      toScreen(120, -310),
+      toScreen(230, -255),
+      toScreen(-870, 295),
     ];
-    isoPoly(g, roadPts, '#8e9299');
+    isoPoly(g, roadPts, '#95989e');
 
-    const [r1x, r1y] = toScreen(-880, 275);
-    const [r2x, r2y] = toScreen(160, -245);
+    // Road center lane dashes
+    const [r1x, r1y] = toScreen(-900, 260);
+    const [r2x, r2y] = toScreen(160, -270);
     g.save();
-    g.strokeStyle = 'rgba(255,255,255,0.48)';
+    g.strokeStyle = 'rgba(255,255,255,0.55)';
     g.lineWidth = Math.max(2, 4 * vs);
-    g.setLineDash([18 * vs, 18 * vs]);
+    g.setLineDash([22 * vs, 20 * vs]);
     g.beginPath();
     g.moveTo(r1x, r1y);
     g.lineTo(r2x, r2y);
     g.stroke();
     g.restore();
 
-    // Pink sidewalk strip
+    // Pink brick-tiled isometric sidewalk strip
     const swPts = [
-      toScreen(-850, 310),
-      toScreen(220, -225),
-      toScreen(290, -190),
-      toScreen(-780, 345),
+      toScreen(-870, 295),
+      toScreen(230, -255),
+      toScreen(310, -215),
+      toScreen(-790, 335),
     ];
-    isoPoly(g, swPts, '#d8a6a8', '#b88284');
+    isoPoly(g, swPts, '#dba9ac', '#b98387', 1.8 * vs);
 
-    if (!spritesReady || !window.RC_SWF) return;
-    const S = window.RC_SWF;
+    // Sidewalk tile seams
+    g.save();
+    g.strokeStyle = 'rgba(165, 110, 115, 0.35)';
+    g.lineWidth = 1.2 * vs;
+    for (let i = -18; i <= 6; i++) {
+      const [ax, ay] = toScreen(i * 48, -i * 24 - 140);
+      const [bx, by] = toScreen(i * 48 + 80, -i * 24 - 100);
+      g.beginPath();
+      g.moveTo(ax, ay);
+      g.lineTo(bx, by);
+      g.stroke();
+    }
+    g.restore();
 
-    // Garden plots on top-right lawn (clear of the restaurant walls)
-    if (sprites.garden) {
-      const [gx, gy] = toScreen(340, -10);
-      S.draw(g, sprites.garden, gx, gy, vs * 0.85, vs * 0.85);
-      const [gx2, gy2] = toScreen(440, 40);
-      S.draw(g, sprites.garden, gx2, gy2, vs * 0.85, vs * 0.85);
+    // Top-right white-fenced garden bed
+    drawGardenBed(g, toScreen, vs);
+
+    if (spritesReady && window.RC_SWF) {
+      const S = window.RC_SWF;
+      // Billboard cleanly placed on the far-left sidewalk (zero overlap with restaurant wall)
+      if (sprites.billboard) {
+        const [bx, by] = toScreen(-520, 115);
+        S.draw(g, sprites.billboard, bx, by, vs * 0.72, vs * 0.72);
+      }
     }
 
-    // Billboard positioned cleanly on the left sidewalk, clear of the restaurant wall
-    if (sprites.billboard) {
-      const [bx, by] = toScreen(-490, 120);
-      S.draw(g, sprites.billboard, bx, by, vs * 0.78, vs * 0.78);
-    }
-
-    // Trees & bushes framing the lawn
-    if (sprites.tree1) {
-      const [tx1, ty1] = toScreen(-460, 370);
-      S.draw(g, sprites.tree1, tx1, ty1, vs * 0.95, vs * 0.95);
-      const [tx2, ty2] = toScreen(450, 250);
-      S.draw(g, sprites.tree1, tx2, ty2, vs * 1.0, vs * 1.0);
-    }
-    if (sprites.bush) {
-      const [bx1, by1] = toScreen(-360, 415);
-      S.draw(g, sprites.bush, bx1, by1, vs * 0.85, vs * 0.85);
-    }
-    if (sprites.greenBush) {
-      const [bx2, by2] = toScreen(370, 330);
-      S.draw(g, sprites.greenBush, bx2, by2, vs * 0.85, vs * 0.85);
-    }
-    if (sprites.mailbox) {
-      const [mx, my] = toScreen(-345, 255);
-      S.draw(g, sprites.mailbox, mx, my, vs * 0.78, vs * 0.78);
-    }
+    // Lush rounded cartoon trees framing bottom-left & bottom-right lawn
+    const [t1x, t1y] = toScreen(-470, 430);
+    drawCartoonTree(g, t1x, t1y, vs * 1.15);
+    const [t2x, t2y] = toScreen(500, 330);
+    drawCartoonTree(g, t2x, t2y, vs * 1.25);
+    const [t3x, t3y] = toScreen(430, 445);
+    drawCartoonTree(g, t3x, t3y, vs * 0.9);
   }
 
   setTimeout(loadSprites, 300);

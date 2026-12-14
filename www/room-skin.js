@@ -27,7 +27,7 @@
     floor: /^FloorTile\d+$/,
     window: /^WindowInside/,
   };
-  var DEFAULTS = { wall: 'Wall4', floor: 'FloorTile34', window: 'WindowInside' };
+  var DEFAULTS = { wall: 'Wall15', floor: 'FloorTile4', window: 'WindowInside11' };
   var LABEL = { wall: 'Dinding', floor: 'Lantai', window: 'Jendela' };
 
   function w() { return window; }
@@ -74,7 +74,9 @@
   function restore() {
     var sk = current();
     var swapped = 0;
-    for (var r in ROLES) swapped += applyRole(r, sk[r]);
+    for (var r in ROLES) {
+      if (sk[r] !== DEFAULTS[r]) swapped += applyRole(r, sk[r]);
+    }
     if (swapped) rebuild();
     return { skin: sk, swapped: swapped };
   }

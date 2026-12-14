@@ -49,12 +49,14 @@
     const ay = cells.reduce((s, c) => s + c.y, 0) / n;
     const [wpx, hpx] = boundsOf(it.name);
     const t = { x: (ax - ay) * 40, y: (ax + ay) * 20 };
-    const x = t.x + 40 - wpx / 2;
+    const flip = (it.rotation === 1 || it.rotation === 2) ? -1 : 1;
+    const x = flip === 1 ? (t.x + 40 - wpx / 2) : (t.x + 40 + wpx / 2);
     const y = t.y + 32 - hpx;
     const depth = (ax + ay) * 100 + 30;
+    const frame = /^Stove/i.test(it.name) ? 0 : null;
     return {
-      cls: it.name, x, y, s: 1, flip: 1, frame: null, depth,
-      text: `${it.name};${num(x)};${num(y)};1;1`,
+      cls: it.name, x, y, s: 1, flip, frame, depth,
+      text: `${it.name};${num(x)};${num(y)};1;${flip}` + (frame === null ? '' : ';' + frame),
     };
   }
 
