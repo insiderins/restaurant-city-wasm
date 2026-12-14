@@ -206,6 +206,41 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     await page.evaluate(() => { const m = window.RC_SHOP; if (m && m.toggle) m.toggle(); });
   }
 
+  /* ---- setiap hotspot WAJIB berefek (tombol mati = bug playability) ---- */
+  const sig = () => page.evaluate(() => {
+    const vis = [...document.querySelectorAll('body > div, body > canvas')]
+      .filter((e) => e.id !== 'rc-orig-hud' && getComputedStyle(e).display !== 'none')
+      .map((e) => e.id || String(e.className)).sort().join('|');
+    const g = window.RC_GARDEN, a = window.RC_AUDIO;
+    return [vis, g ? g.mode : '', a ? String(a.enabled) : '',
+      window.RCView ? window.RCView.view.s : ''].join('#');
+  });
+  const closeAll = () => page.evaluate(() => {
+    ['RC_MENU', 'RC_FURN', 'RC_STAFF_PANEL', 'RC_INBOX', 'RC_WARDROBE', 'RC_INFO', 'RC_PHOTO', 'RC_GIFT']
+      .forEach((n) => { const m = window[n]; if (m && typeof m.close === 'function') { try { m.close(); } catch (e) { /* */ } } });
+    const inst = window.RC_SHOP && window.RC_SHOP.instance;
+    if (inst && typeof inst.close === 'function') { try { inst.close(); } catch (e) { /* */ } }
+  });
+  const hotList = await page.evaluate(() => window.RC_ORIG_HUD.hotspots().map((h) => h.name));
+  const dead = [];
+  for (const name of hotList) {
+    await closeAll();
+    await page.waitForTimeout(180);
+    const pt = await page.evaluate((n) => {
+      const h = window.RC_ORIG_HUD.hotspots().find((x) => x.name === n);
+      const box = document.querySelector('.rc-oh-stage').getBoundingClientRect();
+      const k = box.width / 760;
+      return { x: box.left + (h.rect[0] + h.rect[2] / 2) * k, y: box.top + (h.rect[1] + h.rect[3] / 2) * k };
+    }, name);
+    const before = await sig();
+    await page.mouse.click(pt.x, pt.y);
+    await page.waitForTimeout(450);
+    const after = await sig();
+    if (before === after) dead.push(name);
+  }
+  await closeAll();
+  ok(dead.length === 0, 'tiap hotspot punya efek nyata', dead.length ? dead.join(',') : hotList.length + '/' + hotList.length);
+
   ok(errors.length === 0, 'nol pageerror', errors.slice(0, 2).join(' | '));
 
   await page.screenshot({ path: '/tmp/hudcheck.png' });

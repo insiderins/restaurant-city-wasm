@@ -58,3 +58,23 @@ Bukti visual: `docs/hud-before.png` (chrome lama, `?chrome=dev`), `docs/hud-afte
   membuka `?chrome=dev`; tanpa itu mereka menguji elemen `display:none` dan timeout.
 - 20 kelas UI tetap tanpa sprite (19 `textOnly` + `ChallengeModeScene` 0x0) — batas library, bukan
   regresi HUD.
+
+## 5. Penyisiran 14 tombol HUD (2026-12-14 sesi 2)
+
+Audit otomatis (klik tiap hotspot, bandingkan sidik DOM+state) menemukan **3 tombol
+tidak bekerja** dan **1 tombol salah fungsi**:
+
+| Tombol | Sebelum | Sesudah |
+|---|---|---|
+| `buttonStreet` | mati (panggil `RC_GARDEN.enter/goStreet` yang tidak ada) | `RC_GARDEN.toggleOutdoor()` → masuk/keluar taman, `body.mode-outdoor` ikut berganti |
+| `buttonMusicPlayer` | mati (`toggleMute/toggle` tidak ada) | `RC_AUDIO.toggleMute()` → `enabled true→false→true`, tombol digelapkan overlay `.rc-oh-mutemask` saat bisu |
+| `buttonAward` | salah: membuka panel info level (sama dengan `mc_level`) | `RC_INBOX.openAwards()` → panel **Pencapaian** (`h2` = "Pencapaian (n/9)") |
+| 11 tombol lain | sudah benar | — |
+
+Tambahan kecil biar mirip asli: tiap hotspot punya `title`/`aria-label` nama Indonesia
+(Dekorasi, Menu Restoran, Pegawai, Street, Surat, Penampilan, Pencapaian, Toko, Musik,
+Kamera, Hadiah, Level, Rating, Zoom).
+
+Kriteria baru `hudcheck`: **"tiap hotspot punya efek nyata" — 14/14**, dihitung dengan
+mengklik tiap hotspot dan membandingkan sidik (panel tampak + `RC_GARDEN.mode` +
+`RC_AUDIO.enabled` + skala kamera). Bukti: `docs/hud-mute.png`.

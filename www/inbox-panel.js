@@ -206,6 +206,8 @@
     document.dispatchEvent(new CustomEvent('rc-inbox-panel-state', { detail: { open: false } }));
   }
   function toggle() { return open ? close() : openPanel(); }
+  /* Tombol Award/trofi di HUD asli membuka daftar pencapaian. */
+  function openAwards() { return openPanel('ribbon'); }
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && open) close();
@@ -214,7 +216,7 @@
   document.addEventListener('rc-sim-ready', function () { syncBadge(); if (open) render(); });
 
   window.RC_INBOX = {
-    open: openPanel, close: close, toggle: toggle, awards: awards,
+    open: openPanel, close: close, toggle: toggle, awards: awards, openAwards: openAwards,
     isOpen: function () { return open; }, render: render, syncBadge: syncBadge
   };
 

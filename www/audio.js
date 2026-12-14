@@ -188,6 +188,8 @@
   window.RC_AUDIO = {
     names: NAMES.slice(),
     play, music, stopMusic, unlock, decodeAll, status, setEnabled,
+    /* Tombol musik di HUD asli: bisu <-> berbunyi. */
+    toggleMute() { return setEnabled(!st.enabled); },
     get enabled() { return st.enabled; },
     set enabled(v) { setEnabled(v); },
   };

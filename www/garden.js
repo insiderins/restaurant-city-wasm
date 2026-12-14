@@ -652,6 +652,12 @@
     get mode() { return mode; },
     get ready() { return booted; },
     setMode,
+    /* Tombol Street/Road di HUD asli: pindah restoran <-> taman (street). */
+    toggleOutdoor() {
+      if (!booted) return mode;
+      setMode(mode === 'outdoor' ? 'indoor' : 'outdoor');
+      return mode;
+    },
     refresh: () => refresh(true),
     fit: fitOutdoor,
     state: st,

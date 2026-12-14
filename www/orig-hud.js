@@ -32,20 +32,40 @@
 
   /* Aksi tiap tombol. Semua defensif: modul belum ada -> tombol diam. */
   const ACT = {
-    buttonStreet: { ns: 'RC_GARDEN', fns: ['enter', 'goStreet'] },
+    /* Tombol Street/Road asli: keluar-masuk ke taman (street). */
+    buttonStreet: { ns: 'RC_GARDEN', fns: ['toggleOutdoor', 'setMode'] },
     buttonChangeMenu: { ns: 'RC_MENU', fns: ['toggle', 'open'] },
     buttonDecorate: { ns: 'RC_FURN', fns: ['toggle', 'open'] },
     buttonHireFriends: { ns: 'RC_STAFF_PANEL', fns: ['toggle', 'open'] },
     buttonMessage: { ns: 'RC_INBOX', fns: ['toggle', 'open'] },
     buttonAvatar: { ns: 'RC_WARDROBE', fns: ['toggle', 'open'] },
-    buttonAward: { ns: 'RC_INFO', fns: ['toggle', 'open'] },
+    /* Tombol trofi asli membuka daftar pencapaian, bukan panel info level. */
+    buttonAward: { ns: 'RC_INBOX', fns: ['openAwards', 'toggle'] },
     buttonMarket: { ns: 'RC_SHOP', fns: ['toggle', 'open'] },
-    buttonMusicPlayer: { ns: 'RC_AUDIO', fns: ['toggleMute', 'toggle'] },
+    buttonMusicPlayer: { ns: 'RC_AUDIO', fns: ['toggleMute', 'setEnabled'] },
     buttonPhoto: { ns: 'RC_PHOTO', fns: ['toggle', 'open'] },
     mc_gift: { ns: 'RC_GIFT', fns: ['toggle', 'open'] },
     mc_level: { ns: 'RC_INFO', fns: ['toggle', 'open'] },
     mc_stars: { ns: 'RC_INFO', fns: ['toggle', 'open'] },
     mc_zoom: { ns: 'RC_ORIG_HUD', fns: ['zoomCycle'] },
+  };
+
+  /* Nama tombol seperti di game asli (tooltip saat kursor diam di tombol). */
+  const LABEL = {
+    buttonDecorate: 'Dekorasi',
+    buttonChangeMenu: 'Menu Restoran',
+    buttonHireFriends: 'Pegawai',
+    buttonStreet: 'Street',
+    buttonMessage: 'Surat',
+    buttonAvatar: 'Penampilan',
+    buttonAward: 'Pencapaian',
+    buttonMarket: 'Toko',
+    buttonMusicPlayer: 'Musik',
+    buttonPhoto: 'Kamera',
+    mc_gift: 'Hadiah',
+    mc_level: 'Level',
+    mc_stars: 'Rating',
+    mc_zoom: 'Zoom',
   };
 
   /* Kotak cadangan untuk anak yang geometrinya tidak bisa dirender sendiri
@@ -101,10 +121,13 @@
    * HUD tidak menelan klik selama tutorial masih memandu. */
   body.${BODY_CLASS} #rc-tut .rc-tut-box{bottom:calc(15vh + 118px)}
   body.${BODY_CLASS}.rc-tut-on .rc-oh-hot{pointer-events:none}
+  .rc-oh-mutemask{position:absolute;pointer-events:none;border-radius:6px;
+    background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
   `;
 
   let built = false, scale = 1, ox = 0, oy = 0;
   let composite = null;              // {url,w,h,x0,y0}
+  let muteMask = null;               // overlay gelap di tombol musik saat bisu
   const hotspots = [];               // {name, rect:[x,y,w,h], el}
   const nums = new Map();            // key -> span
   const spriteCache = new Map();     // ref|frame -> sprite|null
@@ -204,9 +227,27 @@
     const mod = window[act.ns];
     if (!mod) return false;
     for (const fn of act.fns) {
-      if (typeof mod[fn] === 'function') { mod[fn](); return true; }
+      if (typeof mod[fn] === 'function') {
+        mod[fn]();
+        if (name === 'buttonMusicPlayer') setTimeout(syncMute, 0);
+        return true;
+      }
     }
     return false;
+  }
+
+  /* Tombol musik asli terlihat "mati" saat bisu — bukan cuma diam. */
+  function syncMute() {
+    if (!muteMask) return;
+    const hot = hotspots.find((h) => h.name === 'buttonMusicPlayer');
+    const a = window.RC_AUDIO;
+    if (!hot || !a || typeof a.enabled !== 'boolean') { muteMask.style.display = 'none'; return; }
+    const r = hot.rect;
+    muteMask.style.left = r[0] + 'px';
+    muteMask.style.top = r[1] + 'px';
+    muteMask.style.width = r[2] + 'px';
+    muteMask.style.height = r[3] + 'px';
+    muteMask.style.display = a.enabled ? 'none' : 'block';
   }
 
   /* ---------- resolver klik -------------------------------------------
@@ -270,6 +311,12 @@
     hoverLayer.style.top = composite.y0 + 'px';
     stage.appendChild(hoverLayer);
 
+    /* Penanda "musik mati" ala game asli: tombol musik digelapkan selama bisu. */
+    muteMask = document.createElement('div');
+    muteMask.className = 'rc-oh-mutemask';
+    muteMask.style.display = 'none';
+    stage.appendChild(muteMask);
+
     /* hotspot hanya untuk anak yang punya aksi */
     for (const it of list) {
       const act = ACT[it.name];
@@ -290,7 +337,8 @@
       const el = document.createElement('div');
       el.className = 'rc-oh-hot';
       el.dataset.act = it.name;
-      el.title = it.name;
+      el.title = LABEL[it.name] || it.name;
+      el.setAttribute('aria-label', el.title);
       el.style.left = rect[0].toFixed(2) + 'px';
       el.style.top = rect[1].toFixed(2) + 'px';
       el.style.width = rect[2].toFixed(2) + 'px';
@@ -326,6 +374,7 @@
     num('tf_demand', 592 + 10, 21.7 + 12, 13, '#ffffff', '0');
 
     layout();
+    syncMute();
     window.addEventListener('resize', layout);
   }
 
