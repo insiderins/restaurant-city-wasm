@@ -26,6 +26,17 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
   });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  /* Pengunjung baru selalu kena tutorial modal, dan selama tutorial hotspot HUD
+   * memang dimatikan (lihat tutorial.js rc-tut-on). Checker ini menguji HUD,
+   * bukan tutorial, jadi onboarding ditandai selesai lebih dulu. */
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('rc.firsttime.v1', JSON.stringify({
+        done: ['Tutorial1', 'Tutorial2', 'Tutorial3', 'Tutorial4', 'Tutorial5'],
+        bits: {}, onboardingDone: true, avatar: 0,
+      }));
+    } catch (e) { /* abaikan */ }
+  });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const fail = [];
@@ -39,6 +50,8 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     .waitForFunction(() => window.RC_ORIG_HUD && window.RC_ORIG_HUD.stats().hotspots > 0, { timeout: 45000 })
     .then(() => true, () => false);
   ok(ready, 'RC_ORIG_HUD siap');
+  const tutOn = await page.evaluate(() => document.body.classList.contains('rc-tut-on'));
+  ok(!tutOn, 'tutorial tidak aktif (hotspot HUD bisa diklik)', String(tutOn));
 
   const st = await page.evaluate(() => (window.RC_ORIG_HUD ? window.RC_ORIG_HUD.stats() : null));
   ok(!!st, 'stats tersedia');
@@ -182,7 +195,9 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
   ok(!!market, 'hotspot buttonMarket ada');
   if (market) {
     await page.mouse.click(market.x, market.y);
-    await page.waitForTimeout(500);
+    /* Panel toko dibuat lazy oleh RC_SHOP.mount() (fetch assets/shop-layout.json
+     * + sprite), jadi di live bisa >500 ms. Tunggu elemennya, bukan menebak jeda. */
+    await page.waitForSelector('#rc-shop-canvas', { timeout: 20000, state: 'attached' }).catch(() => {});
     const shop = await page.evaluate(() => {
       const c = document.getElementById('rc-shop-canvas');
       return c ? getComputedStyle(c).display : 'missing';
