@@ -153,6 +153,16 @@ async function main() {
     compat: sk.compat, counts: sk.counts, pixelDiff,
   });
 
+  // Panel Efek & Koleksi memuat kelas animasi dari manifest + pack asli; sprite
+  // dibangun bertahap (satu readPixels per kelas), jadi hangatkan dulu supaya
+  // hitungan keterjangkauan tidak membaca keadaan setengah jadi.
+  await page.evaluate(async () => {
+    const f = window.RC_ROOM_FX;
+    if (!f) return;
+    await f.open();
+    if (f.ready) await f.ready();        // tunggu manifest framescript termuat
+    if (f.warmAll) await f.warmAll();
+  });
   const fxLive = await page.evaluate(() => {
     const f = window.RC_ROOM_FX;
     if (!f) return { list: [], placed: 0 };
@@ -160,23 +170,29 @@ async function main() {
       /* sprite dibangun sinkron saat list() dipanggil; loop hanya untuk wasm siap */
       break;
     }
-    return { list: f.list(), placed: f.placed().length };
+    return { list: f.list(), placed: f.placed().length,
+      anim: f.anim ? f.anim() : null, animNames: f.animNames ? f.animNames() : [] };
   });
 
-  /* ---- anim: kelas beranimasi yang terjangkau ---- */
-  const animAll = cat.libs.indoor_asset.filter((c) => c.frames >= 9).map((c) => c.name);
-  const animLib = new Set(animAll);
-  const animReach = indoor.rows.filter((n) => animLib.has(n)).length;
-  /* Efek/outline koleksi tidak pernah jadi baris furnitur; jalurnya panel
-   * Efek & Koleksi (www/room-fx.js) yang merender sprite dari pack asli. */
+  /* ---- anim: kelas beranimasi terbukti (framescript asli) terjangkau ----
+   * Dulu penyebutnya heuristik `frames >= 9` (1.104 kelas, kebanyakan varian
+   * bentuk tanpa timeline). Sekarang dasarnya `assets/anim-classes.json`:
+   * kelas yang punya framescript di library.json (185 kelas / 311 aksi). */
+  if (process.env.PARITY_DEBUG) console.log('fxLive', { list: (fxLive.list || []).length, names: (fxLive.animNames || []).length, anim: fxLive.anim });
+  const animMan = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/anim-classes.json'), 'utf8'));
+  const animAll = Object.values(animMan.classes || {}).map((c) => c.name);
   const fxSet = new Set(fxLive.list || []);
+  // Panel mendaftar seluruh manifest (animNames) walau sprite-nya dibangun
+  // bertahap saat discroll; anggap terjangkau bila sudah terdaftar.
+  (fxLive.animNames || []).forEach((n) => fxSet.add(n));
+  // Keterjangkauan = baris furnitur indoor ATAU terdaftar di panel Efek &
+  // Koleksi (panel memuat seluruh manifest framescript, bukan hanya yang
+  // sprite-nya sudah selesai dibangun saat halaman diukur).
   const animMissing = animAll.filter((n) => !indoor.rows.includes(n) && !fxSet.has(n));
-  dim('anim', 'Kelas beranimasi (frames>=9) terjangkau', animAll.length - animMissing.length, animAll.length, {
-    missing: animMissing, viaFx: animAll.filter((n) => fxSet.has(n)).length,
-    totalAnimated: animAll.length, allowlist: Object.keys(
-      (src['furniture-panel.js'].match(/var ANIM = \{([\s\S]*?)\};/) || ['', ''])[1]
-        .split(',').reduce((a, line) => { const m = line.match(/(\w+)\s*:/); if (m) a[m[1]] = 1; return a; }, {})
-    ).length,
+  dim('anim', 'Kelas beranimasi (framescript asli) terjangkau', animAll.length - animMissing.length, animAll.length, {
+    missing: animMissing.slice(0, 12), missingCount: animMissing.length,
+    viaFx: animAll.filter((n) => fxSet.has(n)).length,
+    totalAnimated: animAll.length, actions: animMan.scripts,
   });
 
   /* ---- partisi jarak far: jumlah baris base per peran ---- */

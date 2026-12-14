@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-13T16:13:03.647Z",
+  "at": "2026-12-14T00:55:25.626Z",
   "url": "http://127.0.0.1:8973/",
   "score": 100,
   "engine": {
@@ -114,14 +114,15 @@
     },
     {
       "key": "anim",
-      "label": "Kelas beranimasi (frames>=9) terjangkau",
-      "pass": 105,
-      "total": 105,
+      "label": "Kelas beranimasi (framescript asli) terjangkau",
+      "pass": 185,
+      "total": 185,
       "pct": 100,
       "missing": [],
-      "viaFx": 14,
-      "totalAnimated": 105,
-      "allowlist": 19
+      "missingCount": 0,
+      "viaFx": 185,
+      "totalAnimated": 185,
+      "actions": 311
     },
     {
       "key": "outdoor",

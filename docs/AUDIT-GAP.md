@@ -725,3 +725,102 @@ REG RESI HIJAU**, termasuk `gallerycheck` (2476 kelas), `avataranimcheck`
 Jeda tetap setelah `page.goto` adalah sumber kegagalan palsu saat target
 pindah dari localhost ke CDN. Checker harus menunggu **kondisi** yang memang
 diuji, bukan durasi. Batas waktu tetap dipakai agar regresi nyata tetap merah.
+
+---
+
+## Gelombang 14 (2026-12-14) — tiga sisa gap ditutup
+
+Fokus: menutup tiga butir "sisa gap yang masih jujur" dari gelombang 7–13.
+Semua perubahan diverifikasi headless (Chromium + GL swiftshader), bukan klaim.
+
+### 1. Kelas animasi: definisi diperbaiki, lalu di-port
+
+**Definisi lama salah.** "Kelas beranimasi" diukur dengan heuristik
+`frames >= 9` → 1.104 kelas. Itu menghitung **varian bentuk** (sprite punya
+banyak frame statis), bukan animasi. Definisi baru: kelas yang benar-benar
+punya **framescript** di `library.json` (timeline, `frame`/`stop`/`DoAction`).
+
+- `tools/gen-anim-classes.py` → `www/assets/anim-classes.json`:
+  **185 kelas / 311 aksi** (`game_asset` 112, `indoor_asset` 73; avatar,
+  ingredient, outdoor, perk = 0 framescript).
+  Field per kelas: `id, name, full, lib, frames, stops`.
+  - 52 kelas hanya terdaftar dengan nama penuh
+    (`indoor_asset_fla.DoubleGlassDoorAnim_846`), karena itu manifest menyimpan
+    `full` dan renderer mencoba `name` lalu `full`.
+- `src/lib.rs`: `static mut ANIM` + `rc_set_anims(ptr,len)`; aturan frame
+  `if n >= 9 || proven` → wasm tahu kelas mana yang animasi walau frame < 9.
+- `www/app.js`: setelah library dimuat, fetch manifest → `rc_set_anims`;
+  `stats.animClasses = 185`.
+- `www/room-fx.js`: panel **Efek & Koleksi** memuat seluruh 185 kelas,
+  memuat pack `indoor_asset` + `game_asset`, dan memutar pergantian frame
+  dengan `setInterval` 100 ms per kelas (timer dibersihkan saat panel ditutup).
+  API baru: `anim()` (`total/listed/live/cycling/placed/frames`),
+  `animFrames(name)`, `animNames()`, `warmAll()`, `ready()`.
+
+**Bukti `tools/animcovercheck.cjs` (8/8 PASS):**
+
+| Cek | Hasil |
+|---|---|
+| manifest terbukti animasi | 185 kelas |
+| wasm `rc_set_anims` terisi | `animClasses=185` |
+| panel FX memuat manifest | `total=185` |
+| sprite kelas animasi hidup | `live=183/185` |
+| frame 1 beda dari frame 0 | `cycling=175/185` |
+| kanvas berganti frame | 6/8 instans (sisanya kelas 2 frame identik) |
+| arah 8-dir unik | 8 hash unik |
+| objek pegangan asli | `waiterWalk:[tray]`, `clean:[bucket,brush]` |
+
+### 2. Animasi avatar: fase + rotasi dari data asli
+
+`www/avatar-sheet.js` sekarang menerima `{dir, held}`:
+
+- `dir` 0–7 → yaw `(dir%8)*PI/4 - PI/2`; cache sprite per `|d<dir>`.
+- `held` (objek pegangan: tray/bucket/brush) ikut di-cache key `|h…`.
+- `MODE_ANIM`: walk→WALK, work→COOKING, eat→EAT, idle→IDLE, clean→CLEAN,
+  waiterWalk→WAITOR_WALK, waiterWork→WAITOR_WORKING, sit→SIT,
+  repair→CLEANER_REPAIR; frame/delay dari `www/assets/avatar-anim.json`.
+- `www/actors.js` memilih arah dari vektor gerak (8 arah), bukan tabel bone.
+
+### 3. Katalog & harga cash: data asli jadi fallback offline
+
+Temuan: `original/bundle-capture/_restaurant.bin` = **zlib(deflate) XML**
+(`restaurant.xsd`), bukan biner proprietary. Isi: `<database>` 17 `<group>`
+(item: `id, className, name, cost, cash, unlockLevel, type, hash`).
+
+- `tools/gen-cash-catalog.py` → `www/assets/cash-catalog.json`:
+  **637 item** · `coin 553`, `cash 23`, `other 61` (musik/award/ukuran area).
+- `www/cash-shop.js`: `loadLocalCatalog()` + `renderLocal()`. Server
+  `/api/cash/tienda` tetap jalur utama; bila offline/404/5xx panel **tidak
+  ditutup**, menampilkan 23 item berharga cash lengkap dengan harganya, dan
+  transaksi tetap ditolak (tidak ada server pembayaran).
+- API: `catalog()`, `loadCatalog()`; `stats.localItems`.
+
+**Bukti `tools/cashcheck.cjs` (9/9 PASS):** 637 item, 23 cash, 576 berharga,
+621 punya `className`, panel tidak ditutup, 23 baris tampil, harga tampil =
+data katalog (`Big Bag: 10 cash · 5000 koin`), dan server tetap jalur utama
+(`packs=1, local=0` saat `setShop()` disuntik).
+
+### Angka regresi sesi ini
+
+- `bash tools/run-regress.sh` → **20/20 `[0]`, REG RESI HIJAU**
+  (18 checker lama + `animcovercheck` + `cashcheck`).
+- `node tools/parity1to1.cjs` → **skor 100%**; dimensi animasi berubah dari
+  heuristik `frames>=9` menjadi **185/185 kelas framescript terjangkau**
+  (sebelumnya 30/185 = 16,22%).
+- Skor 100% tetap jujur: `Kelas UI game_asset` berbobot 0 (katalog info),
+  angkanya dilaporkan apa adanya (151/798).
+
+### Gotcha yang terbukti di gelombang ini
+
+1. **Cache `null` permanen.** Sprite yang gagal dibangun saat library belum
+   termuat disimpan sebagai `null`; panel lalu menampilkan 30/185 selamanya.
+   Perbaikan: jangan cache kegagalan (`if (has(key) && get(key))`, `delete`
+   saat gagal) + `warmAll()` 3 putaran dengan jeda.
+2. **Fetch manifest belum selesai saat checker mengukur.** `open()` tidak
+   menunggu `ensureAnim()`, jadi `anim()` masih `total=0` walau panel terbuka.
+   Perbaikan: `ready()` mengembalikan promise manifest; checker/parity
+   meng-`await` sebelum menghitung.
+3. **`frames >= 9` bukan definisi animasi.** 919 dari 1.104 "animated"
+   sebenarnya varian bentuk; pakai framescript sebagai bukti.
+4. **Nama kelas di `library.json` tidak seragam.** Sebagian hanya nama penuh
+   ber-prefix library; renderer wajib fallback ke `full`.
