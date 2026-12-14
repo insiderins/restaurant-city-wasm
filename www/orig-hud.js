@@ -283,6 +283,26 @@
       });
     }
 
+    // Red "ON SALE" mini sign above top-left of dock (like original RC)
+    {
+      const ox = bx + 20 * scale, oy = by - 36 * scale;
+      g.save();
+      g.translate(ox, oy);
+      g.rotate(-0.08);
+      g.fillStyle = '#8b3a2b';
+      g.fillRect(-3 * scale, 16 * scale, 6 * scale, 22 * scale);
+      g.fillStyle = '#d9362b';
+      g.strokeStyle = '#7d1b14';
+      g.lineWidth = 2 * scale;
+      g.beginPath();
+      g.roundRect(-24 * scale, -14 * scale, 48 * scale, 32 * scale, 4 * scale);
+      g.fill();
+      g.stroke();
+      g.restore();
+      S.text(g, 'ON', ox, oy - 4 * scale, { size: Math.round(11 * scale), color: '#ffffff' });
+      S.text(g, 'SALE', ox, oy + 8 * scale, { size: Math.round(11 * scale), color: '#ffe36e' });
+    }
+
     // 7 Employee / Locked Slots
     const slotXs = [95, 190, 285, 380, 475, 570, 665];
     const staff = st.staff || [];
@@ -297,9 +317,13 @@
       const reqLvl = UNLOCK_LEVELS[slotIdx] || 14;
 
       if (emp) {
-        // Clean employee card frame matching EmployeeContainerUnlock size
+        // Clean employee card frame with role-colored tint & watermark (like original RC)
+        const rKey = (emp.role || 'waiter').toLowerCase();
+        const isCook = rKey === 'cook' || rKey === 'chef';
+        const isClean = rKey === 'cleaner' || rKey === 'janitor';
+        const tint = isCook ? '#d8eef8' : isClean ? '#f5e2a8' : '#e2f0df';
         g.save();
-        g.fillStyle = '#e8f1f5';
+        g.fillStyle = tint;
         g.strokeStyle = '#6c6c6c';
         g.lineWidth = 1.5;
         g.beginPath();
@@ -322,6 +346,14 @@
         const timerSec = Math.round(((emp.stamina ?? 100) / 100) * 14400);
         S.text(g, S.formatTime(timerSec), sx + 6 * scale, cardTop + 62 * scale, { size: Math.round(11 * scale) });
 
+        // Soft role icon watermark behind standing avatar
+        const rSpr = isCook ? sp.roleChef : isClean ? sp.roleCleaner : sp.roleWaiter;
+        if (rSpr) {
+          g.save();
+          g.globalAlpha = 0.42;
+          S.drawFit(g, rSpr, sx, cardTop + 102 * scale, 62 * scale, 62 * scale);
+          g.restore();
+        }
         // Full avatar standing at bottom of card
         drawAvatarThumb(g, emp, slotIdx, sx, cardTop + 102 * scale, 52 * scale, false);
         S.text(g, emp.name || 'Chef', sx, cardTop + 132 * scale, { size: Math.round(11 * scale) });

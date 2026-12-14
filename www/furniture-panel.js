@@ -41,6 +41,26 @@
   let sp = null;
   let hits = [];
 
+
+  function drawGoldRing(ctx, x, y, r) {
+    ctx.save();
+    ctx.strokeStyle = '#6c4d00';
+    ctx.lineWidth = r * 0.34;
+    for (let i = 0; i < 4; i++) {
+      const a0 = i * Math.PI / 2 + 0.16;
+      const a1 = (i + 1) * Math.PI / 2 - 0.16;
+      ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke();
+    }
+    ctx.strokeStyle = '#ffdf2b';
+    ctx.lineWidth = r * 0.24;
+    for (let i = 0; i < 4; i++) {
+      const a0 = i * Math.PI / 2 + 0.18;
+      const a1 = (i + 1) * Math.PI / 2 - 0.18;
+      ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
     W = window.innerWidth; H = window.innerHeight;
@@ -149,7 +169,8 @@
       const active = cat === c.key;
       const arr = sp.cats[c.key] || [];
       const spr = arr[active ? 2 : 0] || arr[0];
-      if (spr) S.drawFit(g, spr, px(catXs[idx]), py(46), (active ? 50 : 42) * scale, (active ? 44 : 38) * scale);
+      if (active) drawGoldRing(g, px(catXs[idx]), py(46), 22 * scale);
+      if (spr) S.drawFit(g, spr, px(catXs[idx]), py(46), (active ? 46 : 42) * scale, (active ? 42 : 38) * scale);
       hit(catXs[idx] - 24, 22, 48, 46, () => { cat = c.key; page = 0; });
     });
 

@@ -43,6 +43,7 @@
       clouds: S.sprite('Clouds', 0, 0.75),
       city: S.sprite('CityScape', 0, 0.6),
       cityClose: S.sprite('CityScapeClose', 0, 0.75),
+      stars: S.sprite('StarRating', 4, 1.0),
       road: S.sprite('SidewalkRoad', 0, 0.75),
       win1: S.sprite('Window01', 0, 1.0),
       win2: S.sprite('Window02', 0, 1.0),
@@ -92,14 +93,29 @@
       const s = W / sp.clouds.w;
       g.drawImage(sp.clouds.cv, 0, horizonY - sp.clouds.h * s * 1.05, W, sp.clouds.h * s);
     }
-    if (sp.city) {
-      const s = W / sp.city.w;
-      g.drawImage(sp.city.cv, 0, horizonY - sp.city.h * s * 0.9, W, sp.city.h * s);
+    // City skyline + Ferris wheel silhouette (always crisp behind buildings)
+    g.save();
+    g.fillStyle = '#6f9cb0';
+    const bldProfile = [
+      [0.02, 58, 95], [0.07, 46, 125], [0.12, 62, 82], [0.18, 52, 140], [0.23, 44, 110],
+      [0.37, 54, 122], [0.42, 68, 152], [0.49, 48, 108], [0.55, 58, 134], [0.62, 64, 118],
+      [0.68, 50, 158], [0.74, 62, 124], [0.80, 54, 98], [0.87, 68, 136], [0.93, 56, 114]
+    ];
+    for (const [fx, bw, bh] of bldProfile) {
+      g.fillRect(W * fx, horizonY - bh, bw, bh);
     }
-    if (sp.cityClose) {
-      const s = W / sp.cityClose.w;
-      g.drawImage(sp.cityClose.cv, 0, horizonY - sp.cityClose.h * s * 0.72, W, sp.cityClose.h * s);
+    // Ferris wheel silhouette (matching 938c409c.jpeg)
+    const fwX = W * 0.32, fwY = horizonY - 76, fwR = 52;
+    g.strokeStyle = '#6f9cb0';
+    g.lineWidth = 3;
+    g.beginPath(); g.arc(fwX, fwY, fwR, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(fwX, fwY, fwR * 0.65, 0, Math.PI * 2); g.stroke();
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      g.beginPath(); g.moveTo(fwX, fwY); g.lineTo(fwX + Math.cos(a) * fwR, fwY + Math.sin(a) * fwR); g.stroke();
     }
+    g.beginPath(); g.moveTo(fwX - 24, horizonY); g.lineTo(fwX, fwY); g.lineTo(fwX + 24, horizonY); g.stroke();
+    g.restore();
 
     // Pink sidewalk + gray road
     g.fillStyle = '#d8a6a8';
@@ -174,12 +190,36 @@
       }
       if (sp.levelIcon) S.drawCenter(g, sp.levelIcon, x + 36, 68, 0.72, 0.72);
       S.text(g, String(data.level), x + 56, 68, { size: 14 });
+      if (idx === 0 && sp.stars) {
+        S.drawFit(g, sp.stars, x + 104, 34, 112, 24);
+      }
       S.text(g, data.name, x, 94, { size: 13 });
       S.text(g, String(data.score), x, 110, { size: 12 });
     });
 
     if (sp.billboard) {
       S.drawFit(g, sp.billboard, W * 0.84, horizonY - 48, 220, 155);
+    }
+    // Strolling sidewalk NPCs (matching 938c409c.jpeg)
+    if (av?.sprite) {
+      const tWalk = (performance.now() * 0.00004) % 1;
+      const walkers = [
+        { role: 'waiter', seed: 3, base: 0.19, dir: 1 },
+        { role: 'cook', seed: 5, base: 0.27, dir: -1 },
+        { role: 'waiter', seed: 7, base: 0.71, dir: 1 },
+        { role: 'cook', seed: 9, base: 0.83, dir: -1 },
+      ];
+      for (const wk of walkers) {
+        const wx = ((wk.base + wk.dir * tWalk * 0.12 + 1) % 1) * W;
+        const fr = av.sprite(wk.role, wk.seed);
+        if (fr) {
+          g.save();
+          g.translate(wx, horizonY + 12);
+          if (wk.dir < 0) g.scale(-1, 1);
+          g.drawImage(fr, 0, 0, fr.width, fr.height, -28, -56, 56, 56);
+          g.restore();
+        }
+      }
     }
 
     // Left / Right street scroll arrows

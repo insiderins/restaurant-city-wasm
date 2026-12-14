@@ -210,8 +210,12 @@
       const S = window.RC_SWF;
       // Billboard cleanly placed on the far-left sidewalk (zero overlap with restaurant wall)
       if (sprites.billboard) {
-        const [bx, by] = toScreen(-520, 115);
-        S.draw(g, sprites.billboard, bx, by, vs * 0.72, vs * 0.72);
+        const [bx, by] = toScreen(-535, 195);
+        g.save();
+        g.translate(bx, by);
+        g.transform(1, -0.45, 0, 1, 0, 0);
+        S.draw(g, sprites.billboard, 0, 0, vs * 0.72, vs * 0.78);
+        g.restore();
       }
     }
 

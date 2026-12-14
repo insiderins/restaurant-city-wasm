@@ -123,13 +123,23 @@
     const S = window.RC_SWF;
     const st = window.RC_SIM?.sim?.state || { coins: 1030, cash: 0, points: 2, level: 1, menu: [], recipes: {}, ingredients: {} };
 
-    // Background MenuBg
-    g.fillStyle = '#ede6d0';
+    // Background MenuBg + subtle restaurant chair silhouettes (matching 8e4bf117.jpeg)
+    g.fillStyle = '#ebe1c8';
     g.fillRect(0, 0, W, H);
-    if (sp.bg) {
-      const s = Math.max(W / sp.bg.w, H / sp.bg.h);
-      g.drawImage(sp.bg.cv, (W - sp.bg.w * s) / 2, (H - sp.bg.h * s) / 2, sp.bg.w * s, sp.bg.h * s);
+    const tableY = Math.round(H * 0.42);
+    g.save();
+    for (let i = 0; i < 4; i++) {
+      const chX = W * (0.12 + i * 0.25);
+      g.fillStyle = '#d7ccb2';
+      g.beginPath(); g.roundRect(chX - 74, 82, 148, tableY - 72, 68); g.fill();
+      g.fillStyle = '#e5dcc5';
+      g.beginPath(); g.roundRect(chX - 58, 100, 116, tableY - 90, 52); g.fill();
+      g.fillStyle = '#f4eedd';
+      g.beginPath(); g.roundRect(chX - 48, 134, 96, tableY - 130, 32); g.fill();
     }
+    g.fillStyle = '#f8f5e8';
+    g.fillRect(0, tableY, W, H - tableY);
+    g.restore();
 
     // Top-left Wallet (clean CashIcon + Fish Cash)
     if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 34, 24, 0.9, 0.9);

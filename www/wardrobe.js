@@ -43,6 +43,48 @@
   let sp = null;
   let hits = [];
 
+
+  function drawGoldRing(ctx, x, y, r) {
+    ctx.save();
+    ctx.strokeStyle = '#6c4d00';
+    ctx.lineWidth = r * 0.34;
+    for (let i = 0; i < 4; i++) {
+      const a0 = i * Math.PI / 2 + 0.16;
+      const a1 = (i + 1) * Math.PI / 2 - 0.16;
+      ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke();
+    }
+    ctx.strokeStyle = '#ffdf2b';
+    ctx.lineWidth = r * 0.24;
+    for (let i = 0; i < 4; i++) {
+      const a0 = i * Math.PI / 2 + 0.18;
+      const a1 = (i + 1) * Math.PI / 2 - 0.18;
+      ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawCurvedArrow(ctx, x, y, dir) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+    ctx.fillStyle = '#d4d6d8';
+    ctx.strokeStyle = '#4a4a4a';
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-22, -4);
+    ctx.quadraticCurveTo(-4, -14, 10, -4);
+    ctx.lineTo(14, -13);
+    ctx.lineTo(28, 3);
+    ctx.lineTo(10, 16);
+    ctx.lineTo(12, 7);
+    ctx.quadraticCurveTo(-2, 0, -18, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
     W = window.innerWidth; H = window.innerHeight;
@@ -103,13 +145,14 @@
     const st = window.RC_SIM?.sim?.state || { coins: 1015, cash: 0, staff: [] };
     const emp = st.staff?.[staffIdx] || { name: 'Chef', role: 'waiter' };
 
-    // Studio background (CustomiseAvatarBg)
-    g.fillStyle = '#c8c8c8';
+    // Authentic light-grey-to-white studio gradient (matching 998fcdd2.jpeg)
+    const bgGrad = g.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#b6b8bb');
+    bgGrad.addColorStop(0.54, '#bcbec0');
+    bgGrad.addColorStop(0.68, '#eceef0');
+    bgGrad.addColorStop(1, '#f7f8f9');
+    g.fillStyle = bgGrad;
     g.fillRect(0, 0, W, H);
-    if (sp.bg) {
-      const s = Math.max(W / sp.bg.w, H / sp.bg.h);
-      g.drawImage(sp.bg.cv, (W - sp.bg.w * s) / 2, (H - sp.bg.h * s) / 2, sp.bg.w * s, sp.bg.h * s);
-    }
 
     // Top-left Wallet (clean CashIcon + Fish Cash)
     if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 34, 24, 0.9, 0.9);
@@ -145,15 +188,11 @@
     }
     S.text(g, emp.name || 'Chef', prX + 27, prY + 68, { size: 13 });
 
-    // Clean Rotate Left/Right Arrows & Camera button
-    if (sp.arrowL) {
-      S.drawCenter(g, sp.arrowL, cx - 86, avY + 42, 0.9, 0.9);
-      hits.push({ x: cx - 108, y: avY + 20, w: 44, h: 44, fn: () => { rotAngle = (rotAngle + 3) % 4; } });
-    }
-    if (sp.arrowR) {
-      S.drawCenter(g, sp.arrowR, cx + 86, avY + 42, 0.9, 0.9);
-      hits.push({ x: cx + 64, y: avY + 20, w: 44, h: 44, fn: () => { rotAngle = (rotAngle + 1) % 4; } });
-    }
+    // Clean Curved Grey Rotate Left/Right Arrows (matching original RotateModel)
+    drawCurvedArrow(g, cx - 86, avY + 46, -1);
+    hits.push({ x: cx - 116, y: avY + 22, w: 58, h: 46, fn: () => { rotAngle = (rotAngle + 3) % 4; } });
+    drawCurvedArrow(g, cx + 86, avY + 46, 1);
+    hits.push({ x: cx + 58, y: avY + 22, w: 58, h: 46, fn: () => { rotAngle = (rotAngle + 1) % 4; } });
     if (sp.photo) {
       S.drawCenter(g, sp.photo, cx + 114, avY - 6, 0.9, 0.9);
       hits.push({ x: cx + 92, y: avY - 28, w: 44, h: 44, fn: () => window.RC_PHOTO?.open?.() });

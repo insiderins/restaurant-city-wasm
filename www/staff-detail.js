@@ -103,9 +103,20 @@
       { id: 'waiter', label: 'Waiter', spr: sp.waiter, x: 340 },
     ];
     for (const r of roles) {
-      const active = role === r.id;
+      const active = role === r.id || (role === 'chef' && r.id === 'cook');
+      if (active) {
+        g.save();
+        g.fillStyle = '#ffe135';
+        g.strokeStyle = '#c48d00';
+        g.lineWidth = 2.5 * scale;
+        g.beginPath();
+        g.roundRect(px(r.x - 28), py(22), 56 * scale, 68 * scale, 10 * scale);
+        g.fill();
+        g.stroke();
+        g.restore();
+      }
       const img = r.spr[active ? 2 : 0] || r.spr[0];
-      if (img) S.drawCenter(g, img, px(r.x), py(58), scale * (active ? 0.96 : 0.86), scale * (active ? 0.96 : 0.86));
+      if (img) S.drawCenter(g, img, px(r.x), py(56), scale * (active ? 0.96 : 0.86), scale * (active ? 0.96 : 0.86));
       S.text(g, r.label, px(r.x), py(96), { size: Math.round(12 * scale) });
       hit(r.x - 28, 22, 56, 82, () => {
         window.RC_SIM?.sim?.setRole?.(emp.id, r.id);
