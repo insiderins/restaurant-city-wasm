@@ -3,7 +3,7 @@
 # Pemakaian: bash tools/run-regress.sh [url]   (default http://127.0.0.1:8973/)
 cd "$(dirname "$0")/.." || exit 1
 URL="${1:-http://127.0.0.1:8973/}"
-LIST="simtest menucheck shopcheck uitest wirecheck2 placecheck gapcheck3 gapcheck4 gapcheck5 gapcheck6 paritycheck tutorialcheck walkcheck gardencheck gallerycheck avataranimcheck actorfxcheck reccheck animcovercheck cashcheck uikitcheck"
+LIST="simtest menucheck shopcheck uitest wirecheck2 placecheck gapcheck3 gapcheck4 gapcheck5 gapcheck6 paritycheck tutorialcheck walkcheck gardencheck gallerycheck avataranimcheck actorfxcheck reccheck animcovercheck cashcheck uikitcheck hudcheck"
 FAILED=""
 RETRIED=""
 for t in $LIST; do

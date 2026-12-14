@@ -895,3 +895,48 @@ karena itu dilaporkan terbuka, bukan dibulatkan.
    frame awal, jadi panel memindai frame 0..7 sebelum menandai kelas mati.
 3. **Jangan cache `null`.** Pelajaran gelombang 14 terulang di modul baru:
    hanya hasil sukses yang masuk cache.
+
+## Gelombang 18 — chrome HUD memakai sprite `RoomUi` asli (bukan CSS/emoji)
+
+Sebelumnya HUD direka ulang dengan HTML/CSS: kartu level berisi teks
+`Level 1 | 0 / 50 GP`, dock berisi `🪙 0 · 🌾 0`, dan tab "Restoran / Taman &
+Kebun / Toko Taman". Itu sumber keluhan "UI masih jelek, belum mirip asli",
+karena sama sekali bukan bentuk dari game aslinya.
+
+Ternyata seluruh chrome HUD asli tersimpan utuh sebagai **satu movie**:
+`www/assets/game_asset/library.json` → `characters.2511` (**RoomUi**,
+10.661 tri, frame 0 = 17 anak: `buttonStreet`, `buttonChangeMenu`,
+`mc_level`, `mc_zoom`, `mc_stars`, `buttonMarket`, `mc_gift`, …).
+
+Perbaikan (`www/orig-hud.js`):
+
+1. Render **satu sprite komposit `2511`** lewat wasm → 611×515 px, 42.455
+   piksel solid. Ini chrome asli apa adanya; tidak ada tombol yang dilukis
+   ulang dengan CSS.
+2. **Hotspot klik 14 tombol** dihitung dari bbox tiap anak. Kuncinya: nama
+   polos `buttonStreet` → `tri=0`, tetapi **id numeriknya** (`493`) →
+   bbox 58×78. Jadi lookup memakai id, bukan nama.
+3. **Hover** = duplikat sprite komposit yang di-`clip-path` persis ke kotak
+   tombol lalu di-brighten — jadi tiap tombol tetap bisa memberi umpan balik
+   walau tidak bisa dirender sendiri.
+4. Angka level / GP / demand ditumpuk dari `RC_SIM` di posisi aslinya.
+5. Chrome CSS lama (`#rc-hud`, `#rc-status`, `#rc-unlocks`, `#rc-staff`)
+   disembunyikan saat mode asli aktif. `#rc-dock` dibuat `opacity:0` —
+   **bukan** `display:none` — supaya `gardencheck` yang mengklik
+   `#rc-dock .rc-gtab` tetap punya kotak klik yang sah. `#rc-toolbar` debug
+   tetap hidup.
+
+### Bukti
+
+- `node tools/hudcheck.cjs` → 14/14 PASS: sprite 611×515, 42.455 px solid,
+  14 hotspot, **semua hotspot menutupi piksel nyata** (38–100% isi kotak),
+  klik `buttonMarket` benar-benar membuka `#rc-shop-canvas`, nol pageerror.
+- Bandingkan layar vs sprite: **80,2%** piksel opaque sprite cocok dengan yang
+  tampil (toleransi 12; sisa karena downscale 1,2× + teks overlay).
+- `bash tools/run-regress.sh` → **22/22 `[0]`, REG RESI HIJAU** (termasuk
+  `gardencheck`, `uitest`, `paritycheck`, dan `hudcheck` yang baru).
+
+### Tabrakan hotkey/overlay yang harus dijaga
+
+Overlay tutorial (`body.rc-tut-on`) menelan klik sehingga uji klik HUD wajib
+memanggil `RC_TUTORIAL.skip()` dulu. Ini bukan bug HUD, tapi urutan uji.

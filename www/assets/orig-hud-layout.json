@@ -1,0 +1,162 @@
+{
+ "source": "game_asset.library.json characters.2511 (RoomUi) frame 0",
+ "stage": [
+  760,
+  600
+ ],
+ "items": [
+  {
+   "name": "buttonDecorate",
+   "id": 608,
+   "x": 104.0,
+   "y": 445.0,
+   "sx": 0.9998,
+   "sy": 0.9998,
+   "depth": 1
+  },
+  {
+   "name": "buttonChangeMenu",
+   "id": 2509,
+   "x": 197.0,
+   "y": 485.0,
+   "sx": 0.9998,
+   "sy": 1.0006,
+   "depth": 14
+  },
+  {
+   "name": "buttonHireFriends",
+   "id": 512,
+   "x": 593.0,
+   "y": 484.0,
+   "sx": 0.9998,
+   "sy": 0.9998,
+   "depth": 17
+  },
+  {
+   "name": "buttonStreet",
+   "id": 493,
+   "x": 50.0,
+   "y": 453.2,
+   "sx": 0.9998,
+   "sy": 0.9998,
+   "depth": 22
+  },
+  {
+   "name": "buttonMessage",
+   "id": 557,
+   "x": 246.0,
+   "y": 471.0,
+   "sx": 0.9998,
+   "sy": 0.9998,
+   "depth": 25
+  },
+  {
+   "name": "mc_level",
+   "id": 2013,
+   "x": 346.1,
+   "y": 22.2,
+   "sx": 0.9998,
+   "sy": 0.9998,
+   "depth": 33
+  },
+  {
+   "name": "mc_levelIcon",
+   "id": 1092,
+   "x": 280.75,
+   "y": 19.55,
+   "sx": 1,
+   "sy": 1,
+   "depth": 41
+  },
+  {
+   "name": "mc_demandIcon",
+   "id": 1832,
+   "x": 576.45,
+   "y": 21.7,
+   "sx": 0.4999,
+   "sy": 0.4999,
+   "depth": 46
+  },
+  {
+   "name": "tf_demand",
+   "id": 2510,
+   "x": 592.0,
+   "y": 14.0,
+   "sx": 1.0011,
+   "sy": 0.9977,
+   "depth": 49
+  },
+  {
+   "name": "buttonAvatar",
+   "id": 484,
+   "x": 151.0,
+   "y": 453.0,
+   "sx": 0.9998,
+   "sy": 1.0001,
+   "depth": 50
+  },
+  {
+   "name": "buttonAward",
+   "id": 5,
+   "x": 309.35,
+   "y": 453.95,
+   "sx": 1,
+   "sy": 1,
+   "depth": 60
+  },
+  {
+   "name": "mc_zoom",
+   "id": 2505,
+   "x": 624.0,
+   "y": 332.0,
+   "sx": 1.0018,
+   "sy": 1.0,
+   "depth": 72
+  },
+  {
+   "name": "buttonMarket",
+   "id": 520,
+   "x": 427.1,
+   "y": 483.75,
+   "sx": 1,
+   "sy": 1,
+   "depth": 81
+  },
+  {
+   "name": "mc_stars",
+   "id": 1841,
+   "x": 317.9,
+   "y": 33.9,
+   "sx": 1,
+   "sy": 1,
+   "depth": 115
+  },
+  {
+   "name": "buttonMusicPlayer",
+   "id": 480,
+   "x": 486.3,
+   "y": 483.65,
+   "sx": 1,
+   "sy": 1,
+   "depth": 125
+  },
+  {
+   "name": "buttonPhoto",
+   "id": 589,
+   "x": 545.8,
+   "y": 484.2,
+   "sx": 1.0,
+   "sy": 0.9991,
+   "depth": 140
+  },
+  {
+   "name": "mc_gift",
+   "id": 516,
+   "x": 366.0,
+   "y": 452.0,
+   "sx": 1,
+   "sy": 1,
+   "depth": 174
+  }
+ ]
+}
