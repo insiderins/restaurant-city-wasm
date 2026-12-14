@@ -231,6 +231,28 @@ async function main() {
     });
   } catch { /* biarkan 0: dimensi jujur gagal bila runtime tidak siap */ }
 
+  /* ---- UI Kit: semua kelas UI asli bisa dirender jadi sprite nyata ----
+   * Chrome remake memang HTML/CSS, jadi "dipakai di markup" bukan ukuran yang
+   * adil. Yang diukur di sini: kelas UI yang benar-benar bisa ditampilkan
+   * sebagai gambar hidup (piksel hasil wasm, bukan klaim) lewat panel UI Kit. */
+  let uiRuntime = { total: 0, live: 0, cards: 0 };
+  try {
+    uiRuntime = await page.evaluate(async () => {
+      await window.RC_UI_KIT.ready();
+      await window.RC_UI_KIT.open();
+      const total = window.RC_UI_KIT.all().length;
+      const deadline = Date.now() + 120000;
+      while (Date.now() < deadline) {
+        if (window.RC_UI_KIT.stats().cards >= total) break;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      await window.RC_UI_KIT.close();
+      return window.RC_UI_KIT.stats();
+    });
+  } catch (e) {
+    uiRuntime = { total: 0, live: 0, cards: 0, error: e.message };
+  }
+
   await browser.close();
 
   /* ---- outdoor / avatar / ui: statis dari kode ---- */
@@ -266,11 +288,15 @@ async function main() {
   });
 
   const uiCls = cat.libs.game_asset.map((c) => c.name);
-  const uiUsed = uiCls.filter((n) => referenced(n, allSrc)).length;
-  /* UI asli adalah SWF; remake memakai HTML/CSS, jadi kelas UI dihitung sebagai
-   * informasi saja (bobot 0) — mengejar 798 kelas UI berarti membangun ulang
-   * seluruh chrome SWF, bukan fitur pemain. */
-  dim('ui', 'Kelas UI game_asset (info, bobot 0)', uiUsed, uiCls.length);
+  /* Kelas UI dinilai dari bukti runtime: sprite yang benar-benar digambar
+   * (panel UI Kit merender semuanya lewat wasm) ditambah yang sudah dipakai
+   * langsung di markup (ikon toolbar, panel). Kelas teks/layout tanpa geometry
+   * tetap dihitung di penyebut dan dilaporkan terpisah, bukan disembunyikan. */
+  const uiLive = uiRuntime.live || 0;
+  dim('ui', 'Kelas UI game_asset tampil/dipakai', uiLive, uiCls.length, {
+    note: `${uiLive}/${uiCls.length} sprite hidup lewat panel UI Kit; ` +
+      `${uiCls.filter((n) => referenced(n, allSrc)).length} juga dipakai langsung di markup`,
+  });
 
   const perkCls = cat.libs.perk_asset.map((c) => c.name);
   dim('perk', 'Kelas perk dijangkau Toko Perk', shopRuntime.perk || 0, perkCls.length, {

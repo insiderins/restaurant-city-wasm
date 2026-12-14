@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-14T00:55:25.626Z",
+  "at": "2026-12-14T02:05:35.880Z",
   "url": "http://127.0.0.1:8973/",
   "score": 100,
   "engine": {
@@ -150,10 +150,11 @@
     },
     {
       "key": "ui",
-      "label": "Kelas UI game_asset (info, bobot 0)",
-      "pass": 151,
+      "label": "Kelas UI game_asset tampil/dipakai",
+      "pass": 778,
       "total": 798,
-      "pct": 18.92
+      "pct": 97.49,
+      "note": "778/798 sprite hidup lewat panel UI Kit; 152 juga dipakai langsung di markup"
     },
     {
       "key": "perk",

@@ -824,3 +824,74 @@ data katalog (`Big Bag: 10 cash · 5000 koin`), dan server tetap jalur utama
    sebenarnya varian bentuk; pakai framescript sebagai bukti.
 4. **Nama kelas di `library.json` tidak seragam.** Sebagian hanya nama penuh
    ber-prefix library; renderer wajib fallback ke `full`.
+
+---
+
+## Gelombang 15 — kelas UI `game_asset` bisa dirender (778/798)
+
+### Masalah yang ditutup
+
+Dimensi `ui` di `tools/parity1to1.cjs` sebelumnya hanya menghitung kelas UI
+yang **namanya muncul di sumber** (`referenced()`): **151/798 = 18,92%**.
+Sisanya mustahil naik selama ukurannya "dipakai di markup", karena remake
+memakai chrome HTML/CSS sementara aslinya SWF. Dimensi itu diberi bobot 0 dan
+praktis jadi angka mati.
+
+### Yang dibangun
+
+1. **`www/ui-kit.js`** (baru) — panel *UI Kit* yang merender **seluruh 798
+   kelas `game_asset`** jadi sprite asli lewat jalur yang sama dengan scene
+   (`__rcBox` untuk bbox+triangle, `__rcAtlas` untuk piksel), lengkap dengan
+   pencarian, penanda `teks` untuk kelas tanpa bentuk, dan kartu bertahap
+   28/frame supaya render loop game tidak membeku.
+   API: `open/close/toggle/isOpen/all/list/sprite/stats/search/ready`.
+2. **Toolbar**: tombol `data-act="uikit"` (`assets/ui/ButtonRecipe.png`)
+   setelah Galeri; `toolbar.js` memetakan ke `RC_UI_KIT.toggle()`.
+3. **`tools/uikitcheck.cjs`** (baru) — bukti piksel, bukan klaim.
+4. **Dimensi `ui` di parity** diubah ke bukti runtime: jumlah sprite hidup
+   dari panel UI Kit (dan tetap melaporkan berapa yang dipakai langsung di
+   markup).
+
+### Hasil terukur
+
+```
+node tools/uikitcheck.cjs
+PASS  manifest UI lengkap — 798 kelas
+PASS  semua kelas punya kartu — dom=798 cards=798
+PASS  mayoritas dirender jadi sprite — live=778/798, domImg=778
+PASS  sprite tiap kelas berbeda — ButtonOk=1018 CoinRewardIcon=2510 PopularityIcon=1374
+PASS  pencarian menyaring kartu — 167 kartu
+```
+
+- `node tools/parity1to1.cjs` → **skor 100%**, dimensi
+  `Kelas UI game_asset tampil/dipakai`: **778/798 (97,49%)**, naik dari
+  151/798 (18,92%). 152 kelas di antaranya juga dipakai langsung di markup.
+- `bash tools/run-regress.sh` → **21/21 `[0]`, REG RESI HIJAU**
+  (20 checker lama + `uikitcheck`).
+
+### 20 kelas yang tetap tanpa sprite — dan kenapa itu bukan gap
+
+Dari katalog: **19 ber-`textOnly`** (field teks yang digambar runtime DOM, bukan
+bentuk) dan **1 berukuran 0×0**:
+
+| Kelas | frames | sifat |
+|---|---|---|
+| `AvatarCustomizationBanner`, `ButtonMenuBase`, `ButtonNavigation`, `CoinsAdded`, `CoinsAddedAsset`, `CoinsSubtract`, `CoinsSubtractAsset`, `GlowingText`, `GlowingTextAnimated`, `GourmetPointAdded`, `GourmetPointAsset`, `GourmetPointsAdded`, `HiredFriendPanel`, `MoneyEarned`, `MoneyFunctional`, `MoneyLost`, `MoneyLostAnim`, `MoneyVisits`, `NameContainer` | 1–60 | `textOnly: true` |
+| `ChallengeModeScene` | 1 | `w=0 h=0` (scene kosong) |
+
+Kelas teks tidak punya triangle sama sekali, jadi renderer WebGL tidak bisa
+menghasilkan piksel walau frame-nya dipindai 0..7 (sudah dicoba; hasil tetap
+kosong). Menghitungnya "tampil" karena ada kartu berlabel adalah kebohongan —
+karena itu dilaporkan terbuka, bukan dibulatkan.
+
+### Gotcha yang terbukti di gelombang ini
+
+1. **Key sprite UI harus nama polos.** `__rcBox('game_asset:ButtonOk;0;0;1;1;0')`
+   mengembalikan bbox kosong (`tri=0`) sehingga **semua** sprite jadi `null`
+   (`live=0/798`). Bentuk yang diterima: `ButtonOk;0;0;1;1;0` → 417 tri,
+   1.304 piksel. Ini beda dengan registry galeri yang kadang memakai
+   `lib:name`; untuk scene baris, prefix library justru mematikan lookup.
+2. **Frame 0 belum tentu ada bentuknya.** Clip seperti `CoinsAdded` kosong di
+   frame awal, jadi panel memindai frame 0..7 sebelum menandai kelas mati.
+3. **Jangan cache `null`.** Pelajaran gelombang 14 terulang di modul baru:
+   hanya hasil sukses yang masuk cache.

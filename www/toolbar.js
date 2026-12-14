@@ -84,6 +84,7 @@
     perk: function () { window.RC_PERK_SHOP ? window.RC_PERK_SHOP.toggle() : toast('Toko perk belum dimuat'); },
     look: function () { window.RC_WARDROBE ? window.RC_WARDROBE.toggle() : toast('Panel penampilan belum dimuat'); },
     fx: function () { window.RC_ROOM_FX ? window.RC_ROOM_FX.toggle() : toast('Panel efek belum dimuat'); },
+    uikit: function () { window.RC_UI_KIT ? window.RC_UI_KIT.toggle() : toast('UI Kit belum dimuat'); },
     gallery: function () {
       window.RC_ASSET_GALLERY ? window.RC_ASSET_GALLERY.toggle()
         : toast('Galeri aset belum dimuat');
