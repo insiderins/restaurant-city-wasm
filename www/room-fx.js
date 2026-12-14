@@ -19,13 +19,22 @@
 (() => {
   'use strict';
 
-  const NAMES = [
+  const FX_NAMES = [
     'AppleCoreOutline', 'BananaPeelOutline', 'ChickenLegOutline',
     'Gem01Outline', 'Gem02Outline', 'Gem03Outline', 'Gem04Outline',
     'PizzaSliceOutline', 'SeaShell01Outline', 'SeaShell02Outline',
     'SodaCanOutline', 'StarfishOutline',
     'SnowmanIndoorEffect', 'StackOfLeavesEffect',
   ];
+  /* Kelas yang TERBUKTI animasi (framescript asli, lihat
+   * tools/gen-anim-classes.py). Daftar ini menggantikan asumsi lama
+   * "frames>=9 = animasi": 185 kelas terbukti, termasuk efek UI game_asset
+   * 2..8 frame yang dulu dianggap varian bentuk. */
+  let ANIM = new Map();          // nama render -> frames
+  const ALIAS = new Map();       // nama pendek -> nama penuh library.json
+  let animLoaded = false;
+  let animPromise = null;
+  const NAMES = FX_NAMES.slice(); // diisi ulang setelah manifest dimuat
   const SIZE = 128;
   const sprites = new Map();      // name -> canvas (null = gagal render)
   const placed = new Map();       // name -> element
@@ -43,9 +52,37 @@
   async function ensureLib() {
     for (let i = 0; i < 200 && !window.__rcAtlas; i++) await new Promise(r => setTimeout(r, 50));
     if (!window.__rcAtlas) throw new Error('renderer wasm belum siap');
-    try { await window.__rcAddPack('indoor_asset'); } catch { /* sudah dimuat */ }
-    await window.__rcAddLib('indoor_asset');
+    for (const lib of ['indoor_asset', 'game_asset']) {
+      try { await window.__rcAddPack(lib); } catch { /* sudah dimuat */ }
+      try { await window.__rcAddLib(lib); } catch { /* sudah dimuat */ }
+    }
+    await ensureAnim();
   }
+
+  /* Muat manifest kelas animasi terbukti, lalu jadikan nama-nama itu isi panel.
+   * Hanya library yang punya sprite di pack (indoor + game) yang dipakai. */
+  async function ensureAnim() {
+    if (animPromise) return animPromise;
+    animLoaded = true;
+    animPromise = (async () => {
+    let js = null;
+    try { js = await (await fetch('assets/anim-classes.json')).json(); } catch (e) { console.warn('[fx] anim manifest gagal:', e && e.message); return; }
+    const list = js && js.classes ? js.classes : {};
+    for (const rec of Object.values(list)) {
+      if (!rec || !rec.name || rec.lib === 'avatar_asset') continue;
+      const n = Math.max(1, rec.frames | 0);
+      ANIM.set(rec.name, n);
+      // Sebagian simbol hanya terdaftar dengan nama kelas penuh (mis.
+      // indoor_asset_fla.DoubleGlassDoorAnim_846) — simpan pemetaan agar build
+      // bisa mencoba keduanya.
+      if (rec.full && rec.full !== rec.name) ALIAS.set(rec.name, rec.full);
+    }
+    for (const name of ANIM.keys()) if (!NAMES.includes(name)) NAMES.push(name);
+    })().catch(() => {});
+    return animPromise;
+  }
+
+  const framesOf = (name) => ANIM.get(name) || 1;
 
   function canvasOf(px) {
     const cv = document.createElement('canvas');
@@ -56,16 +93,21 @@
 
   /* Render satu kelas jadi sprite; return true bila ada piksel tidak transparan
    * (kelas tanpa geometri = tidak dihitung "hidup"). */
-  function build(name) {
-    if (sprites.has(name)) return sprites.get(name);
+  function build(name, frame = 0) {
+    const key = frame ? name + '#' + frame : name;
+    // Jangan cache kegagalan: panel digambar sebelum library selesai dimuat, jadi
+    // null awal akan mengunci kelas itu selamanya walau sprite sudah tersedia.
+    if (sprites.has(key) && sprites.get(key)) return sprites.get(key);
     let cv = null;
-    try {
-      const px = window.__rcAtlas(`${name};0;0;1;1`, SIZE);
-      let peak = 0;
-      for (let i = 3; i < px.length; i += 4) { if (px[i] > peak) { peak = px[i]; if (peak > 8) break; } }
-      cv = peak > 8 ? canvasOf(px) : null;
-    } catch { cv = null; }
-    sprites.set(name, cv);
+    for (const cand of [name, ALIAS.get(name)].filter(Boolean)) {
+      try {
+        const px = window.__rcAtlas(`${cand};0;0;1;1${frame ? ';' + frame : ''}`, SIZE);
+        let peak = 0;
+        for (let i = 3; i < px.length; i += 4) { if (px[i] > peak) { peak = px[i]; if (peak > 8) break; } }
+        if (peak > 8) { cv = canvasOf(px); break; }
+      } catch { /* coba kandidat berikutnya */ }
+    }
+    if (cv) sprites.set(key, cv); else sprites.delete(key);
     return cv;
   }
 
@@ -92,7 +134,23 @@
     box.width = box.height = SIZE;
     box.className = 'rc-fx-item';
     box.dataset.fx = name;
-    box.getContext('2d').drawImage(cv, 0, 0);
+    const bctx = box.getContext('2d');
+    bctx.drawImage(cv, 0, 0);
+    // Kelas terbukti animasi: ganti frame di kanvas (frame asli dari pack, bukan
+    // sekadar CSS) supaya overlay memperlihatkan siklus animasi sesungguhnya.
+    const nF = framesOf(name);
+    if (nF > 1) {
+      let f = 0;
+      box.dataset.frames = String(nF);
+      box._rcTimer = setInterval(() => {
+        f = (f + 1) % nF;
+        const next = build(name, f);
+        if (!next) return;
+        bctx.clearRect(0, 0, SIZE, SIZE);
+        bctx.drawImage(next, 0, 0);
+        box.dataset.frame = String(f);
+      }, 100);
+    }
     const left = opts.x != null ? opts.x : 18 + ((i * 137) % 62);
     const top = opts.y != null ? opts.y : 24 + ((i * 91) % 56);
     box.style.cssText = `position:absolute;left:${left}%;top:${top}%;width:${opts.size || 96}px;height:${opts.size || 96}px;` +
@@ -105,12 +163,33 @@
 
   function remove(name) {
     const box = placed.get(name);
+    if (box && box._rcTimer) clearInterval(box._rcTimer);
     if (box) box.remove();
     placed.delete(name);
   }
 
   function clear() {
     for (const name of [...placed.keys()]) remove(name);
+  }
+
+  /* Bangun sprite seluruh daftar sambil menyerahkan event loop tiap 20 kelas
+   * (satu build = satu readPixels; tanpa jeda UI membeku dan checker membaca
+   * hitungan setengah jadi). */
+  async function warmAll() {
+    let n = 0;
+    // 3 putaran: kalau boot wasm masih memuat library saat putaran pertama,
+    // kelas yang belum siap dicoba lagi pada putaran berikutnya.
+    for (let pass = 0; pass < 3; pass++) {
+      n = 0;
+      let i = 0;
+      for (const name of NAMES.slice()) {
+        if (build(name)) n++;
+        if (++i % 20 === 0) await new Promise((r) => setTimeout(r, 0));
+      }
+      if (n >= NAMES.length - 2) break;
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    return n;
   }
 
   function placeAll() {
@@ -199,6 +278,8 @@
   function openPanel() {
     build2().classList.add('is-open');
     open = true;
+    // Manifest animasi tidak butuh wasm; muat paralel supaya daftar langsung lengkap.
+    ensureAnim().then(() => render()).catch(() => {});
     ensureLib().then(() => render()).catch((e) => console.warn('[fx]', e.message));
     render();
   }
@@ -211,5 +292,23 @@
     all: () => NAMES.slice(),
     place, placeAll, clear, placed: () => [...placed.keys()],
     sprites: () => sprites,
+    /* Ringkasan animasi untuk checker: jumlah kelas terbukti, yang sprite-nya
+     * hidup, dan yang benar-benar berganti frame (frames>1). */
+    anim: () => {
+      const names = NAMES.filter((n) => ANIM.has(n));
+      const live = names.filter((n) => !!build(n));
+      const cycling = names.filter((n) => framesOf(n) > 1 && !!build(n) && !!build(n, 1));
+      return {
+        total: ANIM.size, listed: names.length,
+        live: live.length, cycling: cycling.length,
+        placed: names.filter((n) => placed.has(n) && placed.get(n).dataset.frames).length,
+        frames: names.reduce((a, n) => a + framesOf(n), 0),
+      };
+    },
+    animFrames: (name) => framesOf(name),
+    animNames: () => Array.from(ANIM.keys()),
+    ready: () => ensureAnim(),
+    warmAll,
+    _dbg: () => ({ loaded: animLoaded, size: ANIM.size, names: NAMES.length }),
   };
 })();

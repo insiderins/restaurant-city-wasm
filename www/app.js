@@ -188,6 +188,20 @@ async function boot() {
   stats.classes = wasm.exports.rc_class_count();
   stats.tLib = performance.now() - tl;
   stats.textures = texCache.size;
+  // Kelas yang TERBUKTI animasi (framescript asli): wasm memakai daftar ini
+  // untuk memilih frame dari jam animasi walau sprite hanya 2..8 frame.
+  try {
+    const aj = await (await fetch('assets/anim-classes.json')).json();
+    const ids = (aj.ids || []).join('\n');
+    if (wasm.exports.rc_set_anims) {
+      const e = new TextEncoder().encode(ids);
+      wasm.exports.rc_set_anims(upload(e), e.length);
+      stats.animClasses = (aj.ids || []).length;
+    }
+  } catch (err) {
+    stats.animClasses = 0;
+    console.warn('anim-classes.json tidak dimuat:', err && err.message);
+  }
 }
 
 async function main() {

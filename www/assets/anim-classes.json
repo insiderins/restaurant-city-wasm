@@ -1,0 +1,2367 @@
+{
+ "byLib": {
+  "avatar_asset": 0,
+  "game_asset": 112,
+  "indoor_asset": 73,
+  "ingredient_asset": 0,
+  "outdoor_asset": 0,
+  "perk_asset": 0
+ },
+ "classes": {
+  "1000": {
+   "frames": 20,
+   "full": "indoor_asset_fla.DoubleGlassDoorAnim_846",
+   "id": 1000,
+   "lib": "indoor_asset",
+   "name": "DoubleGlassDoorAnim_846",
+   "stops": [
+    1,
+    20
+   ]
+  },
+  "1008": {
+   "frames": 20,
+   "full": "DoubleSaloonDoorAnim",
+   "id": 1008,
+   "lib": "indoor_asset",
+   "name": "DoubleSaloonDoorAnim",
+   "stops": [
+    1,
+    20
+   ]
+  },
+  "1018": {
+   "frames": 19,
+   "full": "DrinkFridgeAnim1",
+   "id": 1018,
+   "lib": "indoor_asset",
+   "name": "DrinkFridgeAnim1",
+   "stops": [
+    1,
+    19
+   ]
+  },
+  "1023": {
+   "frames": 19,
+   "full": "DrinkFridgeAnim2",
+   "id": 1023,
+   "lib": "indoor_asset",
+   "name": "DrinkFridgeAnim2",
+   "stops": [
+    1,
+    19
+   ]
+  },
+  "1029": {
+   "frames": 19,
+   "full": "indoor_asset_fla.DrinkFridgeVdayAnim2_603",
+   "id": 1029,
+   "lib": "indoor_asset",
+   "name": "DrinkFridgeVdayAnim2_603",
+   "stops": [
+    1,
+    19
+   ]
+  },
+  "1035": {
+   "frames": 19,
+   "full": "indoor_asset_fla.DrinkFridgeVdayAnim1_605",
+   "id": 1035,
+   "lib": "indoor_asset",
+   "name": "DrinkFridgeVdayAnim1_605",
+   "stops": [
+    1,
+    19
+   ]
+  },
+  "1038": {
+   "frames": 19,
+   "full": "DrinkShelf01",
+   "id": 1038,
+   "lib": "indoor_asset",
+   "name": "DrinkShelf01",
+   "stops": [
+    1,
+    19
+   ]
+  },
+  "1040": {
+   "frames": 19,
+   "full": "DrinkShelf02",
+   "id": 1040,
+   "lib": "indoor_asset",
+   "name": "DrinkShelf02",
+   "stops": [
+    1,
+    19
+   ]
+  },
+  "1095": {
+   "frames": 8,
+   "full": "EarningsPopupAnim",
+   "id": 1095,
+   "lib": "game_asset",
+   "name": "EarningsPopupAnim",
+   "stops": [
+    8
+   ]
+  },
+  "1096": {
+   "frames": 8,
+   "full": "EarningsPopupAnim2",
+   "id": 1096,
+   "lib": "game_asset",
+   "name": "EarningsPopupAnim2",
+   "stops": [
+    8
+   ]
+  },
+  "1099": {
+   "frames": 19,
+   "full": "FestiveDrinkFridgeAnim1",
+   "id": 1099,
+   "lib": "indoor_asset",
+   "name": "FestiveDrinkFridgeAnim1",
+   "stops": [
+    1,
+    19
+   ]
+  },
+  "1104": {
+   "frames": 19,
+   "full": "FestiveDrinkFridgeAnim2",
+   "id": 1104,
+   "lib": "indoor_asset",
+   "name": "FestiveDrinkFridgeAnim2",
+   "stops": [
+    1,
+    19
+   ]
+  },
+  "1142": {
+   "frames": 11,
+   "full": "EmailPopupAnim2",
+   "id": 1142,
+   "lib": "game_asset",
+   "name": "EmailPopupAnim2",
+   "stops": [
+    11
+   ]
+  },
+  "1152": {
+   "frames": 17,
+   "full": "WaitorIcon",
+   "id": 1152,
+   "lib": "game_asset",
+   "name": "WaitorIcon",
+   "stops": [
+    0,
+    17
+   ]
+  },
+  "1172": {
+   "frames": 1,
+   "full": "game_asset_fla.ClockAnimation_367",
+   "id": 1172,
+   "lib": "game_asset",
+   "name": "ClockAnimation_367",
+   "stops": [
+    0
+   ]
+  },
+  "1216": {
+   "frames": 17,
+   "full": "game_asset_fla.RestaurantIcon_545",
+   "id": 1216,
+   "lib": "game_asset",
+   "name": "RestaurantIcon_545",
+   "stops": [
+    0,
+    17
+   ]
+  },
+  "1221": {
+   "frames": 39,
+   "full": "HappinessAnim",
+   "id": 1221,
+   "lib": "game_asset",
+   "name": "HappinessAnim",
+   "stops": [
+    0,
+    39
+   ]
+  },
+  "1232": {
+   "frames": 22,
+   "full": "EmployeeInstructionPanelPopup",
+   "id": 1232,
+   "lib": "game_asset",
+   "name": "EmployeeInstructionPanelPopup",
+   "stops": [
+    9,
+    18,
+    22
+   ]
+  },
+  "1244": {
+   "frames": 38,
+   "full": "FirstFriendVisitBonus",
+   "id": 1244,
+   "lib": "game_asset",
+   "name": "FirstFriendVisitBonus",
+   "stops": [
+    38
+   ]
+  },
+  "1245": {
+   "frames": 11,
+   "full": "FirstFriendVisitBonusAnim",
+   "id": 1245,
+   "lib": "game_asset",
+   "name": "FirstFriendVisitBonusAnim",
+   "stops": [
+    11
+   ]
+  },
+  "1456": {
+   "frames": 20,
+   "full": "GingerbreadDoubleDoorAnim",
+   "id": 1456,
+   "lib": "indoor_asset",
+   "name": "GingerbreadDoubleDoorAnim",
+   "stops": [
+    1,
+    20
+   ]
+  },
+  "1577": {
+   "frames": 22,
+   "full": "HalloweenDoorAnimation",
+   "id": 1577,
+   "lib": "indoor_asset",
+   "name": "HalloweenDoorAnimation",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "1588": {
+   "frames": 19,
+   "full": "HalloweenStove01Up",
+   "id": 1588,
+   "lib": "indoor_asset",
+   "name": "HalloweenStove01Up",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1590": {
+   "frames": 19,
+   "full": "HalloweenStove01Down",
+   "id": 1590,
+   "lib": "indoor_asset",
+   "name": "HalloweenStove01Down",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1642": {
+   "frames": 20,
+   "full": "indoor_asset_fla.MetalDoubleDoorsAnim_841",
+   "id": 1642,
+   "lib": "indoor_asset",
+   "name": "MetalDoubleDoorsAnim_841",
+   "stops": [
+    1,
+    20
+   ]
+  },
+  "1648": {
+   "frames": 22,
+   "full": "indoor_asset_fla.pirateDoorAnimation_800",
+   "id": 1648,
+   "lib": "indoor_asset",
+   "name": "pirateDoorAnimation_800",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "1657": {
+   "frames": 20,
+   "full": "indoor_asset_fla.RedRetailDoubleDoorsAnim_835",
+   "id": 1657,
+   "lib": "indoor_asset",
+   "name": "RedRetailDoubleDoorsAnim_835",
+   "stops": [
+    1,
+    20
+   ]
+  },
+  "1660": {
+   "frames": 35,
+   "full": "indoor_asset_fla.SeedAnim_230",
+   "id": 1660,
+   "lib": "indoor_asset",
+   "name": "SeedAnim_230",
+   "stops": [
+    35
+   ]
+  },
+  "1669": {
+   "frames": 62,
+   "full": "indoor_asset_fla.SlotmachineAsset_1237",
+   "id": 1669,
+   "lib": "indoor_asset",
+   "name": "SlotmachineAsset_1237",
+   "stops": [
+    23,
+    60,
+    62
+   ]
+  },
+  "1674": {
+   "frames": 62,
+   "full": "indoor_asset_fla.SlotmachineAsset2_1240",
+   "id": 1674,
+   "lib": "indoor_asset",
+   "name": "SlotmachineAsset2_1240",
+   "stops": [
+    23,
+    60,
+    62
+   ]
+  },
+  "1680": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove01Down_476",
+   "id": 1680,
+   "lib": "indoor_asset",
+   "name": "Stove01Down_476",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1683": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove01Up_474",
+   "id": 1683,
+   "lib": "indoor_asset",
+   "name": "Stove01Up_474",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1696": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove03Down_551",
+   "id": 1696,
+   "lib": "indoor_asset",
+   "name": "Stove03Down_551",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1699": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove03Up_549",
+   "id": 1699,
+   "lib": "indoor_asset",
+   "name": "Stove03Up_549",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1710": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove04Down_504",
+   "id": 1710,
+   "lib": "indoor_asset",
+   "name": "Stove04Down_504",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1713": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove04Up_497",
+   "id": 1713,
+   "lib": "indoor_asset",
+   "name": "Stove04Up_497",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1716": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove05Down_508",
+   "id": 1716,
+   "lib": "indoor_asset",
+   "name": "Stove05Down_508",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1719": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove05Up_510",
+   "id": 1719,
+   "lib": "indoor_asset",
+   "name": "Stove05Up_510",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1721": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove06Down_514",
+   "id": 1721,
+   "lib": "indoor_asset",
+   "name": "Stove06Down_514",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1723": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove06Up_515",
+   "id": 1723,
+   "lib": "indoor_asset",
+   "name": "Stove06Up_515",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1730": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove07Down_526",
+   "id": 1730,
+   "lib": "indoor_asset",
+   "name": "Stove07Down_526",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1732": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove07Up_530",
+   "id": 1732,
+   "lib": "indoor_asset",
+   "name": "Stove07Up_530",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1734": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove08Down_533",
+   "id": 1734,
+   "lib": "indoor_asset",
+   "name": "Stove08Down_533",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1736": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove08Up_534",
+   "id": 1736,
+   "lib": "indoor_asset",
+   "name": "Stove08Up_534",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1738": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove09Down_537",
+   "id": 1738,
+   "lib": "indoor_asset",
+   "name": "Stove09Down_537",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1740": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove09Up_538",
+   "id": 1740,
+   "lib": "indoor_asset",
+   "name": "Stove09Up_538",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1749": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove11Down_489",
+   "id": 1749,
+   "lib": "indoor_asset",
+   "name": "Stove11Down_489",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1750": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove11Up_486",
+   "id": 1750,
+   "lib": "indoor_asset",
+   "name": "Stove11Up_486",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1751": {
+   "frames": 38,
+   "full": "FreeBonus",
+   "id": 1751,
+   "lib": "game_asset",
+   "name": "FreeBonus",
+   "stops": [
+    38
+   ]
+  },
+  "1756": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove14Down_518",
+   "id": 1756,
+   "lib": "indoor_asset",
+   "name": "Stove14Down_518",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1761": {
+   "frames": 19,
+   "full": "indoor_asset_fla.Stove14Up_521",
+   "id": 1761,
+   "lib": "indoor_asset",
+   "name": "Stove14Up_521",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "1763": {
+   "frames": 21,
+   "full": "indoor_asset_fla.StoveRedBaseDown_460",
+   "id": 1763,
+   "lib": "indoor_asset",
+   "name": "StoveRedBaseDown_460",
+   "stops": [
+    8,
+    16,
+    21
+   ]
+  },
+  "1765": {
+   "frames": 22,
+   "full": "indoor_asset_fla.StoveRedBaseUp_467",
+   "id": 1765,
+   "lib": "indoor_asset",
+   "name": "StoveRedBaseUp_467",
+   "stops": [
+    8,
+    16,
+    22
+   ]
+  },
+  "1767": {
+   "frames": 11,
+   "full": "FreeBonusAnim",
+   "id": 1767,
+   "lib": "game_asset",
+   "name": "FreeBonusAnim",
+   "stops": [
+    11
+   ]
+  },
+  "1768": {
+   "frames": 11,
+   "full": "FreeBonusAnim2",
+   "id": 1768,
+   "lib": "game_asset",
+   "name": "FreeBonusAnim2",
+   "stops": [
+    11
+   ]
+  },
+  "1773": {
+   "frames": 20,
+   "full": "indoor_asset_fla.VdayDoorsAnim_830",
+   "id": 1773,
+   "lib": "indoor_asset",
+   "name": "VdayDoorsAnim_830",
+   "stops": [
+    1,
+    20
+   ]
+  },
+  "1781": {
+   "frames": 51,
+   "full": "indoor_asset_fla.WishingWellAsset_60",
+   "id": 1781,
+   "lib": "indoor_asset",
+   "name": "WishingWellAsset_60",
+   "stops": [
+    24,
+    49,
+    51
+   ]
+  },
+  "1785": {
+   "frames": 8,
+   "full": "FriendsBonusPopupAnim",
+   "id": 1785,
+   "lib": "game_asset",
+   "name": "FriendsBonusPopupAnim",
+   "stops": [
+    8
+   ]
+  },
+  "1794": {
+   "frames": 8,
+   "full": "FriendsInvitePopUpAnim",
+   "id": 1794,
+   "lib": "game_asset",
+   "name": "FriendsInvitePopUpAnim",
+   "stops": [
+    8
+   ]
+  },
+  "1810": {
+   "frames": 13,
+   "full": "game_asset_fla.Lock_535",
+   "id": 1810,
+   "lib": "game_asset",
+   "name": "Lock_535",
+   "stops": [
+    13
+   ]
+  },
+  "1816": {
+   "frames": 1,
+   "full": "game_asset_fla.MoneyBill_363",
+   "id": 1816,
+   "lib": "game_asset",
+   "name": "MoneyBill_363",
+   "stops": [
+    0
+   ]
+  },
+  "1838": {
+   "frames": 3,
+   "full": "PostBox02",
+   "id": 1838,
+   "lib": "indoor_asset",
+   "name": "PostBox02",
+   "stops": [
+    1,
+    3
+   ]
+  },
+  "1842": {
+   "frames": 3,
+   "full": "PostBox01",
+   "id": 1842,
+   "lib": "indoor_asset",
+   "name": "PostBox01",
+   "stops": [
+    1,
+    3
+   ]
+  },
+  "188": {
+   "frames": 39,
+   "full": "game_asset_fla.AwardPopUp_378",
+   "id": 188,
+   "lib": "game_asset",
+   "name": "AwardPopUp_378",
+   "stops": [
+    39
+   ]
+  },
+  "1885": {
+   "frames": 28,
+   "full": "GardenToolTip",
+   "id": 1885,
+   "lib": "game_asset",
+   "name": "GardenToolTip",
+   "stops": [
+    28
+   ]
+  },
+  "189": {
+   "frames": 8,
+   "full": "AwardPopUpAnim",
+   "id": 189,
+   "lib": "game_asset",
+   "name": "AwardPopUpAnim",
+   "stops": [
+    8
+   ]
+  },
+  "1894": {
+   "frames": 8,
+   "full": "GenericPopupAnim",
+   "id": 1894,
+   "lib": "game_asset",
+   "name": "GenericPopupAnim",
+   "stops": [
+    8
+   ]
+  },
+  "1895": {
+   "frames": 12,
+   "full": "GenericRewardPopupAnim",
+   "id": 1895,
+   "lib": "game_asset",
+   "name": "GenericRewardPopupAnim",
+   "stops": [
+    12
+   ]
+  },
+  "1899": {
+   "frames": 8,
+   "full": "GenericTextBoxAnim",
+   "id": 1899,
+   "lib": "game_asset",
+   "name": "GenericTextBoxAnim",
+   "stops": [
+    8
+   ]
+  },
+  "1903": {
+   "frames": 22,
+   "full": "MoroccanDoorAnimation",
+   "id": 1903,
+   "lib": "indoor_asset",
+   "name": "MoroccanDoorAnimation",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "1912": {
+   "frames": 8,
+   "full": "GiftInvitePopupAnim",
+   "id": 1912,
+   "lib": "game_asset",
+   "name": "GiftInvitePopupAnim",
+   "stops": [
+    8
+   ]
+  },
+  "1933": {
+   "frames": 9,
+   "full": "GourmetPointPopupAnim",
+   "id": 1933,
+   "lib": "game_asset",
+   "name": "GourmetPointPopupAnim",
+   "stops": [
+    9
+   ]
+  },
+  "196": {
+   "frames": 8,
+   "full": "AwardUiAnim",
+   "id": 196,
+   "lib": "game_asset",
+   "name": "AwardUiAnim",
+   "stops": [
+    8
+   ]
+  },
+  "1968": {
+   "frames": 38,
+   "full": "HarvestMenu",
+   "id": 1968,
+   "lib": "game_asset",
+   "name": "HarvestMenu",
+   "stops": [
+    38
+   ]
+  },
+  "1969": {
+   "frames": 11,
+   "full": "HarvestMenuAnim",
+   "id": 1969,
+   "lib": "game_asset",
+   "name": "HarvestMenuAnim",
+   "stops": [
+    11
+   ]
+  },
+  "1973": {
+   "frames": 9,
+   "full": "HarvestPopupAnim",
+   "id": 1973,
+   "lib": "game_asset",
+   "name": "HarvestPopupAnim",
+   "stops": [
+    9
+   ]
+  },
+  "1985": {
+   "frames": 7,
+   "full": "HelpPopup",
+   "id": 1985,
+   "lib": "game_asset",
+   "name": "HelpPopup",
+   "stops": [
+    7
+   ]
+  },
+  "1986": {
+   "frames": 7,
+   "full": "HelpPopupLarge",
+   "id": 1986,
+   "lib": "game_asset",
+   "name": "HelpPopupLarge",
+   "stops": [
+    7
+   ]
+  },
+  "1995": {
+   "frames": 21,
+   "full": "PinballCrazyPlanet01",
+   "id": 1995,
+   "lib": "indoor_asset",
+   "name": "PinballCrazyPlanet01",
+   "stops": [
+    1,
+    3,
+    21
+   ]
+  },
+  "1997": {
+   "frames": 8,
+   "full": "HirePanelPopup",
+   "id": 1997,
+   "lib": "game_asset",
+   "name": "HirePanelPopup",
+   "stops": [
+    8
+   ]
+  },
+  "2001": {
+   "frames": 21,
+   "full": "PinballCrazyPlanet02",
+   "id": 2001,
+   "lib": "indoor_asset",
+   "name": "PinballCrazyPlanet02",
+   "stops": [
+    1,
+    3,
+    21
+   ]
+  },
+  "2038": {
+   "frames": 8,
+   "full": "IngredientMenuAnim",
+   "id": 2038,
+   "lib": "game_asset",
+   "name": "IngredientMenuAnim",
+   "stops": [
+    8
+   ]
+  },
+  "2039": {
+   "frames": 8,
+   "full": "IngredientMenuAnim2",
+   "id": 2039,
+   "lib": "game_asset",
+   "name": "IngredientMenuAnim2",
+   "stops": [
+    8
+   ]
+  },
+  "2043": {
+   "frames": 8,
+   "full": "IngredientMenuSaleAnim",
+   "id": 2043,
+   "lib": "game_asset",
+   "name": "IngredientMenuSaleAnim",
+   "stops": [
+    8
+   ]
+  },
+  "2079": {
+   "frames": 11,
+   "full": "InviteGiftMailPopup",
+   "id": 2079,
+   "lib": "game_asset",
+   "name": "InviteGiftMailPopup",
+   "stops": [
+    11
+   ]
+  },
+  "2119": {
+   "frames": 7,
+   "full": "ItemInfoPopupAnim",
+   "id": 2119,
+   "lib": "game_asset",
+   "name": "ItemInfoPopupAnim",
+   "stops": [
+    7
+   ]
+  },
+  "2134": {
+   "frames": 8,
+   "full": "LanguageSelectPanelPopup",
+   "id": 2134,
+   "lib": "game_asset",
+   "name": "LanguageSelectPanelPopup",
+   "stops": [
+    8
+   ]
+  },
+  "2163": {
+   "frames": 39,
+   "full": "LevelUpPopUp",
+   "id": 2163,
+   "lib": "game_asset",
+   "name": "LevelUpPopUp",
+   "stops": [
+    39
+   ]
+  },
+  "2204": {
+   "frames": 6,
+   "full": "MailClientPopUpAnim",
+   "id": 2204,
+   "lib": "game_asset",
+   "name": "MailClientPopUpAnim",
+   "stops": [
+    6
+   ]
+  },
+  "2215": {
+   "frames": 11,
+   "full": "MenuUiPopup",
+   "id": 2215,
+   "lib": "game_asset",
+   "name": "MenuUiPopup",
+   "stops": [
+    11
+   ]
+  },
+  "2247": {
+   "frames": 13,
+   "full": "MoneyMessageAnim",
+   "id": 2247,
+   "lib": "game_asset",
+   "name": "MoneyMessageAnim",
+   "stops": [
+    13
+   ]
+  },
+  "2254": {
+   "frames": 8,
+   "full": "MusicPopupAnim",
+   "id": 2254,
+   "lib": "game_asset",
+   "name": "MusicPopupAnim",
+   "stops": [
+    8
+   ]
+  },
+  "2259": {
+   "frames": 8,
+   "full": "MusicPurchaseAnim",
+   "id": 2259,
+   "lib": "game_asset",
+   "name": "MusicPurchaseAnim",
+   "stops": [
+    8
+   ]
+  },
+  "2277": {
+   "frames": 8,
+   "full": "NetPromoterRatingAnim",
+   "id": 2277,
+   "lib": "game_asset",
+   "name": "NetPromoterRatingAnim",
+   "stops": [
+    8
+   ]
+  },
+  "2295": {
+   "frames": 13,
+   "full": "NewsletterMessageAnim",
+   "id": 2295,
+   "lib": "game_asset",
+   "name": "NewsletterMessageAnim",
+   "stops": [
+    13
+   ]
+  },
+  "2296": {
+   "frames": 7,
+   "full": "NewsletterMessageAnim2",
+   "id": 2296,
+   "lib": "game_asset",
+   "name": "NewsletterMessageAnim2",
+   "stops": [
+    7
+   ]
+  },
+  "2301": {
+   "frames": 10,
+   "full": "NextLevelPopupAnim",
+   "id": 2301,
+   "lib": "game_asset",
+   "name": "NextLevelPopupAnim",
+   "stops": [
+    10
+   ]
+  },
+  "2308": {
+   "frames": 17,
+   "full": "OptInMenuAnim",
+   "id": 2308,
+   "lib": "game_asset",
+   "name": "OptInMenuAnim",
+   "stops": [
+    17
+   ]
+  },
+  "2309": {
+   "frames": 9,
+   "full": "OutsideAreaPopupAnim",
+   "id": 2309,
+   "lib": "game_asset",
+   "name": "OutsideAreaPopupAnim",
+   "stops": [
+    9
+   ]
+  },
+  "2322": {
+   "frames": 22,
+   "full": "SpaceDoorAnimation",
+   "id": 2322,
+   "lib": "indoor_asset",
+   "name": "SpaceDoorAnimation",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "2334": {
+   "frames": 88,
+   "full": "PerkContainer",
+   "id": 2334,
+   "lib": "game_asset",
+   "name": "PerkContainer",
+   "stops": [
+    0,
+    88
+   ]
+  },
+  "2345": {
+   "frames": 9,
+   "full": "PfCashConfirmAnim",
+   "id": 2345,
+   "lib": "game_asset",
+   "name": "PfCashConfirmAnim",
+   "stops": [
+    9
+   ]
+  },
+  "2347": {
+   "frames": 9,
+   "full": "PfCashIngredientConfirmAnim",
+   "id": 2347,
+   "lib": "game_asset",
+   "name": "PfCashIngredientConfirmAnim",
+   "stops": [
+    9
+   ]
+  },
+  "2348": {
+   "frames": 13,
+   "full": "PfPresentAnim",
+   "id": 2348,
+   "lib": "game_asset",
+   "name": "PfPresentAnim",
+   "stops": [
+    13
+   ]
+  },
+  "2354": {
+   "frames": 13,
+   "full": "PhotoCoverPermissionAnim",
+   "id": 2354,
+   "lib": "game_asset",
+   "name": "PhotoCoverPermissionAnim",
+   "stops": [
+    13
+   ]
+  },
+  "2357": {
+   "frames": 13,
+   "full": "PhotoPermissionAnim",
+   "id": 2357,
+   "lib": "game_asset",
+   "name": "PhotoPermissionAnim",
+   "stops": [
+    13
+   ]
+  },
+  "2367": {
+   "frames": 13,
+   "full": "PhotoPopupAnim",
+   "id": 2367,
+   "lib": "game_asset",
+   "name": "PhotoPopupAnim",
+   "stops": [
+    13
+   ]
+  },
+  "2377": {
+   "frames": 13,
+   "full": "PlayfishMessageAnim",
+   "id": 2377,
+   "lib": "game_asset",
+   "name": "PlayfishMessageAnim",
+   "stops": [
+    13
+   ]
+  },
+  "2380": {
+   "frames": 19,
+   "full": "Stove10Up",
+   "id": 2380,
+   "lib": "indoor_asset",
+   "name": "Stove10Up",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "2385": {
+   "frames": 19,
+   "full": "Stove13Up",
+   "id": 2385,
+   "lib": "indoor_asset",
+   "name": "Stove13Up",
+   "stops": [
+    5,
+    14,
+    19
+   ]
+  },
+  "2386": {
+   "frames": 19,
+   "full": "PleaseWait",
+   "id": 2386,
+   "lib": "game_asset",
+   "name": "PleaseWait",
+   "stops": [
+    19
+   ]
+  },
+  "2394": {
+   "frames": 9,
+   "full": "PopularityPopupAnim",
+   "id": 2394,
+   "lib": "game_asset",
+   "name": "PopularityPopupAnim",
+   "stops": [
+    9
+   ]
+  },
+  "2407": {
+   "frames": 39,
+   "full": "QuizWinnings",
+   "id": 2407,
+   "lib": "game_asset",
+   "name": "QuizWinnings",
+   "stops": [
+    0,
+    39
+   ]
+  },
+  "2429": {
+   "frames": 9,
+   "full": "RatingsPopupAnim",
+   "id": 2429,
+   "lib": "game_asset",
+   "name": "RatingsPopupAnim",
+   "stops": [
+    9
+   ]
+  },
+  "2447": {
+   "frames": 13,
+   "full": "ReadMessageAnim",
+   "id": 2447,
+   "lib": "game_asset",
+   "name": "ReadMessageAnim",
+   "stops": [
+    13
+   ]
+  },
+  "245": {
+   "frames": 17,
+   "full": "BankAgreementPopup",
+   "id": 245,
+   "lib": "game_asset",
+   "name": "BankAgreementPopup",
+   "stops": [
+    17
+   ]
+  },
+  "2476": {
+   "frames": 9,
+   "full": "RestaurantInstructionPanelPopup",
+   "id": 2476,
+   "lib": "game_asset",
+   "name": "RestaurantInstructionPanelPopup",
+   "stops": [
+    9
+   ]
+  },
+  "2483": {
+   "frames": 9,
+   "full": "RetryPopupAnim",
+   "id": 2483,
+   "lib": "game_asset",
+   "name": "RetryPopupAnim",
+   "stops": [
+    9
+   ]
+  },
+  "2493": {
+   "frames": 1,
+   "full": "Tree2",
+   "id": 2493,
+   "lib": "game_asset",
+   "name": "Tree2",
+   "stops": [
+    0
+   ]
+  },
+  "2497": {
+   "frames": 1,
+   "full": "Tree1",
+   "id": 2497,
+   "lib": "game_asset",
+   "name": "Tree1",
+   "stops": [
+    0
+   ]
+  },
+  "251": {
+   "frames": 17,
+   "full": "BankAgreementPopupSuperRewards",
+   "id": 251,
+   "lib": "game_asset",
+   "name": "BankAgreementPopupSuperRewards",
+   "stops": [
+    17
+   ]
+  },
+  "2522": {
+   "frames": 8,
+   "full": "SackPanelPopup",
+   "id": 2522,
+   "lib": "game_asset",
+   "name": "SackPanelPopup",
+   "stops": [
+    8
+   ]
+  },
+  "2526": {
+   "frames": 8,
+   "full": "SalePopupAnim",
+   "id": 2526,
+   "lib": "game_asset",
+   "name": "SalePopupAnim",
+   "stops": [
+    8
+   ]
+  },
+  "2529": {
+   "frames": 8,
+   "full": "SaveTextBoxAnim",
+   "id": 2529,
+   "lib": "game_asset",
+   "name": "SaveTextBoxAnim",
+   "stops": [
+    8
+   ]
+  },
+  "2535": {
+   "frames": 11,
+   "full": "SecureTradeAcceptanceAnim",
+   "id": 2535,
+   "lib": "game_asset",
+   "name": "SecureTradeAcceptanceAnim",
+   "stops": [
+    11
+   ]
+  },
+  "2539": {
+   "frames": 11,
+   "full": "SecureTradeMessageAnim",
+   "id": 2539,
+   "lib": "game_asset",
+   "name": "SecureTradeMessageAnim",
+   "stops": [
+    11
+   ]
+  },
+  "2544": {
+   "frames": 9,
+   "full": "SeedPopupAnim",
+   "id": 2544,
+   "lib": "game_asset",
+   "name": "SeedPopupAnim",
+   "stops": [
+    9
+   ]
+  },
+  "2552": {
+   "frames": 9,
+   "full": "SellPopUpAnim",
+   "id": 2552,
+   "lib": "game_asset",
+   "name": "SellPopUpAnim",
+   "stops": [
+    9
+   ]
+  },
+  "2561": {
+   "frames": 13,
+   "full": "ShoutPopupAnim",
+   "id": 2561,
+   "lib": "game_asset",
+   "name": "ShoutPopupAnim",
+   "stops": [
+    13
+   ]
+  },
+  "2585": {
+   "frames": 75,
+   "full": "Status",
+   "id": 2585,
+   "lib": "game_asset",
+   "name": "Status",
+   "stops": [
+    34,
+    60,
+    75
+   ]
+  },
+  "2603": {
+   "frames": 13,
+   "full": "TradeConfirmationPopup",
+   "id": 2603,
+   "lib": "game_asset",
+   "name": "TradeConfirmationPopup",
+   "stops": [
+    13
+   ]
+  },
+  "2612": {
+   "frames": 9,
+   "full": "TradePopupAnim",
+   "id": 2612,
+   "lib": "game_asset",
+   "name": "TradePopupAnim",
+   "stops": [
+    9
+   ]
+  },
+  "2622": {
+   "frames": 28,
+   "full": "TutorialToolTip",
+   "id": 2622,
+   "lib": "game_asset",
+   "name": "TutorialToolTip",
+   "stops": [
+    28
+   ]
+  },
+  "264": {
+   "frames": 17,
+   "full": "BankMenuAmountPopup",
+   "id": 264,
+   "lib": "game_asset",
+   "name": "BankMenuAmountPopup",
+   "stops": [
+    17
+   ]
+  },
+  "2647": {
+   "frames": 17,
+   "full": "WhatIsPlayfishCashPopup",
+   "id": 2647,
+   "lib": "game_asset",
+   "name": "WhatIsPlayfishCashPopup",
+   "stops": [
+    17
+   ]
+  },
+  "2656": {
+   "frames": 13,
+   "full": "WriteMessageAnim",
+   "id": 2656,
+   "lib": "game_asset",
+   "name": "WriteMessageAnim",
+   "stops": [
+    13
+   ]
+  },
+  "282": {
+   "frames": 17,
+   "full": "BankMenuPfCashPopup",
+   "id": 282,
+   "lib": "game_asset",
+   "name": "BankMenuPfCashPopup",
+   "stops": [
+    17
+   ]
+  },
+  "2831": {
+   "frames": 1,
+   "full": "WindowInside10",
+   "id": 2831,
+   "lib": "indoor_asset",
+   "name": "WindowInside10",
+   "stops": [
+    0
+   ]
+  },
+  "2834": {
+   "frames": 1,
+   "full": "WindowInside11",
+   "id": 2834,
+   "lib": "indoor_asset",
+   "name": "WindowInside11",
+   "stops": [
+    0
+   ]
+  },
+  "285": {
+   "frames": 17,
+   "full": "BankMenuPopup",
+   "id": 285,
+   "lib": "game_asset",
+   "name": "BankMenuPopup",
+   "stops": [
+    17
+   ]
+  },
+  "33": {
+   "frames": 23,
+   "full": "ArcadeShareButtonAsset",
+   "id": 33,
+   "lib": "game_asset",
+   "name": "ArcadeShareButtonAsset",
+   "stops": [
+    1,
+    3,
+    23
+   ]
+  },
+  "339": {
+   "frames": 12,
+   "full": "BlackSheepPopupAnim",
+   "id": 339,
+   "lib": "game_asset",
+   "name": "BlackSheepPopupAnim",
+   "stops": [
+    12
+   ]
+  },
+  "346": {
+   "frames": 18,
+   "full": "game_asset_fla.ButtonOkIcon_173",
+   "id": 346,
+   "lib": "game_asset",
+   "name": "ButtonOkIcon_173",
+   "stops": [
+    1,
+    18
+   ]
+  },
+  "350": {
+   "frames": 12,
+   "full": "BlackSheepRewardPopupAnim",
+   "id": 350,
+   "lib": "game_asset",
+   "name": "BlackSheepRewardPopupAnim",
+   "stops": [
+    12
+   ]
+  },
+  "353": {
+   "frames": 12,
+   "full": "BlackSheepTextPopupAnim",
+   "id": 353,
+   "lib": "game_asset",
+   "name": "BlackSheepTextPopupAnim",
+   "stops": [
+    12
+   ]
+  },
+  "370": {
+   "frames": 8,
+   "full": "BookmarkPopUpAnim",
+   "id": 370,
+   "lib": "game_asset",
+   "name": "BookmarkPopUpAnim",
+   "stops": [
+    8
+   ]
+  },
+  "425": {
+   "frames": 18,
+   "full": "ButtonCashBlinking",
+   "id": 425,
+   "lib": "game_asset",
+   "name": "ButtonCashBlinking",
+   "stops": [
+    1,
+    18
+   ]
+  },
+  "45": {
+   "frames": 36,
+   "full": "ArcadeAssetBlue01",
+   "id": 45,
+   "lib": "indoor_asset",
+   "name": "ArcadeAssetBlue01",
+   "stops": [
+    1,
+    3,
+    36
+   ]
+  },
+  "459": {
+   "frames": 18,
+   "full": "game_asset_fla.ButtonDoneIcon_764",
+   "id": 459,
+   "lib": "game_asset",
+   "name": "ButtonDoneIcon_764",
+   "stops": [
+    1,
+    18
+   ]
+  },
+  "489": {
+   "frames": 12,
+   "full": "game_asset_fla.FolderIcon_768",
+   "id": 489,
+   "lib": "game_asset",
+   "name": "FolderIcon_768",
+   "stops": [
+    1,
+    12
+   ]
+  },
+  "49": {
+   "frames": 5,
+   "full": "ArcadeAssetBlue02",
+   "id": 49,
+   "lib": "indoor_asset",
+   "name": "ArcadeAssetBlue02",
+   "stops": [
+    1,
+    3,
+    5
+   ]
+  },
+  "506": {
+   "frames": 17,
+   "full": "ButtonHireIcon",
+   "id": 506,
+   "lib": "game_asset",
+   "name": "ButtonHireIcon",
+   "stops": [
+    0,
+    17
+   ]
+  },
+  "510": {
+   "frames": 18,
+   "full": "SearchIcon",
+   "id": 510,
+   "lib": "game_asset",
+   "name": "SearchIcon",
+   "stops": [
+    1,
+    18
+   ]
+  },
+  "635": {
+   "frames": 4,
+   "full": "BuyAvatarUIAnim",
+   "id": 635,
+   "lib": "game_asset",
+   "name": "BuyAvatarUIAnim",
+   "stops": [
+    4
+   ]
+  },
+  "643": {
+   "frames": 4,
+   "full": "BuyCashAvatarUIAnim",
+   "id": 643,
+   "lib": "game_asset",
+   "name": "BuyCashAvatarUIAnim",
+   "stops": [
+    4
+   ]
+  },
+  "652": {
+   "frames": 1,
+   "full": "DishLevel",
+   "id": 652,
+   "lib": "game_asset",
+   "name": "DishLevel",
+   "stops": [
+    0
+   ]
+  },
+  "668": {
+   "frames": 13,
+   "full": "BuyDishPopupAnim",
+   "id": 668,
+   "lib": "game_asset",
+   "name": "BuyDishPopupAnim",
+   "stops": [
+    13
+   ]
+  },
+  "675": {
+   "frames": 8,
+   "full": "CancelDeliveryAnim",
+   "id": 675,
+   "lib": "game_asset",
+   "name": "CancelDeliveryAnim",
+   "stops": [
+    8
+   ]
+  },
+  "71": {
+   "frames": 36,
+   "full": "indoor_asset_fla.ArcadeSnakeAsset01_457",
+   "id": 71,
+   "lib": "indoor_asset",
+   "name": "ArcadeSnakeAsset01_457",
+   "stops": [
+    1,
+    34,
+    36
+   ]
+  },
+  "710": {
+   "frames": 13,
+   "full": "CashMessageAnim",
+   "id": 710,
+   "lib": "game_asset",
+   "name": "CashMessageAnim",
+   "stops": [
+    13
+   ]
+  },
+  "74": {
+   "frames": 4,
+   "full": "indoor_asset_fla.ArcadeSnakeAsset02_458",
+   "id": 74,
+   "lib": "indoor_asset",
+   "name": "ArcadeSnakeAsset02_458",
+   "stops": [
+    2,
+    4
+   ]
+  },
+  "749": {
+   "frames": 1,
+   "full": "game_asset_fla.CleanerIcon_559",
+   "id": 749,
+   "lib": "game_asset",
+   "name": "CleanerIcon_559",
+   "stops": [
+    0
+   ]
+  },
+  "756": {
+   "frames": 13,
+   "full": "ClearRoomPopupAnimation",
+   "id": 756,
+   "lib": "game_asset",
+   "name": "ClearRoomPopupAnimation",
+   "stops": [
+    13
+   ]
+  },
+  "787": {
+   "frames": 17,
+   "full": "ConvertConfirmationAnim",
+   "id": 787,
+   "lib": "game_asset",
+   "name": "ConvertConfirmationAnim",
+   "stops": [
+    17
+   ]
+  },
+  "790": {
+   "frames": 17,
+   "full": "CookIcon",
+   "id": 790,
+   "lib": "game_asset",
+   "name": "CookIcon",
+   "stops": [
+    0,
+    17
+   ]
+  },
+  "793": {
+   "frames": 11,
+   "full": "CorrectIconAnim",
+   "id": 793,
+   "lib": "game_asset",
+   "name": "CorrectIconAnim",
+   "stops": [
+    11
+   ]
+  },
+  "831": {
+   "frames": 53,
+   "full": "ClawMachine01B",
+   "id": 831,
+   "lib": "indoor_asset",
+   "name": "ClawMachine01B",
+   "stops": [
+    1,
+    3,
+    53
+   ]
+  },
+  "836": {
+   "frames": 53,
+   "full": "ClawMachine02B",
+   "id": 836,
+   "lib": "indoor_asset",
+   "name": "ClawMachine02B",
+   "stops": [
+    1,
+    3,
+    53
+   ]
+  },
+  "841": {
+   "frames": 53,
+   "full": "ClawMachine01",
+   "id": 841,
+   "lib": "indoor_asset",
+   "name": "ClawMachine01",
+   "stops": [
+    1,
+    3,
+    53
+   ]
+  },
+  "845": {
+   "frames": 53,
+   "full": "ClawMachine02",
+   "id": 845,
+   "lib": "indoor_asset",
+   "name": "ClawMachine02",
+   "stops": [
+    1,
+    3,
+    53
+   ]
+  },
+  "875": {
+   "frames": 11,
+   "full": "IncorrectIconAnim",
+   "id": 875,
+   "lib": "game_asset",
+   "name": "IncorrectIconAnim",
+   "stops": [
+    11
+   ]
+  },
+  "891": {
+   "frames": 88,
+   "full": "DailyQuizPopUpAnim",
+   "id": 891,
+   "lib": "game_asset",
+   "name": "DailyQuizPopUpAnim",
+   "stops": [
+    88
+   ]
+  },
+  "917": {
+   "frames": 8,
+   "full": "DeliveryShareAnim",
+   "id": 917,
+   "lib": "game_asset",
+   "name": "DeliveryShareAnim",
+   "stops": [
+    8
+   ]
+  },
+  "919": {
+   "frames": 22,
+   "full": "indoor_asset_fla.DoorAnimation_763",
+   "id": 919,
+   "lib": "indoor_asset",
+   "name": "DoorAnimation_763",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "930": {
+   "frames": 20,
+   "full": "indoor_asset_fla.DoorAnimation2_818",
+   "id": 930,
+   "lib": "indoor_asset",
+   "name": "DoorAnimation2_818",
+   "stops": [
+    1,
+    20
+   ]
+  },
+  "938": {
+   "frames": 20,
+   "full": "indoor_asset_fla.DarkWoodDoubleDoorsAnim_824",
+   "id": 938,
+   "lib": "indoor_asset",
+   "name": "DarkWoodDoubleDoorsAnim_824",
+   "stops": [
+    1,
+    20
+   ]
+  },
+  "940": {
+   "frames": 13,
+   "full": "DishPopupAnim",
+   "id": 940,
+   "lib": "game_asset",
+   "name": "DishPopupAnim",
+   "stops": [
+    13
+   ]
+  },
+  "945": {
+   "frames": 22,
+   "full": "indoor_asset_fla.DoorAnimationMedieval_772",
+   "id": 945,
+   "lib": "indoor_asset",
+   "name": "DoorAnimationMedieval_772",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "951": {
+   "frames": 22,
+   "full": "indoor_asset_fla.DoorGreenAnimation_780",
+   "id": 951,
+   "lib": "indoor_asset",
+   "name": "DoorGreenAnimation_780",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "957": {
+   "frames": 22,
+   "full": "indoor_asset_fla.DoorRedAnimation_784",
+   "id": 957,
+   "lib": "indoor_asset",
+   "name": "DoorRedAnimation_784",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "963": {
+   "frames": 22,
+   "full": "indoor_asset_fla.DoorGlassAnimation_788",
+   "id": 963,
+   "lib": "indoor_asset",
+   "name": "DoorGlassAnimation_788",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "969": {
+   "frames": 22,
+   "full": "indoor_asset_fla.DoorBrownAnimation_792",
+   "id": 969,
+   "lib": "indoor_asset",
+   "name": "DoorBrownAnimation_792",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "975": {
+   "frames": 22,
+   "full": "DoorSolidGlassnAnimation",
+   "id": 975,
+   "lib": "indoor_asset",
+   "name": "DoorSolidGlassnAnimation",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "981": {
+   "frames": 22,
+   "full": "DoorNorenAnimation",
+   "id": 981,
+   "lib": "indoor_asset",
+   "name": "DoorNorenAnimation",
+   "stops": [
+    1,
+    22
+   ]
+  },
+  "983": {
+   "frames": 22,
+   "full": "DoorwayAnimation",
+   "id": 983,
+   "lib": "indoor_asset",
+   "name": "DoorwayAnimation",
+   "stops": [
+    1,
+    22
+   ]
+  }
+ },
+ "generatedBy": "tools/gen-anim-classes.py",
+ "ids": [
+  "33",
+  "45",
+  "49",
+  "71",
+  "74",
+  "188",
+  "189",
+  "196",
+  "245",
+  "251",
+  "264",
+  "282",
+  "285",
+  "339",
+  "346",
+  "350",
+  "353",
+  "370",
+  "425",
+  "459",
+  "489",
+  "506",
+  "510",
+  "635",
+  "643",
+  "652",
+  "668",
+  "675",
+  "710",
+  "749",
+  "756",
+  "787",
+  "790",
+  "793",
+  "831",
+  "836",
+  "841",
+  "845",
+  "875",
+  "891",
+  "917",
+  "919",
+  "930",
+  "938",
+  "940",
+  "945",
+  "951",
+  "957",
+  "963",
+  "969",
+  "975",
+  "981",
+  "983",
+  "1000",
+  "1008",
+  "1018",
+  "1023",
+  "1029",
+  "1035",
+  "1038",
+  "1040",
+  "1095",
+  "1096",
+  "1099",
+  "1104",
+  "1142",
+  "1152",
+  "1172",
+  "1216",
+  "1221",
+  "1232",
+  "1244",
+  "1245",
+  "1456",
+  "1577",
+  "1588",
+  "1590",
+  "1642",
+  "1648",
+  "1657",
+  "1660",
+  "1669",
+  "1674",
+  "1680",
+  "1683",
+  "1696",
+  "1699",
+  "1710",
+  "1713",
+  "1716",
+  "1719",
+  "1721",
+  "1723",
+  "1730",
+  "1732",
+  "1734",
+  "1736",
+  "1738",
+  "1740",
+  "1749",
+  "1750",
+  "1751",
+  "1756",
+  "1761",
+  "1763",
+  "1765",
+  "1767",
+  "1768",
+  "1773",
+  "1781",
+  "1785",
+  "1794",
+  "1810",
+  "1816",
+  "1838",
+  "1842",
+  "1885",
+  "1894",
+  "1895",
+  "1899",
+  "1903",
+  "1912",
+  "1933",
+  "1968",
+  "1969",
+  "1973",
+  "1985",
+  "1986",
+  "1995",
+  "1997",
+  "2001",
+  "2038",
+  "2039",
+  "2043",
+  "2079",
+  "2119",
+  "2134",
+  "2163",
+  "2204",
+  "2215",
+  "2247",
+  "2254",
+  "2259",
+  "2277",
+  "2295",
+  "2296",
+  "2301",
+  "2308",
+  "2309",
+  "2322",
+  "2334",
+  "2345",
+  "2347",
+  "2348",
+  "2354",
+  "2357",
+  "2367",
+  "2377",
+  "2380",
+  "2385",
+  "2386",
+  "2394",
+  "2407",
+  "2429",
+  "2447",
+  "2476",
+  "2483",
+  "2493",
+  "2497",
+  "2522",
+  "2526",
+  "2529",
+  "2535",
+  "2539",
+  "2544",
+  "2552",
+  "2561",
+  "2585",
+  "2603",
+  "2612",
+  "2622",
+  "2647",
+  "2656",
+  "2831",
+  "2834"
+ ],
+ "names": [
+  "ArcadeAssetBlue01",
+  "ArcadeAssetBlue02",
+  "ArcadeShareButtonAsset",
+  "ArcadeSnakeAsset01_457",
+  "ArcadeSnakeAsset02_458",
+  "AwardPopUpAnim",
+  "AwardPopUp_378",
+  "AwardUiAnim",
+  "BankAgreementPopup",
+  "BankAgreementPopupSuperRewards",
+  "BankMenuAmountPopup",
+  "BankMenuPfCashPopup",
+  "BankMenuPopup",
+  "BlackSheepPopupAnim",
+  "BlackSheepRewardPopupAnim",
+  "BlackSheepTextPopupAnim",
+  "BookmarkPopUpAnim",
+  "ButtonCashBlinking",
+  "ButtonDoneIcon_764",
+  "ButtonHireIcon",
+  "ButtonOkIcon_173",
+  "BuyAvatarUIAnim",
+  "BuyCashAvatarUIAnim",
+  "BuyDishPopupAnim",
+  "CancelDeliveryAnim",
+  "CashMessageAnim",
+  "ClawMachine01",
+  "ClawMachine01B",
+  "ClawMachine02",
+  "ClawMachine02B",
+  "CleanerIcon_559",
+  "ClearRoomPopupAnimation",
+  "ClockAnimation_367",
+  "ConvertConfirmationAnim",
+  "CookIcon",
+  "CorrectIconAnim",
+  "DailyQuizPopUpAnim",
+  "DarkWoodDoubleDoorsAnim_824",
+  "DeliveryShareAnim",
+  "DishLevel",
+  "DishPopupAnim",
+  "DoorAnimation2_818",
+  "DoorAnimationMedieval_772",
+  "DoorAnimation_763",
+  "DoorBrownAnimation_792",
+  "DoorGlassAnimation_788",
+  "DoorGreenAnimation_780",
+  "DoorNorenAnimation",
+  "DoorRedAnimation_784",
+  "DoorSolidGlassnAnimation",
+  "DoorwayAnimation",
+  "DoubleGlassDoorAnim_846",
+  "DoubleSaloonDoorAnim",
+  "DrinkFridgeAnim1",
+  "DrinkFridgeAnim2",
+  "DrinkFridgeVdayAnim1_605",
+  "DrinkFridgeVdayAnim2_603",
+  "DrinkShelf01",
+  "DrinkShelf02",
+  "EarningsPopupAnim",
+  "EarningsPopupAnim2",
+  "EmailPopupAnim2",
+  "EmployeeInstructionPanelPopup",
+  "FestiveDrinkFridgeAnim1",
+  "FestiveDrinkFridgeAnim2",
+  "FirstFriendVisitBonus",
+  "FirstFriendVisitBonusAnim",
+  "FolderIcon_768",
+  "FreeBonus",
+  "FreeBonusAnim",
+  "FreeBonusAnim2",
+  "FriendsBonusPopupAnim",
+  "FriendsInvitePopUpAnim",
+  "GardenToolTip",
+  "GenericPopupAnim",
+  "GenericRewardPopupAnim",
+  "GenericTextBoxAnim",
+  "GiftInvitePopupAnim",
+  "GingerbreadDoubleDoorAnim",
+  "GourmetPointPopupAnim",
+  "HalloweenDoorAnimation",
+  "HalloweenStove01Down",
+  "HalloweenStove01Up",
+  "HappinessAnim",
+  "HarvestMenu",
+  "HarvestMenuAnim",
+  "HarvestPopupAnim",
+  "HelpPopup",
+  "HelpPopupLarge",
+  "HirePanelPopup",
+  "IncorrectIconAnim",
+  "IngredientMenuAnim",
+  "IngredientMenuAnim2",
+  "IngredientMenuSaleAnim",
+  "InviteGiftMailPopup",
+  "ItemInfoPopupAnim",
+  "LanguageSelectPanelPopup",
+  "LevelUpPopUp",
+  "Lock_535",
+  "MailClientPopUpAnim",
+  "MenuUiPopup",
+  "MetalDoubleDoorsAnim_841",
+  "MoneyBill_363",
+  "MoneyMessageAnim",
+  "MoroccanDoorAnimation",
+  "MusicPopupAnim",
+  "MusicPurchaseAnim",
+  "NetPromoterRatingAnim",
+  "NewsletterMessageAnim",
+  "NewsletterMessageAnim2",
+  "NextLevelPopupAnim",
+  "OptInMenuAnim",
+  "OutsideAreaPopupAnim",
+  "PerkContainer",
+  "PfCashConfirmAnim",
+  "PfCashIngredientConfirmAnim",
+  "PfPresentAnim",
+  "PhotoCoverPermissionAnim",
+  "PhotoPermissionAnim",
+  "PhotoPopupAnim",
+  "PinballCrazyPlanet01",
+  "PinballCrazyPlanet02",
+  "PlayfishMessageAnim",
+  "PleaseWait",
+  "PopularityPopupAnim",
+  "PostBox01",
+  "PostBox02",
+  "QuizWinnings",
+  "RatingsPopupAnim",
+  "ReadMessageAnim",
+  "RedRetailDoubleDoorsAnim_835",
+  "RestaurantIcon_545",
+  "RestaurantInstructionPanelPopup",
+  "RetryPopupAnim",
+  "SackPanelPopup",
+  "SalePopupAnim",
+  "SaveTextBoxAnim",
+  "SearchIcon",
+  "SecureTradeAcceptanceAnim",
+  "SecureTradeMessageAnim",
+  "SeedAnim_230",
+  "SeedPopupAnim",
+  "SellPopUpAnim",
+  "ShoutPopupAnim",
+  "SlotmachineAsset2_1240",
+  "SlotmachineAsset_1237",
+  "SpaceDoorAnimation",
+  "Status",
+  "Stove01Down_476",
+  "Stove01Up_474",
+  "Stove03Down_551",
+  "Stove03Up_549",
+  "Stove04Down_504",
+  "Stove04Up_497",
+  "Stove05Down_508",
+  "Stove05Up_510",
+  "Stove06Down_514",
+  "Stove06Up_515",
+  "Stove07Down_526",
+  "Stove07Up_530",
+  "Stove08Down_533",
+  "Stove08Up_534",
+  "Stove09Down_537",
+  "Stove09Up_538",
+  "Stove10Up",
+  "Stove11Down_489",
+  "Stove11Up_486",
+  "Stove13Up",
+  "Stove14Down_518",
+  "Stove14Up_521",
+  "StoveRedBaseDown_460",
+  "StoveRedBaseUp_467",
+  "TradeConfirmationPopup",
+  "TradePopupAnim",
+  "Tree1",
+  "Tree2",
+  "TutorialToolTip",
+  "VdayDoorsAnim_830",
+  "WaitorIcon",
+  "WhatIsPlayfishCashPopup",
+  "WindowInside10",
+  "WindowInside11",
+  "WishingWellAsset_60",
+  "WriteMessageAnim",
+  "pirateDoorAnimation_800"
+ ],
+ "proof": "simbol dengan aksi framescript (stop) + map class->id library.json",
+ "scripts": 311,
+ "source": "original/bundle-capture/_swflib_*.swf_framescripts.json.bin",
+ "total": 185
+}

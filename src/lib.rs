@@ -2,7 +2,7 @@
 //! Tanpa dependensi: parser JSON mini, flattener path (M/L/Q/C), tessellasi fan.
 //! Semua koordinat tetap dalam ruang shape asli; transform dikerjakan shader.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Clone)]
 struct Sub {
@@ -75,6 +75,19 @@ static mut SPRITES: Option<HashMap<String, Spr>> = None;
 static mut CLASSES: Option<HashMap<String, String>> = None;
 /// frameRate library (fps) untuk memilih frame dari jam animasi.
 static mut RATE: f32 = 25.0;
+/// Kelas yang TERBUKTI animasi (punya framescript di library asli). Sprite
+/// 2..8 frame di data asli mayoritas varian bentuk/arah, jadi hanya kelas di
+/// set ini yang diberi frame dari jam animasi walau jumlah frame-nya kecil.
+static mut ANIM: Option<HashSet<String>> = None;
+
+fn anims() -> &'static mut HashSet<String> {
+    unsafe {
+        if ANIM.is_none() {
+            ANIM = Some(HashSet::new());
+        }
+        ANIM.as_mut().unwrap()
+    }
+}
 
 fn sprites() -> &'static mut HashMap<String, Spr> {
     unsafe {
@@ -1232,11 +1245,12 @@ fn build(txt: &str, frame_ms: f64) -> u32 {
             Some(f) => f.max(0.0) as u32,
             None => {
                 let n = sprites().get(&id).map(|s| s.frames.len()).unwrap_or(1).max(1);
-                // Hanya sprite ber-frame banyak yang benar-benar animasi (pintu 36,
-                // kompor 20, ...). Sprite 2..8 frame di data asli adalah varian
-                // bentuk/arah (kursi 4 arah, meja 2 varian); memilihnya dari jam
-                // animasi membuat kursi berubah bentuk tiap tick.
-                if n >= 9 {
+                // Animasi menurut jam hanya untuk sprite ber-frame banyak (pintu 36,
+                // kompor 20) ATAU kelas yang punya framescript (tools/gen-anim-classes.py).
+                // Sprite 2..8 frame lain adalah varian bentuk/arah (kursi 4 arah,
+                // meja 2 varian); memilihnya dari jam membuat kursi berubah bentuk.
+                let proven = anims().contains(&id) || anims().contains(key);
+                if n >= 9 || proven {
                     let rate = unsafe { RATE } as f64;
                     ((frame_ms.max(0.0) / 1000.0 * rate) as u32) % n as u32
                 } else {
@@ -1248,6 +1262,21 @@ fn build(txt: &str, frame_ms: f64) -> u32 {
         emit_char(&id, &base, &mut tris, 0, frame);
     }
     tris
+}
+
+/// Daftar kelas beranimasi terbukti, satu nama per baris (nama ternormalisasi
+/// atau ber-namespace). Dipanggil app.js setelah library dimuat.
+#[no_mangle]
+pub extern "C" fn rc_set_anims(ptr: *const u8, len: usize) {
+    let txt = unsafe { std::str::from_utf8(std::slice::from_raw_parts(ptr, len)).unwrap_or("") };
+    let set = anims();
+    set.clear();
+    for line in txt.lines() {
+        let t = line.trim();
+        if !t.is_empty() {
+            set.insert(t.to_string());
+        }
+    }
 }
 
 /// Scene statis (frame 0). Kompatibel dengan pemanggil lama.
