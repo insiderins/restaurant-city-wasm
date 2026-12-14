@@ -53,20 +53,16 @@
 
 #rc-preloader .pf-bg{ left:0; top:0; width:760px; height:600px; background:#fff }
 
-#rc-preloader .pf-banner{
-  left:110px; top:300px; width:500px; height:150px;
-  background:url(banner.svg) center/100% 100% no-repeat;
-}
+#rc-preloader .pf-banner{ display:none }
 
 /* gelombang: container di (-2.05, +2.95) = (377.95, 302.95); 2 tile 1000.2x129.55 */
-#rc-preloader .pf-wave{ position:absolute; left:377.95px; top:302.95px; width:0; height:0 }
-#rc-preloader .pf-wave i{
-  position:absolute; top:-64.775px; width:1000.2px; height:129.55px;
-  background:url(wave.svg) 0 0/1000.2px 129.55px no-repeat;
+#rc-preloader .pf-wave{ position:absolute; left:0; right:0; top:302.95px; height:0 }
+#rc-preloader .pf-wave i:nth-child(1){
+  position:absolute; left:-1000.2px; top:-64.775px; width:4000.8px; height:129.55px;
+  background:url(wave.svg) 0 0/1000.2px 129.55px repeat-x;
   animation:pf-wave-scroll var(--pf-scroll) linear infinite;
 }
-#rc-preloader .pf-wave i:nth-child(1){ left:-1000.2px }
-#rc-preloader .pf-wave i:nth-child(2){ left:0px }
+#rc-preloader .pf-wave i:nth-child(2){ display:none }
 @keyframes pf-wave-scroll{
   from{ transform:translateX(0) }
   to  { transform:translateX(-1000.2px) }

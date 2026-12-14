@@ -1,239 +1,261 @@
-/* wardrobe.js — panel Penampilan staf: rambut, topi, outfit, warna kulit.
- *
- * Sumber data nyata:
- *   RC_AVATAR.hairs / .hats / .outfits / .skins  (mesh & kelas tekstur asli, lihat avatar-sheet.js)
- *   sim.state.staff[]  -> look {hair,hat,outfit,skin} disimpan bersama save
- *
- * Renderer memanggil avatar dengan seed = id staf, jadi panel cukup memanggil
- * RC_AVATAR.setLook(id, look) dan preview ikut berubah tanpa reload.
+/* wardrobe.js — layar "Employee Outfit" ala Restaurant City asli (1000438826.jpg).
+ * Menggunakan RC_AVATAR (hairs, hats, outfits, skins) dan sim.state.staff[].look.
+ * API: window.RC_WARDROBE = { open, openFor, close, toggle, isOpen }
  */
 (() => {
   'use strict';
 
-  let el = null;
-  let open = false;
-  let watch = 0;
-  let lastSig = '';
+  let root = null, openState = false, staffId = null, cat = 'shirt', subTab = 'shop', page = 0, rot = 0;
 
   const sim = () => window.RC_SIM && window.RC_SIM.sim;
   const av = () => window.RC_AVATAR;
-  const pretty = (n) => String(n).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/(\d+)/g, ' $1').replace(/\bHat (\d+)\b/, 'Topi $1').replace(/^hair/i, 'Rambut ').trim();
 
-  function toast(msg) {
-    if (window.RC_PANEL_KIT && window.RC_PANEL_KIT.toast) window.RC_PANEL_KIT.toast(msg);
-    else if (window.RC_GARDEN && window.RC_GARDEN.toast) window.RC_GARDEN.toast(msg);
+  const css = document.createElement('style');
+  css.id = 'rc-wardrobe-style';
+  css.textContent = `
+  #rc-wardrobe{
+    position:fixed;inset:0;z-index:60;display:none;flex-direction:column;justify-content:space-between;
+    background:linear-gradient(180deg,#b4b4b4 0%,#c7c7c7 52%,#f4f4f4 86%);
+    font-family:var(--rc-hfont,"Trebuchet MS",sans-serif);user-select:none;
   }
+  #rc-wardrobe.on{display:flex}
+  .rc-wd-top{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 24px 0}
+  .rc-wd-title{flex:1;text-align:center;font-size:28px;color:#fff;text-shadow:var(--rc-hstroke);margin-top:4px}
+  .rc-wd-portbox{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .rc-wd-port{width:64px;height:60px;background:#fff;border:3px solid #8c9094;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.25);display:grid;place-items:center}
+  .rc-wd-port canvas{width:56px;height:52px}
+  .rc-wd-pname{font-size:13px;color:#555;font-weight:700}
 
-  function currentLook(staff) {
-    const base = (staff.look && typeof staff.look === 'object') ? staff.look : {};
-    return {
-      hair: base.hair || (av() && av().hairs ? av().hairs[0] : 'hair01'),
-      hat: base.hat !== undefined ? base.hat : '',
-      outfit: Number.isInteger(base.outfit) ? base.outfit : 0,
-      skin: base.skin || (av() && av().skins ? av().skins[0] : '#f6d0a6'),
-    };
+  .rc-wd-stage{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;position:relative}
+  .rc-wd-rot{width:54px;height:40px;border:0;background:none;cursor:pointer;font-size:34px;color:#fff;text-shadow:var(--rc-hstroke);transition:transform .12s}
+  .rc-wd-rot:hover{transform:scale(1.15)}
+  .rc-wd-preview{width:176px;height:190px;display:grid;place-items:center;position:relative}
+  .rc-wd-preview canvas{width:168px;height:184px;transition:transform .2s}
+  .rc-wd-cam{position:absolute;right:calc(50% - 145px);top:42%;width:42px;height:42px;border:0;background:none;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+  .rc-wd-cam img{width:100%;height:100%;object-fit:contain}
+
+  .rc-wd-bottom{position:relative;width:min(760px,calc(100vw - 24px));margin:0 auto 12px}
+  .rc-wd-bar-top{display:flex;align-items:flex-end;justify-content:space-between;padding:0 12px;margin-bottom:-6px;position:relative;z-index:2}
+  .rc-wd-subs{display:flex;gap:6px;align-items:flex-end}
+  .rc-wd-sub{
+    height:34px;padding:0 10px;border-radius:8px 8px 0 0;border:2.5px solid #7c8084;border-bottom:0;
+    background:linear-gradient(#f5f5f5,#dcdcdc);cursor:pointer;font-size:13px;color:#fff;text-shadow:var(--rc-hstroke);
   }
-
-  function apply(staff, patch) {
-    const look = { ...currentLook(staff), ...patch };
-    staff.look = look;
-    if (av() && av().setLook) av().setLook(staff.id, look);
-    if (window.RC_SIM && window.RC_SIM.save) window.RC_SIM.save();
-    render();
-    return look;
+  .rc-wd-sub.on{background:linear-gradient(#fff,#ffe58f);border-color:#d99a16}
+  .rc-wd-cats{display:flex;gap:8px;align-items:center}
+  .rc-wd-cat{
+    width:46px;height:44px;border-radius:50%;border:3px solid #8c9094;background:linear-gradient(#fff,#e4e6e8);
+    cursor:pointer;display:grid;place-items:center;font-size:12px;font-weight:700;color:#3b2a1e;
+    box-shadow:0 2px 6px rgba(0,0,0,.2);
   }
+  .rc-wd-cat.on{border-color:#f0a518;background:linear-gradient(#fff7d1,#ffd659);box-shadow:0 0 0 3px #fff,0 0 12px rgba(240,165,24,.7)}
+  .rc-wd-rbtns{display:flex;gap:8px;align-items:center}
+  .rc-wd-uniform{height:44px;padding:0 12px;border-radius:8px;border:3px solid #7d1919;background:linear-gradient(#e83e3e,#b81f1f);color:#fff;font-size:14px;cursor:pointer;text-shadow:0 1.5px 0 #500;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+  .rc-wd-done{height:44px;padding:0 20px;border-radius:8px;border:3px solid #2e6b14;background:linear-gradient(#7fe043,#4ea822);color:#fff;font-size:20px;cursor:pointer;text-shadow:0 2px 0 #24520e;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 
-  function style() {
-    if (document.getElementById('rc-wstyle')) return;
-    const s = document.createElement('style');
-    s.id = 'rc-wstyle';
-    s.textContent = `
-      .rc-wpanel{position:fixed;left:18px;top:70px;bottom:18px;width:340px;max-width:92vw;z-index:62;display:none;
-        flex-direction:column;background:#1b1712f5;border:1px solid #6b5836;border-radius:14px;box-shadow:0 18px 50px #000a;
-        color:#f3e8d2;font:13px/1.4 system-ui,sans-serif;overflow:hidden}
-      .rc-wpanel.is-open{display:flex}
-      .rc-whead{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#2a2318;border-bottom:1px solid #4c3f26}
-      .rc-whead b{font-size:13px}
-      .rc-wclose{margin-left:auto;background:none;border:0;color:#d8c9a8;font-size:20px;line-height:1;cursor:pointer}
-      .rc-wbody{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:10px}
-      .rc-wcard{border:1px solid #4c3f26;border-radius:10px;background:#241e15;padding:8px}
-      .rc-wtop{display:flex;gap:10px;align-items:center;margin-bottom:6px}
-      .rc-wtop canvas{width:72px;height:72px;background:#171310;border-radius:8px;border:1px solid #3a3020}
-      .rc-wname{font-weight:600;font-size:12px}
-      .rc-wrole{font-size:11px;color:#b8a888}
-      .rc-wrow{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 6px}
-      .rc-wlab{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:#9d8f74}
-      .rc-wchip{font:11px system-ui;padding:3px 7px;border-radius:7px;border:1px solid #4c3f26;background:#2b2418;color:#e8dcc4;cursor:pointer}
-      .rc-wchip[aria-pressed="true"]{border-color:#c89a3f;background:#4a3a1c;color:#ffe6a8}
-      .rc-wfoot{padding:8px 12px;border-top:1px solid #4c3f26;font-size:11px;color:#b8a888;background:#221c13}
-    `;
-    document.head.appendChild(s);
+  .rc-wd-dock{
+    background:linear-gradient(180deg,#ffffff 0%,#ece9ec 100%);
+    border:3px solid #a6abae;border-radius:18px;box-shadow:inset 0 2px 0 #fff,0 6px 18px rgba(0,0,0,.28);
+    padding:12px;display:flex;align-items:center;gap:10px;
   }
-
-  function chip(label, pressed, onClick) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'rc-wchip';
-    b.textContent = label;
-    b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-    b.addEventListener('click', onClick);
-    return b;
+  .rc-wd-nav{flex:none;width:30px;height:86px;border-radius:8px;border:2px solid #9c6a09;background:linear-gradient(#f5c73d,#e39b14);cursor:pointer;display:grid;place-items:center}
+  .rc-wd-nav:disabled{background:linear-gradient(#e0e0e0,#c5c5c5);border-color:#9e9e9e;opacity:.6;cursor:default}
+  .rc-wd-grid{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,66px);gap:8px}
+  .rc-wd-item{
+    position:relative;border-radius:10px;border:2.5px solid #7d8084;background:linear-gradient(#f7f7f7,#dcdedf);
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px;
+    transition:transform .1s,border-color .1s;
   }
+  .rc-wd-item:hover{transform:translateY(-2px);border-color:#f0a518}
+  .rc-wd-item.on{border-color:#4ea822;background:linear-gradient(#e8ffd9,#c5f2aa)}
+  .rc-wd-swatch{width:34px;height:30px;border-radius:6px;border:2px solid #3b2a1e;display:grid;place-items:center;font-size:15px}
+  .rc-wd-price{font-size:12px;color:#fff;text-shadow:var(--rc-hstroke);margin-top:2px}
+  .rc-wd-new{position:absolute;top:2px;left:4px;background:#ffd43b;color:#3b2a1e;font-size:9px;font-weight:900;padding:1px 4px;border-radius:4px;border:1px solid #8a6400}
+  `;
 
-  function preview(staff, look) {
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 96;
-    const draw = (tries) => {
-      const sprite = av() && av().sprite ? av().sprite(staff.role || 'waiter', staff.id) : null;
-      if (!sprite) {
-        if (tries < 12) setTimeout(() => draw(tries + 1), 120);
-        return;
-      }
-      const c = cv.getContext('2d');
-      c.clearRect(0, 0, 96, 96);
-      c.drawImage(sprite, 4, 4, 88, 88);
-    };
-    draw(0);
-    return cv;
-  }
-
-  const sig = () => {
+  function currentStaff() {
     const s = sim();
-    const staff = (s && s.state.staff) || [];
-    return staff.map((a) => a.id + ':' + (a.look ? JSON.stringify(a.look) : '-')).join(',');
-  };
+    const list = (s && s.state && s.state.staff) || [];
+    if (!list.length) return null;
+    return list.find(v => v.id === staffId) || list[0];
+  }
+
+  function itemsForCat() {
+    const A = av();
+    if (cat === 'hat') {
+      const hats = (A && A.hats) || ['Hat01', 'Hat02', 'Hat03', 'Hat04', 'Hat05', 'Hat06'];
+      return [{ id: '', label: 'Tanpa Topi', price: 0, color: '#ddd' }].concat(
+        hats.map((h, i) => ({ id: h, label: h, price: i < 2 ? 0 : 150 + i * 50, color: ['#4a90e2', '#e85a71', '#f4c742', '#6ec23d', '#9b59b6', '#e67e22'][i % 6], isNew: i >= 3 }))
+      );
+    }
+    if (cat === 'hair') {
+      const hairs = (A && A.hairs) || ['hair01', 'hair02', 'hair03', 'hair04', 'hair05', 'hair06'];
+      return hairs.map((h, i) => ({ id: h, label: h, price: 0, color: ['#3b2a1e', '#8b5a2b', '#d4a04a', '#c0392b', '#2c3e50', '#7f8c8d'][i % 6] }));
+    }
+    if (cat === 'skin') {
+      const skins = (A && A.skins) || ['#f6d0a6', '#eab990', '#c88b5b', '#8d5524', '#ffe0bd'];
+      return skins.map((c, i) => ({ id: c, label: 'Kulit ' + (i + 1), price: 0, color: c }));
+    }
+    // shirt / outfit
+    const outfits = (A && A.outfits) || [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    const palette = ['#39a9db', '#e84a7a', '#f7f7f7', '#2b2b2b', '#e85d3f', '#72c949', '#9b59b6', '#f4c742', '#1abc9c', '#34495e', '#d35400', '#e74c3c'];
+    return outfits.map((o, i) => ({
+      id: typeof o === 'object' ? (o.id ?? i) : o,
+      label: (o && o.name) || ('Outfit ' + (i + 1)),
+      price: i < 2 ? 0 : (i * 100),
+      color: palette[i % palette.length],
+      isNew: i >= 6,
+    }));
+  }
 
   function render() {
-    const s = sim();
-    lastSig = sig();
-    const box = el && el.querySelector('#rc-wbody');
-    if (!s || !box) return;
-    box.textContent = '';
-    const staff = s.state.staff || [];
-    if (!staff.length) {
-      const p = document.createElement('div');
-      p.className = 'rc-wlab';
-      p.textContent = 'Belum ada staf.';
-      box.appendChild(p);
-      return;
-    }
-    const A = av() || {};
-    for (const a of staff) {
-      const look = currentLook(a);
-      const card = document.createElement('div');
-      card.className = 'rc-wcard';
-      const top = document.createElement('div');
-      top.className = 'rc-wtop';
-      top.appendChild(preview(a, look));
-      const meta = document.createElement('div');
-      meta.innerHTML = '<div class="rc-wname"></div><div class="rc-wrole"></div>';
-      meta.querySelector('.rc-wname').textContent = a.name || ('Staf ' + a.id);
-      meta.querySelector('.rc-wrole').textContent = (a.role || 'waiter') + ' · id ' + a.id;
-      top.appendChild(meta);
-      card.appendChild(top);
+    if (!root) return;
+    const st = currentStaff();
+    if (!st) return;
+    staffId = st.id;
+    root.querySelector('.rc-wd-pname').textContent = st.name || 'Pegawai';
 
-      const mkRow = (label, values, isOn, make) => {
-        const lab = document.createElement('div');
-        lab.className = 'rc-wlab';
-        lab.textContent = label;
-        const row = document.createElement('div');
-        row.className = 'rc-wrow';
-        for (const v of values) {
-          const on = isOn(v);
-          row.appendChild(chip(make ? make(v) : pretty(v), on, () => {
-            apply(a, v === null && label === 'Topi' ? { hat: '' } : { [row.dataset.key]: v });
-          }));
+    const look = st.look || {};
+    const items = itemsForCat();
+    const PER = 12;
+    const pages = Math.max(1, Math.ceil(items.length / PER));
+    if (page >= pages) page = pages - 1;
+    const vis = items.slice(page * PER, page * PER + PER);
+
+    const grid = root.querySelector('.rc-wd-grid');
+    grid.innerHTML = '';
+    for (const it of vis) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const active = (cat === 'hat' && (look.hat || '') === it.id)
+        || (cat === 'hair' && look.hair === it.id)
+        || (cat === 'skin' && look.skin === it.id)
+        || (cat === 'shirt' && Number(look.outfit || 0) === Number(it.id));
+      btn.className = 'rc-wd-item' + (active ? ' on' : '');
+      btn.title = it.label;
+      btn.innerHTML = `
+        ${it.isNew ? '<span class="rc-wd-new">NEW!</span>' : ''}
+        <div class="rc-wd-swatch" style="background:${it.color}">${cat === 'hat' ? '🎩' : cat === 'hair' ? '💇' : cat === 'skin' ? '' : '👕'}</div>
+        <div class="rc-wd-price">${it.price === 0 ? 'Free' : it.price}</div>
+      `;
+      btn.addEventListener('click', () => {
+        const s = sim();
+        if (it.price > 0 && s && s.state) {
+          if (s.state.coins < it.price) {
+            window.RC_PANEL_KIT?.toast?.('Koin tidak cukup');
+            return;
+          }
+          s.state.coins -= it.price;
         }
-        row.dataset.key = row.dataset.key || '';
-        return [lab, row];
-      };
-
-      // Rambut
-      const hairRow = document.createElement('div');
-      hairRow.className = 'rc-wrow';
-      for (const h of (A.hairs || [])) {
-        hairRow.appendChild(chip(pretty(h), look.hair === h, () => {
-          apply(a, { hair: h });
-          toast((a.name || 'Staf') + ' · ' + pretty(h));
-        }));
-      }
-      card.appendChild(Object.assign(document.createElement('div'), { className: 'rc-wlab', textContent: 'Rambut' }));
-      card.appendChild(hairRow);
-
-      // Topi
-      const hatRow = document.createElement('div');
-      hatRow.className = 'rc-wrow';
-      hatRow.appendChild(chip('Tanpa topi', !look.hat, () => { apply(a, { hat: '' }); toast('Topi dilepas'); }));
-      for (const h of (A.hats || [])) {
-        hatRow.appendChild(chip(pretty(h), look.hat === h, () => {
-          apply(a, { hat: h });
-          toast((a.name || 'Staf') + ' · ' + pretty(h));
-        }));
-      }
-      card.appendChild(Object.assign(document.createElement('div'), { className: 'rc-wlab', textContent: 'Topi' }));
-      card.appendChild(hatRow);
-
-      // Outfit
-      const outfitRow = document.createElement('div');
-      outfitRow.className = 'rc-wrow';
-      (A.outfits || []).forEach((o, i) => {
-        outfitRow.appendChild(chip('Set ' + (i + 1), look.outfit === i, () => {
-          apply(a, { outfit: i });
-          toast((a.name || 'Staf') + ' · outfit set ' + (i + 1));
-        }));
+        st.look = Object.assign({}, st.look || {});
+        if (cat === 'hat') st.look.hat = it.id;
+        else if (cat === 'hair') st.look.hair = it.id;
+        else if (cat === 'skin') st.look.skin = it.id;
+        else st.look.outfit = it.id;
+        if (av() && av().setLook) av().setLook(st.id, st.look);
+        window.RC_ORIG_HUD && window.RC_ORIG_HUD.refresh();
+        render();
       });
-      card.appendChild(Object.assign(document.createElement('div'), { className: 'rc-wlab', textContent: 'Outfit' }));
-      card.appendChild(outfitRow);
-
-      // Kulit
-      const skinRow = document.createElement('div');
-      skinRow.className = 'rc-wrow';
-      for (const sk of (A.skins || [])) {
-        const b = chip('', look.skin === sk, () => { apply(a, { skin: sk }); });
-        b.style.cssText += 'width:22px;height:22px;border-radius:50%;background:' + sk + ';padding:0';
-        b.title = sk;
-        skinRow.appendChild(b);
-      }
-      card.appendChild(Object.assign(document.createElement('div'), { className: 'rc-wlab', textContent: 'Warna kulit' }));
-      card.appendChild(skinRow);
-
-      box.appendChild(card);
+      grid.appendChild(btn);
     }
-    const foot = el.querySelector('#rc-wstat');
-    if (foot) {
-      const n = staff.filter((a) => a.look).length;
-      foot.textContent = staff.length + ' staf · ' + n + ' punya look kustom · tersimpan otomatis';
+
+    root.querySelector('#wd-prev').disabled = page <= 0;
+    root.querySelector('#wd-next').disabled = page >= pages - 1;
+    root.querySelectorAll('.rc-wd-cat').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
+    root.querySelectorAll('.rc-wd-sub').forEach(b => b.classList.toggle('on', b.dataset.sub === subTab));
+
+    if (av() && av().composer && av().sprite) {
+      try {
+        const seed = (st.role === 'cook' && Number.isFinite(window.RC_COOK_SEED)) ? window.RC_COOK_SEED : (st.id == null ? 1 : st.id);
+        const spr = av().sprite(st.role || 'waiter', seed);
+        if (spr) {
+          const pCv = root.querySelector('.rc-wd-port canvas');
+          pCv.getContext('2d').clearRect(0, 0, pCv.width, pCv.height);
+          pCv.getContext('2d').drawImage(spr, 0, 0, spr.width, spr.height * 0.52, 0, 0, pCv.width, pCv.height);
+
+          const mCv = root.querySelector('.rc-wd-preview canvas');
+          mCv.getContext('2d').clearRect(0, 0, mCv.width, mCv.height);
+          mCv.getContext('2d').drawImage(spr, 0, 0, spr.width, spr.height, 0, 0, mCv.width, mCv.height);
+          mCv.style.transform = `scaleX(${rot % 2 === 0 ? 1 : -1})`;
+        }
+      } catch (e) { /* abaikan */ }
     }
   }
 
   function build() {
-    if (el) return el;
-    style();
-    const wrap = document.createElement('div');
-    wrap.id = 'rc-wardrobe';
-    wrap.className = 'rc-wpanel';
-    wrap.innerHTML = '<div class="rc-whead"><b>Penampilan Staf</b><button type="button" class="rc-wclose" title="Tutup">&times;</button></div>' +
-      '<div id="rc-wbody" class="rc-wbody"></div><div id="rc-wstat" class="rc-wfoot"></div>';
-    document.body.appendChild(wrap);
-    el = wrap;
-    wrap.querySelector('.rc-wclose').addEventListener('click', close);
-    return wrap;
+    if (root) return;
+    document.head.appendChild(css);
+    root = document.createElement('div');
+    root.id = 'rc-wardrobe';
+    root.innerHTML = `
+      <div class="rc-wd-top">
+        <div style="width:70px"></div>
+        <div class="rc-wd-title">Employee Outfit</div>
+        <div class="rc-wd-portbox">
+          <div class="rc-wd-port"><canvas width="56" height="52"></canvas></div>
+          <div class="rc-wd-pname">Pegawai</div>
+        </div>
+      </div>
+      <div class="rc-wd-stage">
+        <button type="button" class="rc-wd-rot" id="wd-rotl" title="Putar kiri">&#8630;</button>
+        <div class="rc-wd-preview"><canvas width="168" height="184"></canvas></div>
+        <button type="button" class="rc-wd-rot" id="wd-rotr" title="Putar kanan">&#8631;</button>
+        <button type="button" class="rc-wd-cam" id="wd-cam" title="Foto"><img src="assets/ui/ButtonRoomPhoto.png" alt=""></button>
+      </div>
+      <div class="rc-wd-bottom">
+        <div class="rc-wd-bar-top">
+          <div class="rc-wd-subs">
+            <button type="button" class="rc-wd-sub" data-sub="new">NEW!</button>
+            <button type="button" class="rc-wd-sub on" data-sub="shop">SHOP</button>
+          </div>
+          <div class="rc-wd-cats">
+            <button type="button" class="rc-wd-cat" data-cat="hat" title="Topi">🎩</button>
+            <button type="button" class="rc-wd-cat on" data-cat="shirt" title="Baju">👕</button>
+            <button type="button" class="rc-wd-cat" data-cat="hair" title="Rambut">💇</button>
+            <button type="button" class="rc-wd-cat" data-cat="skin" title="Kulit">🎨</button>
+          </div>
+          <div class="rc-wd-rbtns">
+            <button type="button" class="rc-wd-uniform" id="wd-reset">Uniform</button>
+            <button type="button" class="rc-wd-done" id="wd-done">DONE</button>
+          </div>
+        </div>
+        <div class="rc-wd-dock">
+          <button type="button" class="rc-wd-nav" id="wd-prev"><img src="assets/ui/Arrow.png" width="16" alt="<"></button>
+          <div class="rc-wd-grid"></div>
+          <button type="button" class="rc-wd-nav" id="wd-next"><img src="assets/ui/ArrowRight.png" width="16" alt=">"></button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(root);
+
+    root.querySelector('#wd-done').addEventListener('click', close);
+    root.querySelector('#wd-rotl').addEventListener('click', () => { rot++; render(); });
+    root.querySelector('#wd-rotr').addEventListener('click', () => { rot++; render(); });
+    root.querySelector('#wd-cam').addEventListener('click', () => { window.RC_PHOTO && window.RC_PHOTO.open && window.RC_PHOTO.open(); });
+    root.querySelector('#wd-prev').addEventListener('click', () => { if (page > 0) { page--; render(); } });
+    root.querySelector('#wd-next').addEventListener('click', () => { page++; render(); });
+    root.querySelector('#wd-reset').addEventListener('click', () => {
+      const st = currentStaff();
+      if (!st) return;
+      st.look = {};
+      if (av() && av().setLook) av().setLook(st.id, st.look);
+      window.RC_ORIG_HUD && window.RC_ORIG_HUD.refresh();
+      render();
+    });
+    root.querySelectorAll('.rc-wd-cat').forEach(b => b.addEventListener('click', () => { cat = b.dataset.cat; page = 0; render(); }));
+    root.querySelectorAll('.rc-wd-sub').forEach(b => b.addEventListener('click', () => { subTab = b.dataset.sub; page = 0; render(); }));
   }
 
-  function openPanel() {
-    build().classList.add('is-open');
-    open = true;
+  function openFor(id) {
+    build();
+    staffId = id;
+    openState = true;
+    root.classList.add('on');
     render();
-    // Tutorial onboarding mengosongkan staf sementara; panel harus ikut segar
-    // saat staf di-hire lagi tanpa harus ditutup-buka manual.
-    if (!watch) {
-      watch = setInterval(() => {
-        if (open && sig() !== lastSig) render();
-      }, 500);
-    }
   }
-  function close() { open = false; if (watch) { clearInterval(watch); watch = 0; } if (el) el.classList.remove('is-open'); }
-  const toggle = () => (open ? close() : openPanel());
+  function open() { openFor(staffId); }
+  function close() { openState = false; if (root) root.classList.remove('on'); }
+  function toggle() { openState ? close() : open(); }
 
-  window.RC_WARDROBE = { open: openPanel, close, toggle, isOpen: () => open, render, currentLook, apply };
+  window.RC_WARDROBE = { open, openFor, close, toggle, isOpen: () => openState };
 })();

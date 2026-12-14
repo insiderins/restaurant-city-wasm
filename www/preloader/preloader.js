@@ -38,7 +38,7 @@
   // ---------------------------------------------------------------- ukuran stage
   // Stage asli 760x600 (scene PreloadingScene), diskalakan menutup viewport.
   function fit() {
-    var k = Math.max(window.innerWidth / 760, window.innerHeight / 600);
+    var k = Math.min(window.innerWidth / 760, window.innerHeight / 600);
     el.style.setProperty('--pf-k', k.toFixed(4));
   }
   fit();
