@@ -43,6 +43,43 @@
   let catalog = null;
   let sp = null;
   let hits = [];
+  let chefNameVal = '';
+  let restNameVal = '';
+  let activeField = null; // 'chef' | 'rest' | null
+
+  const nameInput = document.createElement('input');
+  nameInput.id = 'rc-wardrobe-name-input';
+  nameInput.type = 'text';
+  nameInput.autocomplete = 'off';
+  nameInput.spellcheck = false;
+  nameInput.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+  document.body.appendChild(nameInput);
+
+  function focusField(field) {
+    activeField = field;
+    nameInput.maxLength = field === 'chef' ? 16 : 24;
+    nameInput.value = field === 'chef' ? chefNameVal : restNameVal;
+    nameInput.focus({ preventScroll: true });
+    try { nameInput.setSelectionRange(nameInput.value.length, nameInput.value.length); } catch {}
+  }
+
+  nameInput.addEventListener('input', () => {
+    if (activeField === 'chef') chefNameVal = nameInput.value.slice(0, 16);
+    else if (activeField === 'rest') restNameVal = nameInput.value.slice(0, 24);
+  });
+  nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeField === 'chef') focusField('rest');
+      else { activeField = null; nameInput.blur(); }
+    } else if (e.key === 'Escape') {
+      activeField = null;
+      nameInput.blur();
+    }
+  });
+  nameInput.addEventListener('blur', () => {
+    if (document.activeElement !== nameInput) activeField = null;
+  });
 
   function drawGoldRing(ctx, x, y, r) {
     ctx.save();
@@ -273,7 +310,7 @@
     g.restore();
 
     const av = window.RC_AVATAR;
-    const avY = Math.min(205, H * 0.34);
+    const avY = onboardingMode ? Math.min(182, H * 0.27) : Math.min(205, H * 0.34);
     if (av?.sprite) {
       const portraitFr = av.sprite(emp.role || 'waiter', seed);
       if (portraitFr) {
@@ -287,7 +324,7 @@
         g.restore();
       }
     }
-    S.text(g, emp.name || 'Chef', prX + 27, prY + 68, { size: 13 });
+    S.text(g, (onboardingMode ? chefNameVal : emp.name) || 'Chef', prX + 27, prY + 68, { size: 13 });
 
     // Clean Curved Grey Rotate Left/Right Arrows (8-dir 3D rotation)
     drawCurvedArrow(g, cx - 86, avY + 46, -1);
@@ -321,6 +358,39 @@
     const px = (x) => bx + x * scale;
     const py = (y) => by + y * scale;
     const hit = (x, y, w, h, fn) => hits.push({ x: px(x), y: py(y), w: w * scale, h: h * scale, fn });
+
+    if (onboardingMode) {
+      const boxW = Math.min(210, Math.max(130, (W - 280) / 2));
+      const boxH = 32;
+      const gap = 18;
+      const totalW = boxW * 2 + gap;
+      const nx0 = cx - totalW / 2;
+      const ny = Math.min(by - 98, avY + 126);
+      const drawNameBox = (field, label, val, bx0) => {
+        const isAct = activeField === field;
+        S.text(g, label, bx0 + boxW / 2, ny - 12, { size: 13, color: '#ffffff', stroke: '#3a2b16', strokeWidth: 3 });
+        g.save();
+        g.fillStyle = '#ffffff';
+        g.strokeStyle = isAct ? '#3b78e7' : '#6c6c6c';
+        g.lineWidth = isAct ? 2.6 : 2;
+        g.beginPath();
+        g.roundRect(bx0, ny, boxW, boxH, 8);
+        g.fill();
+        g.stroke();
+        g.clip();
+        const showCaret = isAct && Math.floor(Date.now() / 480) % 2 === 0;
+        const txt = val + (showCaret ? '|' : '');
+        g.font = 'bold 14px "Huggable","Fontdinerdotcom Huggable","Trebuchet MS",sans-serif';
+        g.fillStyle = '#2b1e10';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(txt || (isAct ? '' : (field === 'chef' ? 'Chef' : 'My Restaurant')), bx0 + boxW / 2, ny + boxH / 2 + 1, boxW - 14);
+        g.restore();
+        hits.push({ x: bx0, y: ny - 20, w: boxW, h: boxH + 22, fn: () => focusField(field) });
+      };
+      drawNameBox('chef', 'Chef Name', chefNameVal, nx0);
+      drawNameBox('rest', 'Restaurant Name', restNameVal, nx0 + boxW + gap);
+    }
 
     g.save();
     g.fillStyle = '#f6f6f4';
@@ -436,6 +506,7 @@
         return;
       }
     }
+    if (activeField) { activeField = null; nameInput.blur(); }
   });
 
   window.addEventListener('keydown', (e) => {
@@ -450,6 +521,12 @@
     tab = 'shop';
     page = 0;
     rotAngle = 0;
+    activeField = null;
+    const sim0 = window.RC_SIM?.sim;
+    const st0 = sim0?.state;
+    const emp0 = st0?.staff?.[staffIdx] || st0?.staff?.[0];
+    chefNameVal = (emp0 && emp0.name) ? String(emp0.name) : 'Chef';
+    restNameVal = (st0 && st0.name) ? String(st0.name) : 'My Restaurant';
     isOpenFlag = true;
     cv.style.display = 'block';
     await ensureAssets();
@@ -457,6 +534,19 @@
   }
 
   function finish() {
+    if (onboardingMode) {
+      const sim = window.RC_SIM?.sim;
+      const st = sim?.state;
+      if (st) {
+        const cleanRest = restNameVal.trim().slice(0, 24);
+        if (cleanRest) st.name = cleanRest;
+        const emp = st.staff?.[staffIdx] || st.staff?.[0];
+        const cleanChef = chefNameVal.trim().slice(0, 16);
+        if (emp && cleanChef) emp.name = cleanChef;
+        window.RC_SIM?.save?.();
+        window.RC_UI?.refresh?.();
+      }
+    }
     const cb = onDoneCb;
     onDoneCb = null;
     close();
@@ -464,6 +554,8 @@
   }
 
   function close() {
+    activeField = null;
+    try { nameInput.blur(); } catch {}
     isOpenFlag = false;
     onDoneCb = null;
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -475,5 +567,10 @@
   window.RC_WARDROBE = {
     open, close, toggle: () => isOpenFlag ? close() : open(0), isOpen: () => isOpenFlag,
     hits: () => hits.slice(), finish,
+    setNames: ({ chef, restaurant } = {}) => {
+      if (typeof chef === 'string') chefNameVal = chef.slice(0, 16);
+      if (typeof restaurant === 'string') restNameVal = restaurant.slice(0, 24);
+    },
+    getNames: () => ({ chef: chefNameVal, restaurant: restNameVal }),
   };
 })();

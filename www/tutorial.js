@@ -200,7 +200,7 @@
     constructor() { super('Tutorial1'); this.step = 0; }
     async run() {
       if (!done('Tutorial1')) {
-        const ok = await this.displayHelpTextBox('', 'Welcome to <b>Restaurant City</b>!<br>Let\'s get your restaurant ready.<br>Click <b>OK</b> to start.', { ok: 'OK' });
+        const ok = await this.displayHelpTextBox('', 'Welcome to <b>Restaurant City</b>!<br>Create your chef and name your restaurant.<br>Click <b>OK</b> to start.', { ok: 'OK' });
         this.remove();
         if (skipped || !ok) return;
         markDone('Tutorial1');
