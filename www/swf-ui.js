@@ -8,6 +8,22 @@
 (function () {
   'use strict';
 
+  // Eagerly load authentic SWF TTF fonts from assets/game_asset/media/ so Canvas 2D renders them immediately
+  if (typeof FontFace !== 'undefined' && document.fonts) {
+    const fontsToLoad = [
+      ['Huggable', 'assets/game_asset/media/19_Fontdinerdotcom%20Huggable.ttf'],
+      ['Fontdinerdotcom Huggable', 'assets/game_asset/media/19_Fontdinerdotcom%20Huggable.ttf'],
+      ['Myriad Pro', 'assets/game_asset/media/543_Myriad%20Pro.ttf'],
+      ['RCExpanded', 'assets/game_asset/media/2105_%2344%20Font%20Expanded.ttf'],
+    ];
+    for (const [fam, url] of fontsToLoad) {
+      try {
+        const ff = new FontFace(fam, `url(${url})`);
+        ff.load().then((loaded) => document.fonts.add(loaded)).catch(() => {});
+      } catch {}
+    }
+  }
+
   const LIB_URLS = {
     game_asset: 'assets/game_asset/library.json',
     indoor_asset: 'assets/indoor_asset.library.json',
@@ -209,21 +225,23 @@
   function text(ctx, str, x, y, opts = {}) {
     const {
       size = 14,
-      font = '"Fontdinerdotcom Huggable","Trebuchet MS",sans-serif',
+      font = '"Huggable","Fontdinerdotcom Huggable","Trebuchet MS",sans-serif',
       color = '#ffffff',
-      stroke = '#3b2410',
-      strokeWidth = 3,
+      stroke = '#2b1e10',
+      strokeWidth = null,
       align = 'center',
       baseline = 'middle',
       bold = false,
     } = opts;
+    const sw = strokeWidth === null ? Math.max(3, Math.round(size * 0.25)) : strokeWidth;
     ctx.save();
     ctx.font = `${bold ? 'bold ' : ''}${size}px ${font}`;
     ctx.textAlign = align;
     ctx.textBaseline = baseline;
-    if (stroke && strokeWidth > 0) {
+    if (stroke && sw > 0) {
       ctx.lineJoin = 'round';
-      ctx.lineWidth = strokeWidth;
+      ctx.miterLimit = 2;
+      ctx.lineWidth = sw;
       ctx.strokeStyle = stroke;
       ctx.strokeText(str, x, y);
     }
