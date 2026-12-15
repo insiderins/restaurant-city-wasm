@@ -165,6 +165,17 @@ function sanitizeLibraryJson(ns, txt) {
         }
         ch.frames[fi] = out;
       }
+      // Pastikan karpet logo topi chef kompor (id 758 / sub1) selalu di BAWAH badan kompor (sub0)
+      if (ch.frames.length === 1 && Array.isArray(ch.frames[0])) {
+        const f0 = ch.frames[0];
+        const matOp = f0.find((o) => o && o.op === 'place' && o.id === 758);
+        const bodyOp = f0.find((o) => o && o.op === 'place' && o.name === 'sub0' && o.id !== 758);
+        if (matOp && bodyOp && matOp.depth > bodyOp.depth) {
+          matOp.depth = 1;
+          bodyOp.depth = 2;
+          f0.sort((a, b) => (a.depth || 0) - (b.depth || 0));
+        }
+      }
     }
     return JSON.stringify(lib);
   } catch (e) {
