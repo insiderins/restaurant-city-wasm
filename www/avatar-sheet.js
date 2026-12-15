@@ -249,18 +249,24 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
 let spent = 0;
 requestAnimationFrame(function reset() { spent = 0; requestAnimationFrame(reset); });
 
-const FRAMES = { walk: 8, waiterWalk: 8, waiterWork: 4, work: 6, eat: 6, sit: 2, clean: 6, idle: 2 };
+const FRAMES = { walk: 8, waiterWalk: 8, waiterWork: 6, work: 8, eat: 8, sit: 4, clean: 8, idle: 2 };
 const AMP = 0.72;
 function poseFor(mode, i, frames = 0) {
   const n = frames || FRAMES[mode] || 4, p = (i % n) / n;
   const s = Math.sin(p * Math.PI * 2), c = Math.cos(p * Math.PI * 2);
-  if (mode === 'walk') return { legL: AMP * (s + 0.08 * c), legR: AMP * (-s + 0.08 * c), armL: -0.85 * AMP * (s - 0.12 * c), armR: 0.85 * AMP * (s + 0.12 * c) };
-  if (mode === 'waiterWalk') return { legL: AMP * (s + 0.08 * c), legR: AMP * (-s + 0.08 * c), armL: -0.5 * AMP * (s - 0.12 * c), armR: 1.18 + 0.08 * s };
-  if (mode === 'waiterWork') return { legL: 0, legR: 0, armL: 0.15, armR: 1.18 + 0.12 * s };
-  if (mode === 'work') return { legL: 0.08 * s, legR: -0.08 * s, armL: 0.55 + 0.28 * s, armR: 1.05 + 0.38 * Math.sin(p * Math.PI * 4) };
-  if (mode === 'clean') return { legL: 0.22 * s, legR: -0.22 * s, armL: 0.45 + 0.25 * s, armR: 0.85 - 0.35 * s };
-  if (mode === 'sit') return { legL: 1.28, legR: 1.28, armL: 0.22, armR: 0.22 };
-  if (mode === 'eat') return { legL: 1.28, legR: 1.28, armL: 0.32 + 0.1 * s, armR: 1.25 + 0.32 * Math.sin(p * Math.PI * 2) };
+  if (mode === 'walk') return { legL: AMP * (s + 0.08 * c), legR: AMP * (-s + 0.08 * c), armL: -0.85 * AMP * (s - 0.12 * c), armR: 0.85 * AMP * (s + 0.12 * c), torsoLean: 0.05 };
+  if (mode === 'waiterWalk') return { legL: AMP * (s + 0.08 * c), legR: AMP * (-s + 0.08 * c), armL: -0.45 * AMP * (s - 0.12 * c), armR: 1.42 + 0.07 * s, torsoLean: 0.06 };
+  if (mode === 'waiterWork') return { legL: 0.04 * s, legR: -0.04 * s, armL: 0.35 + 0.15 * s, armR: 1.28 + 0.22 * s, torsoLean: 0.14 * Math.abs(s), headPitch: 0.08 * Math.abs(s) };
+  if (mode === 'work') {
+    const stir = Math.sin(p * Math.PI * 4);
+    return { legL: 0.08 * s, legR: -0.08 * s, armL: 0.78 + 0.28 * s, armR: 1.18 + 0.48 * stir, torsoLean: 0.12 + 0.04 * Math.abs(s), headPitch: 0.10 + 0.05 * s };
+  }
+  if (mode === 'clean') return { legL: 0.24 * s, legR: -0.24 * s, armL: 0.55 + 0.35 * s, armR: 1.05 - 0.48 * s, torsoLean: 0.22 + 0.06 * Math.abs(s), headPitch: 0.18 };
+  if (mode === 'sit') return { legL: 1.48, legR: 1.48, armL: 0.46 + 0.05 * s, armR: 0.46 - 0.05 * s, torsoLean: 0.05, headPitch: 0.05 * s };
+  if (mode === 'eat') {
+    const scoop = Math.sin(p * Math.PI * 2);
+    return { legL: 1.48, legR: 1.48, armL: 0.52 + 0.12 * c, armR: 1.35 + 0.55 * scoop, torsoLean: 0.16 + 0.04 * (1 - scoop), headPitch: 0.14 - 0.12 * scoop };
+  }
   return { legL: 0, legR: 0, armL: 0.06 * s, armR: -0.06 * s };
 }
 /* mode aktor -> nama animasi asli (avatar-anim.json). Dipakai untuk jumlah

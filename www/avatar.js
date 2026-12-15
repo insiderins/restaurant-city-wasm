@@ -124,15 +124,18 @@ export class AvatarComposer {
     const nt = g.i.length / 3, n = nt * 3;
     const P = new Float32Array(n * 3), UV = new Float32Array(n * 2);
     const S = new Float32Array(nt), idx = new Uint32Array(n);
-    const HIP = 1413, SHO = 3200;
+    const HIP = 1413, SHO = 3200, NECK = 3550;
+    const isHeadMesh = meshName === 'face0' || meshName.startsWith('hair') || meshName.startsWith('hat');
     for (let t = 0; t < nt; t++) {
       const va = g.v[g.i[t * 3]], vb = g.v[g.i[t * 3 + 1]], vc = g.v[g.i[t * 3 + 2]];
       let ang = 0, pz = HIP;
       if (pose) {
         if (meshName === 'pants01') ang = ((va[0] + vb[0] + vc[0]) >= 0 ? pose.legL : pose.legR) || 0;
-        else if (meshName === 'armleft') { ang = pose.armL || 0; pz = SHO; }
-        else if (meshName === 'armright') { ang = pose.armR || 0; pz = SHO; }
-        else if (meshName === 'dress') ang = ((pose.legL || 0) - (pose.legR || 0)) * 0.12;
+        else if (meshName === 'armleft') { ang = (pose.armL || 0) + (pose.torsoLean || 0) * 0.5; pz = SHO; }
+        else if (meshName === 'armright') { ang = (pose.armR || 0) + (pose.torsoLean || 0) * 0.5; pz = SHO; }
+        else if (isHeadMesh && (pose.headPitch || pose.torsoLean)) { ang = (pose.headPitch || 0) + (pose.torsoLean || 0) * 0.6; pz = NECK; }
+        else if (meshName === 'shirt01' && pose.torsoLean) { ang = pose.torsoLean; pz = HIP; }
+        else if (meshName === 'dress') ang = ((pose.legL || 0) - (pose.legR || 0)) * 0.12 + (pose.torsoLean || 0) * 0.35;
       }
       const cs = Math.cos(ang), sn = Math.sin(ang);
       let nx = 0, ny = 0, nz = 0;

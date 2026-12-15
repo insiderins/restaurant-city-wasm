@@ -249,9 +249,11 @@
     const chair = seated && live.chair != null ? itemsById.get(live.chair) : null;
     const table = seated && live.table != null ? itemsById.get(live.table) : null;
 
-    // Jika pelanggan sudah duduk, target render langsung di atas kursinya (bukan di samping kursi)
-    const rawTx = chair ? chair.x : a.x;
-    const rawTy = chair ? chair.y : a.y;
+    // Jika pelanggan sudah duduk, dudukkan tepat di bantalan kursi (sedikit mundur dari tepi meja)
+    const seatBackX = (chair && table) ? Math.sign(chair.x - table.x) * 0.10 : 0;
+    const seatBackY = (chair && table) ? Math.sign(chair.y - table.y) * 0.10 : 0;
+    const rawTx = chair ? (chair.x + seatBackX) : a.x;
+    const rawTy = chair ? (chair.y + seatBackY) : a.y;
     s.tx = Number.isFinite(rawTx) ? rawTx : (Number.isFinite(s.tx) ? s.tx : 0);
     s.ty = Number.isFinite(rawTy) ? rawTy : (Number.isFinite(s.ty) ? s.ty : 0);
     if (!Number.isFinite(s.rx)) s.rx = s.tx;
@@ -355,22 +357,34 @@
         shadow: 1 - hop * 0.22,
       };
     }
-    if (s.mode === 'work' || s.mode === 'clean') {
-      const b = Math.abs(Math.sin(TAU * s.t * 1.6));
-      const sway = Math.sin(TAU * s.t * 1.6);
-      return { bobY: b * 2.0 * k, sx: 1 - 0.014 * b, sy: 1 + 0.02 * b, ang: sway * 0.04, shadow: 1 };
+    if (s.mode === 'work') {
+      const toss = Math.abs(Math.sin(TAU * s.t * 1.8));
+      const sway = Math.sin(TAU * s.t * 1.8);
+      return { bobY: toss * 2.6 * k, sx: 1 - 0.018 * toss, sy: 1 + 0.024 * toss, ang: sway * 0.055, shadow: 1 };
+    }
+    if (s.mode === 'clean') {
+      const sweep = Math.sin(TAU * s.t * 1.5);
+      const b = Math.abs(sweep);
+      return { bobY: b * 1.8 * k, sx: 1 + 0.015 * b, sy: 0.98 - 0.015 * b, ang: sweep * 0.07, shadow: 1 };
     }
     if (s.mode === 'waiterWork') {
-      const b = Math.sin(TAU * s.t * 1.1);
-      return { bobY: Math.abs(b) * 0.8 * k, sx: 1, sy: 1, ang: s.dir * 0.02 * b, shadow: 1 };
+      const b = Math.sin(TAU * s.t * 1.2);
+      return { bobY: Math.abs(b) * 1.1 * k, sx: 1, sy: 1, ang: s.dir * 0.035 * b, shadow: 1 };
     }
     if (s.mode === 'sit') {
-      const b = Math.sin(TAU * s.t * 0.45);
-      return { bobY: -5.5 * k + b * 0.4 * k, sx: 1, sy: 0.96, ang: 0, shadow: 0.7 };
+      const b = Math.sin(TAU * s.t * 0.48);
+      return { bobY: 8.5 * k + b * 0.5 * k, sx: 1.0, sy: 0.93, ang: b * 0.012, shadow: 0.45 };
     }
     if (s.mode === 'eat') {
-      const chew = Math.abs(Math.sin(TAU * s.t * 1.9));
-      return { bobY: -5.5 * k + chew * 1.3 * k, sx: 1 + 0.012 * chew, sy: 0.96 + 0.015 * chew, ang: s.dir * 0.04 * chew, shadow: 0.7 };
+      const scoop = Math.sin(TAU * s.t * 1.45);
+      const chew = Math.abs(Math.sin(TAU * s.t * 2.9));
+      return {
+        bobY: 8.5 * k + chew * 1.1 * k,
+        sx: 1 + 0.015 * chew,
+        sy: 0.93 + 0.014 * chew,
+        ang: s.dir * (0.03 + 0.035 * scoop),
+        shadow: 0.45,
+      };
     }
     // idle: napas lambat
     const b = Math.sin(TAU * s.t * 0.35);
@@ -511,8 +525,9 @@
           // = 2 unit fase jarak. Work/eat: siklus berbasis waktu. Fallback ke sprite statis
           // selagi frame belum dibangun (av.posed sudah menanganinya).
           const phase = (st.mode === 'walk' || st.mode === 'waiterWalk') ? st.phase * 0.55
-            : st.mode === 'eat' ? st.t * 1.35
-            : (st.mode === 'work' || st.mode === 'clean' || st.mode === 'waiterWork') ? st.t * 1.15 : 0;
+            : st.mode === 'eat' ? st.t * 1.45
+            : st.mode === 'sit' ? st.t * 0.35
+            : (st.mode === 'work' || st.mode === 'clean' || st.mode === 'waiterWork') ? st.t * 1.25 : 0;
           const posedSprite = av.posed
             ? av.posed(a.role, seed, st.mode, phase, st.faceDir)
             : null;
@@ -569,36 +584,79 @@
               ctx.restore();
             }
             if (cookFx.pan) {
-              const sizzle = Math.sin(st.t * 14) * 1.2 * k;
+              const toss = -Math.abs(Math.sin(st.t * 5.6)) * 3.2 * k;
+              const tilt = Math.sin(st.t * 5.6) * 0.08;
               ctx.save();
+              ctx.translate(sx0, sy0 + 2 * k + toss);
+              ctx.rotate(tilt);
               if (S && typeof S.drawFit === 'function') {
-                S.drawFit(ctx, cookFx.pan, sx0, sy0 + 2 * k + sizzle, 34 * k, 22 * k);
+                S.drawFit(ctx, cookFx.pan, 0, 0, 34 * k, 22 * k);
               } else if (cookFx.pan.cv) {
-                ctx.drawImage(cookFx.pan.cv, sx0 - 17 * k, sy0 - 9 * k + sizzle, 34 * k, 22 * k);
+                ctx.drawImage(cookFx.pan.cv, -17 * k, -11 * k, 34 * k, 22 * k);
               }
               ctx.restore();
             }
           }
           ctx.save();
           for (let pi = 0; pi < 3; pi++) {
-            const prog = (st.t * 1.1 + pi * 0.33) % 1;
-            const px = sx0 + Math.sin(st.t * 4 + pi * 2) * 8 * k;
-            const py = sy0 - prog * 28 * k;
-            ctx.globalAlpha = (1 - prog) * 0.65;
+            const prog = (st.t * 1.15 + pi * 0.33) % 1;
+            const px = sx0 + Math.sin(st.t * 4.5 + pi * 2.1) * 8 * k;
+            const py = sy0 - prog * 30 * k;
+            ctx.globalAlpha = (1 - prog) * 0.62;
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(px, py, (4 + prog * 5) * k, 0, Math.PI * 2);
+            ctx.arc(px, py, (3.8 + prog * 4.8) * k, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Subtle golden sizzle sparkles above frying pan
+          for (let si = 0; si < 2; si++) {
+            const spg = (st.t * 2.1 + si * 0.5) % 1;
+            const spx = sx0 + (si === 0 ? -1 : 1) * (5 + spg * 9) * k;
+            const spy = sy0 - 4 * k - Math.sin(spg * Math.PI) * 14 * k;
+            ctx.globalAlpha = (1 - spg) * 0.85;
+            ctx.fillStyle = '#ffd54f';
+            ctx.beginPath();
+            ctx.arc(spx, spy, 2.2 * k, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.restore();
         }
-        // Waiter mengantar makanan: tampilkan ikon masakan di atas nampannya
+        // Cleaner bersih-bersih: efek gelembung sabun & kilau bersih di lantai
+        if (st.mode === 'clean' && (a.role === 'cleaner' || a.role === 'janitor')) {
+          ctx.save();
+          for (let ci = 0; ci < 3; ci++) {
+            const prog = (st.t * 1.4 + ci * 0.33) % 1;
+            const cx = fx + Math.cos(st.t * 3 + ci * 2.1) * 14 * k;
+            const cy = fy - 4 * k - prog * 14 * k;
+            ctx.globalAlpha = (1 - prog) * 0.78;
+            ctx.fillStyle = ci % 2 === 0 ? '#b3e5fc' : '#ffffff';
+            ctx.strokeStyle = '#4fc3f7';
+            ctx.lineWidth = Math.max(0.8, 1.1 * k);
+            ctx.beginPath();
+            ctx.arc(cx, cy, (2.5 + prog * 2.5) * k, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        // Waiter mengantar makanan: nampan perak oval + piring masakan SWF asli di atasnya
         if (a.role === 'waiter' && a._live && a._live.job && a._live.job.type === 'serve') {
           const targetC = live.get('c:' + a._live.job.customer);
           const dish = targetC && targetC.recipe ? iconSprite(targetC.recipe) : null;
+          const trayX = fx + st.dir * 13 * k;
+          const trayY = fy - 42 * k + Math.sin(st.phase * Math.PI * 2) * 1.2 * k;
+          ctx.save();
+          ctx.fillStyle = '#d8dee6';
+          ctx.strokeStyle = '#6c7785';
+          ctx.lineWidth = Math.max(1, 1.5 * k);
+          ctx.beginPath();
+          ctx.ellipse(trayX, trayY + 6 * k, 14 * k, 5.5 * k, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
           if (dish) {
-            ctx.drawImage(dish, fx + st.dir * 12 * k - 12 * k, fy - 42 * k, 24 * k, 24 * k);
+            ctx.drawImage(dish, trayX - 12 * k, trayY - 12 * k, 24 * k, 24 * k);
           }
+          ctx.restore();
         }
         // Pegawai istirahat: animasi Zzz mengambang
         if (a.role === 'rest') {
@@ -614,21 +672,39 @@
           ctx.restore();
         }
       } else if (a.status === 'eating' && st.table) {
-        // Pelanggan sedang makan: tampilkan piring masakan SWF asli di atas meja + uap lezat
-        const ox = st.chair ? (st.chair.x - st.table.x) * 0.18 : 0;
-        const oy = st.chair ? (st.chair.y - st.table.y) * 0.18 : 0;
+        // Pelanggan sedang makan: piring putih + masakan SWF asli di atas permukaan meja + uap hangat
+        const ox = st.chair ? (st.chair.x - st.table.x) * 0.22 : 0;
+        const oy = st.chair ? (st.chair.y - st.table.y) * 0.22 : 0;
         const tArt = artCenter(st.table.x + ox, st.table.y + oy);
         const tp = project(tArt.x, tArt.y);
         const dish = a._live && a._live.recipe ? iconSprite(a._live.recipe) : null;
-        if (tp && dish) {
-          ctx.drawImage(dish, tp.x - 14 * k, tp.y - 26 * k, 28 * k, 28 * k);
+        if (tp) {
+          const plateY = tp.y - 22 * k;
           ctx.save();
-          const prog = (st.t * 0.9) % 1;
-          ctx.globalAlpha = (1 - prog) * 0.55;
-          ctx.fillStyle = '#ffffff';
+          // Crisp ceramic plate resting on the table surface
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
           ctx.beginPath();
-          ctx.arc(tp.x + Math.sin(st.t * 3) * 4 * k, tp.y - 26 * k - prog * 16 * k, (3 + prog * 3) * k, 0, Math.PI * 2);
+          ctx.ellipse(tp.x, plateY + 5 * k, 13 * k, 5.5 * k, 0, 0, Math.PI * 2);
           ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#c8bfb4';
+          ctx.lineWidth = Math.max(1, 1.3 * k);
+          ctx.beginPath();
+          ctx.ellipse(tp.x, plateY + 3.5 * k, 12.5 * k, 5.2 * k, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (dish) {
+            ctx.drawImage(dish, tp.x - 13 * k, plateY - 14 * k, 26 * k, 26 * k);
+          }
+          // Warm rising food aroma steam
+          for (let ei = 0; ei < 2; ei++) {
+            const prog = (st.t * 0.95 + ei * 0.5) % 1;
+            ctx.globalAlpha = (1 - prog) * 0.52;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(tp.x + Math.sin(st.t * 3.2 + ei * 2) * 4 * k, plateY - 12 * k - prog * 15 * k, (2.4 + prog * 2.6) * k, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.restore();
         }
       }
