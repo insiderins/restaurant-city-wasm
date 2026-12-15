@@ -141,12 +141,13 @@
       const S = window.RC_SWF;
       sp = {
         bg: S.sprite('CustomiseAvatarBg', 0, 1.0),
+        itemPanel: S.sprite('game_asset:159', 0, 1.0),
         itemBtn: S.sprite('BaseButton', 0, 1.0),
         photo: S.sprite('game_asset:588', 0, 1.0),
         defCloth: S.sprite('ButtonDefaultCloth', 0, 1.0),
         done: S.sprite('ButtonDone', 0, 1.0),
-        skinPanel: S.sprite('SkinColorPanel', 0, 1.0),
-        hairPanel: S.sprite('HairColorPanel', 0, 1.0),
+        skinPanel: S.sprite('game_asset:847', 0, 1.0),
+        hairPanel: S.sprite('game_asset:847', 0, 1.0),
         sell: S.sprite('SellItem', 0, 1.0),
         gift: S.sprite('SendGift', 0, 1.0),
         arrowL: S.sprite('Arrow', 0, 1.0),
@@ -240,15 +241,17 @@
     return items;
   }
 
-  function drawColorSwatches(panelX, panelY, list, curColor, onPick) {
+  function drawColorSwatches(panelX, panelY, title, list, curColor, onPick) {
     if (!list || !list.length) return;
+    const S = window.RC_SWF;
+    if (S) S.text(g, title, panelX, panelY - 56, { size: 13, color: '#ffffff', stroke: '#233138', strokeWidth: 3 });
     const cols = 4;
-    const sw = 16, gap = 4;
+    const sw = 22, gap = 6;
     const rows = Math.ceil(Math.min(16, list.length) / cols);
     const gridW = cols * sw + (cols - 1) * gap;
     const gridH = rows * sw + (rows - 1) * gap;
     const x0 = panelX - gridW / 2;
-    const y0 = panelY - gridH / 2 + 12;
+    const y0 = panelY - gridH / 2 + 10;
     for (let i = 0; i < Math.min(16, list.length); i++) {
       const hex = parseCatalogHex(list[i].name, '#f6d0a6');
       const cx = x0 + (i % cols) * (sw + gap);
@@ -256,10 +259,12 @@
       const active = curColor && curColor.toLowerCase() === hex.toLowerCase();
       g.save();
       g.fillStyle = hex;
-      g.strokeStyle = active ? '#ffdf2b' : '#4a4a4a';
-      g.lineWidth = active ? 2.5 : 1.2;
-      g.fillRect(cx, cy, sw, sw);
-      g.strokeRect(cx, cy, sw, sw);
+      g.strokeStyle = active ? '#ffdf2b' : '#26343c';
+      g.lineWidth = active ? 3 : 1.5;
+      g.beginPath();
+      g.roundRect(cx, cy, sw, sw, 4);
+      g.fill();
+      g.stroke();
       g.restore();
       hits.push({ x: cx, y: cy, w: sw, h: sw, fn: () => onPick(hex) });
     }
@@ -338,13 +343,13 @@
 
     if (onboardingMode) {
       const curLook = emp.look || av?.lookOf?.(seed) || {};
-      if (sp.skinPanel) S.drawCenter(g, sp.skinPanel, 95, avY, 0.9, 0.9);
-      drawColorSwatches(95, avY, catalog.SkinColour, curLook.skin, (hex) => {
+      if (sp.skinPanel) S.drawCenter(g, sp.skinPanel, 95, avY, 0.88, 0.88);
+      drawColorSwatches(95, avY, 'Skin Color', catalog.SkinColour, curLook.skin, (hex) => {
         const next = Object.assign({}, emp.look || av?.lookOf?.(seed) || {}, { skin: hex });
         syncLook(emp, seed, next);
       });
-      if (sp.hairPanel) S.drawCenter(g, sp.hairPanel, W - 95, avY, 0.9, 0.9);
-      drawColorSwatches(W - 95, avY, catalog.HairColour, curLook.hairColor, (hex) => {
+      if (sp.hairPanel) S.drawCenter(g, sp.hairPanel, W - 95, avY, 0.88, 0.88);
+      drawColorSwatches(W - 95, avY, 'Hair Color', catalog.HairColour, curLook.hairColor, (hex) => {
         const next = Object.assign({}, emp.look || av?.lookOf?.(seed) || {}, { hairColor: hex });
         syncLook(emp, seed, next);
       });
@@ -402,41 +407,42 @@
     g.stroke();
     g.restore();
 
-    // 4 Top Tabs sitting above dock rim
-    const tabXs = [58, 122, 184, 246];
+    // 4 Top Tabs cleanly aligned above dock rim (matching AvatarItemChooserScene2)
+    const tabXs = [54, 118, 182, 246];
     TABS.forEach((t, idx) => {
       const active = tab === t.key;
       const spr = sp.tabs[t.key][active ? 2 : 0] || sp.tabs[t.key][0];
-      if (spr) S.drawCenter(g, spr, px(tabXs[idx]), py(active ? -18 : -14), scale * 0.92, scale * 0.92);
-      hit(tabXs[idx] - 28, -42, 56, 44, () => { tab = t.key; page = 0; });
+      if (spr) S.drawCenter(g, spr, px(tabXs[idx]), py(active ? -30 : -26), scale * 0.85, scale * 0.85);
+      hit(tabXs[idx] - 28, -52, 56, 44, () => { tab = t.key; page = 0; });
     });
 
     // Uniform (red ButtonDefaultCloth) + DONE (green ButtonDone) cleanly aligned above right rim
-    if (sp.defCloth) S.drawCenter(g, sp.defCloth, px(554), py(-32), scale * 0.95, scale * 0.95);
-    hit(524, -62, 60, 58, () => { syncLook(emp, seed, null); });
+    if (sp.defCloth) S.drawCenter(g, sp.defCloth, px(554), py(-34), scale * 0.90, scale * 0.90);
+    hit(524, -64, 60, 58, () => { syncLook(emp, seed, null); });
 
-    if (sp.done) S.drawCenter(g, sp.done, px(664), py(-32), scale * 0.95, scale * 0.95);
-    S.text(g, 'DONE', px(664), py(-30), { size: Math.round(19 * scale) });
-    hit(606, -62, 116, 60, () => finish());
+    if (sp.done) S.drawCenter(g, sp.done, px(664), py(-34), scale * 0.92, scale * 0.92);
+    S.text(g, 'DONE', px(664), py(-32), { size: Math.round(19 * scale) });
+    hit(606, -64, 116, 60, () => finish());
 
-    // Category tabs
+    // Category tabs cleanly centered inside top bar (zero overlap with Sell/Gift or top tabs)
     const visibleCats = onboardingMode ? CATS : CATS.slice(6);
-    const catStart = onboardingMode ? 120 : 400;
-    const catStep = 48;
+    const catXs = onboardingMode
+      ? [108, 156, 204, 252, 300, 348, 396, 444, 492, 540]
+      : [400, 448, 496, 544];
     visibleCats.forEach((c, idx) => {
-      const cxTab = catStart + idx * catStep;
+      const cxTab = catXs[idx] ?? (108 + idx * 48);
       const active = cat === c.key;
       const arr = sp.cats[c.key] || [];
       const spr = arr[active ? 2 : 0] || arr[0];
-      if (active) drawGoldRing(g, px(cxTab), py(16), 20 * scale);
-      if (spr) S.drawCenter(g, spr, px(cxTab), py(16), scale * (active ? 1.08 : 0.92), scale * (active ? 1.08 : 0.92));
-      hit(cxTab - 22, -6, 44, 44, () => { cat = c.key; page = 0; });
+      if (active) drawGoldRing(g, px(cxTab), py(22), 18 * scale);
+      if (spr) S.drawCenter(g, spr, px(cxTab), py(22), scale * (active ? 0.94 : 0.80), scale * (active ? 0.94 : 0.80));
+      hit(cxTab - 22, 0, 44, 44, () => { cat = c.key; page = 0; });
     });
 
-    if (sp.sell) S.drawCenter(g, sp.sell, px(36), py(36), scale * 0.9, scale * 0.9);
-    hit(14, 14, 44, 44, () => { (window.RC_SELL_PANEL || window.RC_SELL)?.toggle?.(); });
-    if (sp.gift) S.drawCenter(g, sp.gift, px(722), py(36), scale * 0.9, scale * 0.9);
-    hit(700, 14, 44, 44, () => { window.RC_GIFT?.open?.(); });
+    if (sp.sell) S.drawCenter(g, sp.sell, px(38), py(28), scale * 0.82, scale * 0.82);
+    hit(16, 6, 44, 44, () => { (window.RC_SELL_PANEL || window.RC_SELL)?.toggle?.(); });
+    if (sp.gift) S.drawCenter(g, sp.gift, px(722), py(28), scale * 0.82, scale * 0.82);
+    hit(700, 6, 44, 44, () => { window.RC_GIFT?.open?.(); });
 
     const items = currentItems(st);
     const pages = Math.max(1, Math.ceil(items.length / PAGE));
@@ -450,7 +456,7 @@
     // 2x6 Grid with EXACT avatar_asset iconName sprites!
     const slice = items.slice(page * PAGE, (page + 1) * PAGE);
     const colXs = [130, 230, 330, 430, 530, 630];
-    const rowYs = [86, 172];
+    const rowYs = [90, 174];
 
     for (let i = 0; i < slice.length; i++) {
       const it = slice[i];
