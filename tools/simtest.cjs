@@ -27,6 +27,12 @@ let sim;
   assert.equal(kind('Stove01'), 'stove');
   assert.equal(footprint({ x: 0, y: 0, name: 'Table2x2' }).length, 4);
   assert(sim.seats().length >= 1, 'harus ada kursi yang menempel meja');
+  // Setiap kursi wajib bisa dijangkau: kursi yang terkurung membuat pelanggan
+  // tidak pernah bisa dilayani (layout awal sempat punya kursi buntu).
+  for (const s of sim.seats()) {
+    const reach = sim.neighbors(s.chair).some((n) => sim.path(sim.door, n) !== null);
+    assert(reach, 'kursi buntu (tidak terjangkau dari pintu): ' + JSON.stringify(s.chair));
+  }
 
   // pathfinding: pintu -> tetangga kursi
   const seat = sim.seats()[0].chair;
