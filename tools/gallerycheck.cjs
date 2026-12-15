@@ -177,8 +177,10 @@ function head(t) { console.log(`\n[${t}]`); }
       // beri kesempatan antrean IntersectionObserver memproses kartu terlihat
       // batch dirender bertahap oleh IntersectionObserver; goyangkan daftar tiap
       // putaran supaya observasi ulang jalan bila mesin sedang lambat.
+      // Saat suite menjalankan 20+ Chromium berurutan, memuat 6 library SWF bisa
+      // >60 s, jadi anggaran tunggu dibuat 75 s (300 x 250 ms) bukan 30 s.
       const list = document.querySelector('.rcg-list') || document.scrollingElement;
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < 300; i++) {
         const s = G.stats();
         if (s.rendered >= 16) break;
         if (list) list.scrollTop = (i % 2 ? 0 : 240);
