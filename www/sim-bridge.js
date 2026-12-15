@@ -75,6 +75,11 @@
     customers: sim.state.customers.map(actor),
     mess: (sim.state.mess || []).map(m => ({ ...m })),
     delivery: sim.state.delivery ? { ...sim.state.delivery } : null,
+    perks: {
+      owned: Array.isArray(sim.state.perks?.owned) ? sim.state.perks.owned.slice() : [],
+      active: Array.isArray(sim.state.perks?.active) ? sim.state.perks.active.slice() : [],
+    },
+    challenges: Array.isArray(sim.state.challenges) ? sim.state.challenges.map(c => ({ ...c })) : [],
   });
 
   const events = clear => {

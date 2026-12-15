@@ -21,7 +21,12 @@
     vendor: { x: 132, y: -72, scale: 0.54 },
     billboard: { x: -440, y: 128, scale: 0.62 },
     saleSign: { x: -425, y: 268, scale: 1.0 },
+    trashBin: { x: 18, y: -112, scale: 0.54 },
     garden: { ox: 260, oy: -65, u: [105, 52.5], v: [100, -50], size: 2.2 },
+    flowerBeds: [
+      { id: 'flowerbed_ul', x: -295, y: 112, len: 92, wid: 26, seed: 11 },
+      { id: 'flowerbed_br', x: 468, y: 248, len: 84, wid: 26, seed: 29 },
+    ],
     drains: [
       { x: -530, y: 118 },
       { x: -30, y: -132 },
@@ -96,6 +101,7 @@
         becomeFanBillboard: safeSprite(S, 'BecomeFanBillboard', 0, 1.0),
         gardenWeeds: safeSprite(S, 'GardenPlot', 1, 1.0) || safeSprite(S, 'GardenPlot', 3, 1.0),
         gardenDirt: safeSprite(S, 'GardenPlot', 3, 1.0) || safeSprite(S, 'GardenPlot', 4, 1.0),
+        trashBin: safeSprite(S, 'TrashBin', 0, 1.0),
       };
       spritesReady = true;
     } catch (e) {
@@ -193,6 +199,361 @@
     if (fallbackKind === 'tree') {
       drawFallbackTree(ctx, x, y, scale * 1.15);
     }
+  }
+
+  function drawSidewalkAndCurb(ctx, toScreen, vs) {
+    const X_MIN = -2400;
+    const X_MAX = 1600;
+    const swPt = (x, offset) => toScreen(x, -0.5 * x + offset);
+
+    // 1. Far road shoulder / top concrete curb along y = -0.5*x - 250
+    const farCurb = [
+      swPt(X_MIN, -256),
+      swPt(X_MAX, -256),
+      swPt(X_MAX, -250),
+      swPt(X_MIN, -250),
+    ];
+    isoPoly(ctx, farCurb, '#cbc7c0', '#8d9096', Math.max(0.8, 1.2 * vs));
+
+    // 2. Asphalt gutter shadow & vertical curb drop face along y = -0.5*x - 140
+    ctx.save();
+    ctx.strokeStyle = 'rgba(42, 46, 52, 0.42)';
+    ctx.lineWidth = Math.max(1.2, 2.8 * vs);
+    const [g1x, g1y] = swPt(X_MIN, -145);
+    const [g2x, g2y] = swPt(X_MAX, -145);
+    ctx.beginPath();
+    ctx.moveTo(g1x, g1y);
+    ctx.lineTo(g2x, g2y);
+    ctx.stroke();
+    ctx.restore();
+
+    const curbFace = [
+      swPt(X_MIN, -144),
+      swPt(X_MAX, -144),
+      swPt(X_MAX, -140),
+      swPt(X_MIN, -140),
+    ];
+    isoPoly(ctx, curbFace, '#6d7076');
+
+    // 3. Warm pink-tan isometric brick-paved sidewalk body (offset -133 to -60)
+    const swBody = [
+      swPt(X_MIN, -133),
+      swPt(X_MAX, -133),
+      swPt(X_MAX, -60),
+      swPt(X_MIN, -60),
+    ];
+    isoPoly(ctx, swBody, '#dfadaf');
+
+    // Clipped isometric running-bond brick paving strictly inside sidewalk body
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(swBody[0][0], swBody[0][1]);
+    for (let i = 1; i < swBody.length; i++) ctx.lineTo(swBody[i][0], swBody[i][1]);
+    ctx.closePath();
+    ctx.clip();
+
+    const courses = 4;
+    const innerSpan = 73; // -133 to -60
+    const rowStep = innerSpan / courses;
+    const brickLen = 44; // world-x span per brick along the road
+
+    // Subtle deterministic warm pink-tan brick tonal variation (no flicker, 0px drift)
+    for (let r = 0; r < courses; r++) {
+      const o0 = -133 + r * rowStep;
+      const o1 = o0 + rowStep;
+      const stagger = (r % 2) * (brickLen * 0.5);
+      for (let col = -56; col <= 38; col++) {
+        const h = ((col * 73 + r * 31) % 11 + 11) % 11;
+        if (h !== 0 && h !== 4 && h !== 8) continue;
+        const bx0 = col * brickLen + stagger;
+        const bx1 = bx0 + brickLen;
+        // Moving across the course along iso +0.5 axis shifts x by rowStep and y by +0.5*rowStep
+        const quad = [
+          swPt(bx0, o0),
+          swPt(bx1, o0),
+          swPt(bx1 + rowStep, o1),
+          swPt(bx0 + rowStep, o1),
+        ];
+        const tint = h === 0
+          ? 'rgba(255, 232, 224, 0.22)'
+          : (h === 4 ? 'rgba(196, 134, 130, 0.16)' : 'rgba(228, 174, 158, 0.18)');
+        isoPoly(ctx, quad, tint);
+      }
+    }
+
+    // Longitudinal brick course mortar lines & subtle upper highlights
+    for (let r = 1; r < courses; r++) {
+      const off = -133 + r * rowStep;
+      const [hx1, hy1] = swPt(X_MIN, off + 1.3);
+      const [hx2, hy2] = swPt(X_MAX, off + 1.3);
+      ctx.strokeStyle = 'rgba(255, 240, 236, 0.24)';
+      ctx.lineWidth = Math.max(0.7, 1.0 * vs);
+      ctx.beginPath();
+      ctx.moveTo(hx1, hy1);
+      ctx.lineTo(hx2, hy2);
+      ctx.stroke();
+
+      const [lx1, ly1] = swPt(X_MIN, off);
+      const [lx2, ly2] = swPt(X_MAX, off);
+      ctx.strokeStyle = 'rgba(162, 108, 108, 0.34)';
+      ctx.lineWidth = Math.max(0.8, 1.15 * vs);
+      ctx.beginPath();
+      ctx.moveTo(lx1, ly1);
+      ctx.lineTo(lx2, ly2);
+      ctx.stroke();
+    }
+
+    // Staggered running-bond cross-joints along the +0.5 isometric axis
+    ctx.strokeStyle = 'rgba(162, 108, 108, 0.34)';
+    ctx.lineWidth = Math.max(0.8, 1.15 * vs);
+    ctx.beginPath();
+    for (let r = 0; r < courses; r++) {
+      const o0 = -133 + r * rowStep;
+      const o1 = o0 + rowStep;
+      const stagger = (r % 2) * (brickLen * 0.5);
+      for (let col = -56; col <= 38; col++) {
+        const bx = col * brickLen + stagger;
+        const [ax, ay] = swPt(bx, o0);
+        const [ex, ey] = swPt(bx + rowStep, o1);
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ex, ey);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. Crisp concrete/stone top curb lip (offset -140 to -133) with expansion joints
+    const curbTop = [
+      swPt(X_MIN, -140),
+      swPt(X_MAX, -140),
+      swPt(X_MAX, -133),
+      swPt(X_MIN, -133),
+    ];
+    isoPoly(ctx, curbTop, '#dcd4ce', '#9c938d', Math.max(0.9, 1.25 * vs));
+
+    ctx.save();
+    // Bright outer bevel along curb crest
+    const [b1x, b1y] = swPt(X_MIN, -139.2);
+    const [b2x, b2y] = swPt(X_MAX, -139.2);
+    ctx.strokeStyle = 'rgba(255, 250, 246, 0.65)';
+    ctx.lineWidth = Math.max(0.8, 1.3 * vs);
+    ctx.beginPath();
+    ctx.moveTo(b1x, b1y);
+    ctx.lineTo(b2x, b2y);
+    ctx.stroke();
+
+    // Curb stone block joints every 64 world units
+    ctx.strokeStyle = 'rgba(115, 106, 100, 0.45)';
+    ctx.lineWidth = Math.max(0.8, 1.15 * vs);
+    ctx.beginPath();
+    for (let i = -38; i <= 26; i++) {
+      const cx = i * 64;
+      const [ax, ay] = swPt(cx, -140);
+      const [bx, by] = swPt(cx + 7, -133);
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 5. Inner sidewalk-to-grass crisp stone border + soft lawn contact shadow
+    ctx.save();
+    const [s1x, s1y] = swPt(X_MIN, -58.5);
+    const [s2x, s2y] = swPt(X_MAX, -58.5);
+    ctx.strokeStyle = 'rgba(84, 142, 34, 0.42)';
+    ctx.lineWidth = Math.max(1.2, 2.4 * vs);
+    ctx.beginPath();
+    ctx.moveTo(s1x, s1y);
+    ctx.lineTo(s2x, s2y);
+    ctx.stroke();
+
+    const [e1x, e1y] = swPt(X_MIN, -60);
+    const [e2x, e2y] = swPt(X_MAX, -60);
+    ctx.strokeStyle = '#b68084';
+    ctx.lineWidth = Math.max(1.0, 1.7 * vs);
+    ctx.beginPath();
+    ctx.moveTo(e1x, e1y);
+    ctx.lineTo(e2x, e2y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawOutdoorTrashBin(ctx, toScreen, vs) {
+    const t = WORLD_ANCHORS.trashBin;
+    const [tx, ty] = toScreen(t.x, t.y);
+    const sc = t.scale * vs;
+
+    if (sprites.trashBin) {
+      const spr = sprites.trashBin;
+      const dw = spr.w * sc * 0.9;
+      const dh = spr.h * sc * 0.9;
+      ctx.drawImage(spr.cv, tx - dw * 0.5, ty - dh * 0.88, dw, dh);
+      return;
+    }
+
+    // Crisp isometric brushed-metal street trash bin anchored at (tx, ty)
+    ctx.save();
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(72, 48, 50, 0.30)';
+    ctx.beginPath();
+    ctx.ellipse(tx + 2 * sc, ty + 2 * sc, 21 * sc, 9.5 * sc, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dark steel pedestal base
+    ctx.fillStyle = '#4e555e';
+    ctx.strokeStyle = '#2d3238';
+    ctx.lineWidth = Math.max(1, 1.6 * sc);
+    ctx.beginPath();
+    ctx.ellipse(tx, ty - 1 * sc, 15 * sc, 6.8 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Brushed metallic cylindrical body
+    const bodyGrad = ctx.createLinearGradient(tx - 16 * sc, ty, tx + 16 * sc, ty);
+    bodyGrad.addColorStop(0, '#7c8590');
+    bodyGrad.addColorStop(0.28, '#cfd6de');
+    bodyGrad.addColorStop(0.55, '#a8b1bc');
+    bodyGrad.addColorStop(1, '#5d6570');
+
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(tx - 15 * sc, ty - 2 * sc);
+    ctx.lineTo(tx - 17 * sc, ty - 35 * sc);
+    ctx.ellipse(tx, ty - 35 * sc, 17 * sc, 7.5 * sc, 0, Math.PI, 0, false);
+    ctx.lineTo(tx + 15 * sc, ty - 2 * sc);
+    ctx.ellipse(tx, ty - 2 * sc, 15 * sc, 6.5 * sc, 0, 0, Math.PI, false);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle vertical metal ribs
+    ctx.strokeStyle = 'rgba(54, 62, 72, 0.38)';
+    ctx.lineWidth = Math.max(0.8, 1.2 * sc);
+    for (const rx of [-9, -3, 3, 9]) {
+      ctx.beginPath();
+      ctx.moveTo(tx + rx * sc, ty - 30 * sc);
+      ctx.lineTo(tx + (rx * 0.9) * sc, ty - 5 * sc);
+      ctx.stroke();
+    }
+
+    // Domed metal hood lid
+    const hoodGrad = ctx.createLinearGradient(tx - 17 * sc, ty - 52 * sc, tx + 17 * sc, ty - 34 * sc);
+    hoodGrad.addColorStop(0, '#dbe2ea');
+    hoodGrad.addColorStop(0.5, '#9ea8b3');
+    hoodGrad.addColorStop(1, '#58606b');
+    ctx.fillStyle = hoodGrad;
+    ctx.strokeStyle = '#2d3238';
+    ctx.lineWidth = Math.max(1, 1.6 * sc);
+    ctx.beginPath();
+    ctx.ellipse(tx, ty - 35 * sc, 18 * sc, 8 * sc, 0, 0, Math.PI, false);
+    ctx.lineTo(tx - 18 * sc, ty - 38 * sc);
+    ctx.quadraticCurveTo(tx - 17 * sc, ty - 56 * sc, tx, ty - 56 * sc);
+    ctx.quadraticCurveTo(tx + 17 * sc, ty - 56 * sc, tx + 18 * sc, ty - 38 * sc);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Dark recessed trash chute opening
+    ctx.fillStyle = '#22272d';
+    ctx.beginPath();
+    ctx.roundRect(tx - 8.5 * sc, ty - 48 * sc, 17 * sc, 8.5 * sc, 2.5 * sc);
+    ctx.fill();
+    ctx.strokeStyle = '#cfd6de';
+    ctx.lineWidth = Math.max(0.7, 1.0 * sc);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFlowerBed(ctx, toScreen, vs, bed) {
+    // Pure isometric flower bed aligned with sidewalk u=(1, -0.5), v=(1, 0.5)
+    const hl = bed.len * 0.5;
+    const hw = bed.wid * 0.5;
+    const pt = (a, b, lift = 0) => toScreen(
+      bed.x + a - b,
+      bed.y - 0.5 * a - 0.5 * b - lift
+    );
+
+    // Subtle ground contact shadow
+    const shadow = [
+      pt(-hl - 2, -hw - 2, -2),
+      pt(hl + 2, -hw - 2, -2),
+      pt(hl + 2, hw + 2, -2),
+      pt(-hl - 2, hw + 2, -2),
+    ];
+    isoPoly(ctx, shadow, 'rgba(54, 102, 24, 0.30)');
+
+    // Shaded stone/brick border drop faces (front-left & front-right edges)
+    const rimH = 5.5;
+    const faceA = [
+      pt(-hl, hw, rimH),
+      pt(hl, hw, rimH),
+      pt(hl, hw, 0),
+      pt(-hl, hw, 0),
+    ];
+    const faceB = [
+      pt(-hl, -hw, rimH),
+      pt(-hl, hw, rimH),
+      pt(-hl, hw, 0),
+      pt(-hl, -hw, 0),
+    ];
+    isoPoly(ctx, faceA, '#a4796c', '#745147', Math.max(0.8, 1.2 * vs));
+    isoPoly(ctx, faceB, '#8f675b', '#745147', Math.max(0.8, 1.2 * vs));
+
+    // Top stone border rim
+    const outerTop = [
+      pt(-hl, -hw, rimH),
+      pt(hl, -hw, rimH),
+      pt(hl, hw, rimH),
+      pt(-hl, hw, rimH),
+    ];
+    isoPoly(ctx, outerTop, '#d6ada0', '#8f675b', Math.max(0.9, 1.3 * vs));
+
+    // Inner dark mulch soil bed
+    const inset = 5;
+    const soil = [
+      pt(-hl + inset, -hw + inset, rimH + 0.5),
+      pt(hl - inset, -hw + inset, rimH + 0.5),
+      pt(hl - inset, hw - inset, rimH + 0.5),
+      pt(-hl + inset, hw - inset, rimH + 0.5),
+    ];
+    isoPoly(ctx, soil, '#6d4c30', '#4f351f', Math.max(0.7, 1.0 * vs));
+
+    // Deterministic leafy green mounds & colorful flowers strictly in world coords
+    const colors = ['#f26b8a', '#ffd54f', '#ffffff', '#c59bff', '#ff8a65'];
+    const count = 6;
+    ctx.save();
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      const a = -hl + inset + 6 + t * (bed.len - 2 * inset - 12);
+      const b = ((i % 2 === 0 ? -1 : 1) * (hw * 0.24));
+      const [fx, fy] = pt(a, b, rimH + 2.5);
+
+      // Foliage cluster
+      ctx.fillStyle = i % 2 === 0 ? '#4d9926' : '#5eb030';
+      ctx.strokeStyle = '#346d16';
+      ctx.lineWidth = Math.max(0.8, 1.1 * vs);
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, 9.5 * vs, 5.5 * vs, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Blossom pair on each mound
+      const c1 = colors[(bed.seed + i) % colors.length];
+      const c2 = colors[(bed.seed + i + 2) % colors.length];
+      for (const [dx, dy, col] of [[-3.2, -3.4, c1], [3.4, -2.0, c2]]) {
+        const bx = fx + dx * vs;
+        const by = fy + dy * vs;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.1 * vs, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffca28';
+        ctx.beginPath();
+        ctx.arc(bx, by, 1.2 * vs, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   function drawStormDrain(ctx, toScreen, vs, wx, wy) {
@@ -553,6 +914,15 @@
     ];
     const [gx, gy] = gpt(gcfg.size * 0.5, gcfg.size * 0.5);
 
+    const tb = WORLD_ANCHORS.trashBin;
+    const [tbx, tby] = toScreen(tb.x, tb.y);
+
+    const flowerBeds = {};
+    for (const fb of WORLD_ANCHORS.flowerBeds) {
+      const [fx, fy] = toScreen(fb.x, fb.y);
+      flowerBeds[fb.id] = { x: fx, y: fy, wx: fb.x, wy: fb.y };
+    }
+
     const trees = {};
     for (const tr of WORLD_ANCHORS.trees) {
       const [tx, ty] = toScreen(tr.x, tr.y);
@@ -568,12 +938,14 @@
         vendor: { x: vx, y: vy, wx: v.x, wy: v.y },
         billboard: { x: bx, y: by, wx: b.x, wy: b.y },
         saleSign: { x: sx, y: sy, wx: s.x, wy: s.y },
+        trashBin: { x: tbx, y: tby, wx: tb.x, wy: tb.y },
         garden: {
           x: gx,
           y: gy,
           wx: gcfg.ox + 1.1 * gcfg.u[0] + 1.1 * gcfg.v[0],
           wy: gcfg.oy + 1.1 * gcfg.u[1] + 1.1 * gcfg.v[1],
         },
+        flowerBeds,
         trees,
       },
     };
@@ -673,31 +1045,19 @@
       drawStormDrain(g, toScreen, vs, d.x, d.y);
     }
 
-    // Pink brick-tiled isometric sidewalk strip (outer y=-0.5x-140, inner y=-0.5x-60)
-    const swPts = [
-      toScreen(-2400, 1060),
-      toScreen(1600, -940),
-      toScreen(1600, -860),
-      toScreen(-2400, 1140),
-    ];
-    isoPoly(g, swPts, '#dba9ac', '#b98387', 1.8 * vs);
+    // Warm pink-tan isometric brick sidewalk strip & crisp curb edging
+    drawSidewalkAndCurb(g, toScreen, vs);
 
-    // Sidewalk tile seams strictly within the sidewalk strip
-    g.save();
-    g.strokeStyle = 'rgba(165, 110, 115, 0.35)';
-    g.lineWidth = 1.2 * vs;
-    for (let i = -48; i <= 31; i++) {
-      const [ax, ay] = toScreen(i * 48, -i * 24 - 140);
-      const [bx, by] = toScreen(i * 48 + 80, -i * 24 - 100);
-      g.beginPath();
-      g.moveTo(ax, ay);
-      g.lineTo(bx, by);
-      g.stroke();
+    // Perimeter flower bed accents anchored in world isometric coordinates
+    for (const fb of WORLD_ANCHORS.flowerBeds) {
+      drawFlowerBed(g, toScreen, vs, fb);
     }
-    g.restore();
 
     // Top-right white-fenced garden bed with authentic GardenPlot sprites
     drawGardenBed(g, toScreen, vs);
+
+    // Outdoor brushed-metal street trash bin on upper sidewalk
+    drawOutdoorTrashBin(g, toScreen, vs);
 
     // Upper-middle sidewalk Ingredient Vendor Stall (IngredientsStand + IngredientSeller)
     drawVendorStall(g, toScreen, vs);

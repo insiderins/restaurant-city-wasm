@@ -141,7 +141,6 @@
       roleRest: S.sprite('ButtonNoJob', 0, 0.95),
       btnStreet: S.sprite('game_asset:492', 0, 0.95),
       btnDecor: S.sprite('game_asset:605', 0, 0.95),
-      btnAvatar: S.sprite('game_asset:481', 0, 0.95),
       btnMenu: S.sprite('game_asset:2508', 0, 0.95),
       btnMarket: S.sprite('game_asset:518', 0, 0.95),
       btnMsg: S.sprite('UnReadMail', 0, 0.95),
@@ -271,6 +270,8 @@
 
   function isModalOpen() {
     return !!(
+      window.RC_INTRO?.isOpen?.() ||
+      window.RC_PERKS?.isOpen?.() ||
       window.RC_DAILY?.isOpen?.() ||
       window.RC_EXTERIOR?.isOpen?.() ||
       window.RC_GIFT?.isOpen?.() ||
@@ -532,8 +533,12 @@
     if (sp.btnRibbon) {
       const rs = hoverId === 'ribbon' ? 0.96 : 0.86;
       S.drawFit(g, sp.btnRibbon, leftEdgeX, ribbonY, 44 * rs, 44 * rs);
-      addHit(leftEdgeX - 22, ribbonY - 22, 44, 44, 'ribbon', 'Awards', () => {
-        if (window.RC_INBOX?.open) window.RC_INBOX.open('ribbon');
+      addHit(leftEdgeX - 22, ribbonY - 22, 44, 44, 'ribbon', 'Perks & Achievements', () => {
+        if (typeof window.RC_PERKS?.open === 'function') {
+          window.RC_PERKS.open();
+        } else if (window.RC_INBOX?.open) {
+          window.RC_INBOX.open('ribbon');
+        }
       });
     }
 
@@ -559,47 +564,57 @@
     // Hide bottom dock when Decorate shop is open
     if (window.RC_FURN?.isOpen?.()) return;
 
-    // 6. Bottom-center: EmployeeBar2 (760x178)
-    const scale = Math.min(1.02, Math.max(0.62, (W - 24) / 760));
-    const barW = 760 * scale;
-    const barH = 176 * scale;
-    const bx = (W - barW) / 2;
-    const by = H - barH - 6;
+    // 6. Bottom edge-to-edge staff tray (FriendsBar2 / full-width flush to bottom edge)
+    const scale = Math.min(1.02, Math.max(0.62, Math.min(W / 760, H / 620)));
+    const barW = W;
+    const barH = Math.round(176 * scale);
+    const bx = 0;
+    const by = H - barH;
 
     g.save();
     g.fillStyle = '#f6f6f4';
+    g.fillRect(bx, by, barW, barH);
+    // Crisp top rim border & subtle inner highlight
     g.strokeStyle = '#6c6c6c';
     g.lineWidth = 2;
     g.beginPath();
-    g.roundRect(bx, by, barW, barH, 14 * scale);
-    g.fill();
+    g.moveTo(0, by + 1);
+    g.lineTo(W, by + 1);
+    g.stroke();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(0, by + 3);
+    g.lineTo(W, by + 3);
     g.stroke();
     g.restore();
 
     // Subtle ornamental swirls on left/right corners of dock (like original RC)
-    drawDockSwirl(g, bx + 14 * scale, by + 34 * scale, scale, false);
-    drawDockSwirl(g, bx + barW - 14 * scale, by + 34 * scale, scale, true);
+    drawDockSwirl(g, 14 * scale, by + 34 * scale, scale, false);
+    drawDockSwirl(g, W - 14 * scale, by + 34 * scale, scale, true);
 
-    // Top-rim Action Buttons (left: Street, Decorate, Outfit, Menu, Market+Sale!; right: Messages+badge, Folder, Photo)
+    // Top-rim Action Buttons (left 4: Street, Decorate, Menu, Market+Sale!; right 3: Messages+badge, Folder, Photo)
+    const btnGap = 58 * scale;
+    const leftX0 = 44 * scale;
+    const rightX2 = W - 44 * scale;
     const dockBtns = [
-      { id: 'street', spr: sp.btnStreet, x: 46, tip: 'Street', fn: () => callAction('RC_STREET_VIEW', ['open', 'toggle']) },
-      { id: 'decor', spr: sp.btnDecor, x: 102, tip: 'Decorate', fn: () => callAction('RC_FURN', ['toggle', 'open']) },
-      { id: 'avatar', spr: sp.btnAvatar, x: 156, tip: 'Outfit', fn: () => callAction('RC_WARDROBE', ['toggle', 'open']) },
-      { id: 'menu', spr: sp.btnMenu, x: 210, tip: 'Menu', fn: () => callAction('RC_MENU', ['toggle', 'open']) },
-      { id: 'market', spr: sp.btnMarket, x: 266, tip: 'Ingredient Market', sale: true, fn: () => callAction('RC_SHOP', ['toggle', 'open']) },
-      { id: 'msg', spr: sp.btnMsg, x: 564, tip: 'Inbox', mailBadge: true, fn: () => {
+      { id: 'street', spr: sp.btnStreet, sx: leftX0, tip: 'Street', fn: () => callAction('RC_STREET_VIEW', ['open', 'toggle']) },
+      { id: 'decor', spr: sp.btnDecor, sx: leftX0 + btnGap, tip: 'Decorate', fn: () => callAction('RC_FURN', ['toggle', 'open']) },
+      { id: 'menu', spr: sp.btnMenu, sx: leftX0 + btnGap * 2, tip: 'Menu', fn: () => callAction('RC_MENU', ['toggle', 'open']) },
+      { id: 'market', spr: sp.btnMarket, sx: leftX0 + btnGap * 3, tip: 'Ingredient Market', sale: true, fn: () => callAction('RC_SHOP', ['toggle', 'open']) },
+      { id: 'msg', spr: sp.btnMsg, sx: rightX2 - btnGap * 2, tip: 'Inbox', mailBadge: true, fn: () => {
         if (window.RC_INBOX?.isOpen?.()) window.RC_INBOX.close();
         else if (window.RC_INBOX?.open) window.RC_INBOX.open('mail');
       } },
-      { id: 'folder', spr: sp.btnFolder || sp.btnHire, x: 626, tip: 'Album', fn: () => {
+      { id: 'folder', spr: sp.btnFolder || sp.btnHire, sx: rightX2 - btnGap, tip: 'Album', fn: () => {
         if (window.RC_INBOX?.open) window.RC_INBOX.open('album');
       } },
-      { id: 'photo', spr: sp.btnPhoto, x: 690, tip: 'Photo', fn: () => callAction('RC_PHOTO', ['toggle', 'open']) },
+      { id: 'photo', spr: sp.btnPhoto, sx: rightX2, tip: 'Photo', fn: () => callAction('RC_PHOTO', ['toggle', 'open']) },
     ];
     for (const b of dockBtns) {
       if (!b.spr) continue;
-      const sx = bx + b.x * scale;
-      const sy = by - 6 * scale;
+      const sx = b.sx;
+      const sy = by - 8 * scale;
       const hs = hoverId === b.id ? scale * 0.92 : scale * 0.82;
       S.drawCenter(g, b.spr, sx, sy, hs, hs);
       if (b.sale) {
@@ -619,32 +634,37 @@
       addHit(sx - 24 * scale, sy - 24 * scale, 48 * scale, 48 * scale, b.id, b.tip, b.fn);
     }
 
-    // Left / Right pagination arrows
+    // Left / Right pagination arrows anchored cleanly to full-width tray edges
+    const arrowLX = 26 * scale;
+    const arrowRX = W - 26 * scale;
     if (sp.arrowL) {
-      const ax = bx + 26 * scale, ay = by + 92 * scale;
-      S.drawCenter(g, sp.arrowL, ax, ay, scale * 0.9, scale * 0.9);
-      addHit(ax - 18 * scale, ay - 22 * scale, 36 * scale, 44 * scale, 'emp_prev', 'Previous', () => {
+      const ay = by + 92 * scale;
+      S.drawCenter(g, sp.arrowL, arrowLX, ay, scale * 0.9, scale * 0.9);
+      addHit(arrowLX - 18 * scale, ay - 22 * scale, 36 * scale, 44 * scale, 'emp_prev', 'Previous', () => {
         staffPage = Math.max(0, staffPage - 1);
       });
     }
     if (sp.arrowR) {
-      const ax = bx + 734 * scale, ay = by + 92 * scale;
-      S.drawCenter(g, sp.arrowR, ax, ay, scale * 0.9, scale * 0.9);
-      addHit(ax - 18 * scale, ay - 22 * scale, 36 * scale, 44 * scale, 'emp_next', 'Next', () => {
+      const ay = by + 92 * scale;
+      S.drawCenter(g, sp.arrowR, arrowRX, ay, scale * 0.9, scale * 0.9);
+      addHit(arrowRX - 18 * scale, ay - 22 * scale, 36 * scale, 44 * scale, 'emp_next', 'Next', () => {
         staffPage = Math.min(1, staffPage + 1);
       });
     }
 
-    // 7 Employee / Locked Slots
-    const slotXs = [95, 190, 285, 380, 475, 570, 665];
+    // 7 Employee / Locked Slots evenly centered across the full-width tray
     const staff = st.staff || [];
     const curLevel = st.level || 1;
     const cardW = 86 * scale, cardH = 142 * scale;
     const cardTop = by + 22 * scale;
+    const innerW = Math.max(cardW * 7, (arrowRX - 26 * scale) - (arrowLX + 26 * scale));
+    const slotStep = Math.min(118 * scale, Math.max(cardW + 6 * scale, (innerW - cardW) / 6));
+    const groupW = cardW + slotStep * 6;
+    const slotStartX = (W - groupW) / 2 + cardW / 2;
 
     for (let i = 0; i < 7; i++) {
       const slotIdx = staffPage * 7 + i;
-      const sx = bx + slotXs[i] * scale;
+      const sx = slotStartX + i * slotStep;
       const emp = staff[slotIdx];
       const reqLvl = UNLOCK_LEVELS[slotIdx] || 14;
 

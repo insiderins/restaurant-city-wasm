@@ -1,14 +1,16 @@
 /* daily-events.js — Authentic SWF Canvas Daily Events & Celebration Modals.
  *
  * Renders Restaurant City's Daily Food Quiz (DailyQuizPopUp), Daily Ingredient
- * Giveaway, Recent Earnings (EarningsPopup), and Level Up Popup (LevelUpPopUp)
- * on a dedicated full-viewport canvas (<canvas id="rc-daily-cv">, z-index: 66)
- * using built-in SWF sprites via window.RC_SWF (game_asset, ingredient_asset,
- * indoor_asset) and Huggable font. Zero custom HTML/CSS modal chrome.
+ * Giveaway, Recent Earnings (EarningsPopup), Weekly Newsletter, and Level Up
+ * Popup (LevelUpPopUp) on a dedicated full-viewport canvas
+ * (<canvas id="rc-daily-cv">, z-index: 66) using built-in SWF sprites via
+ * window.RC_SWF (game_asset, outdoor_asset, ingredient_asset, indoor_asset)
+ * and Huggable font. Zero custom HTML/CSS modal chrome.
  *
  * Exposes:
  *   window.RC_DAILY = {
- *     openQuiz, openGiveaway, openEarnings, openLevelUp, close, isOpen, state
+ *     openQuiz, openGiveaway, openEarnings, openNewsletter, openLevelUp,
+ *     runLoginSequence, close, isOpen, state
  *   }
  */
 (function () {
@@ -207,9 +209,12 @@
   let hits = [];
   let hoverId = null;
 
+  let loginQueue = [];
+  let loginTimer = 0;
+
   const state = {
     open: false,
-    mode: null, // 'quiz' | 'giveaway' | 'earnings' | 'levelup'
+    mode: null, // 'quiz' | 'giveaway' | 'earnings' | 'newsletter' | 'levelup'
     quizIndex: 0,
     quizSelected: -1, // -1 = unanswered, 0..2 = chosen index
     quizCorrectCount: 0,
@@ -350,11 +355,11 @@
     assetsLoading = (async () => {
       if (!window.RC_SWF) return false;
       try {
-        await window.RC_SWF.ensureLibs(['game_asset', 'ingredient_asset', 'indoor_asset']);
+        await window.RC_SWF.ensureLibs(['game_asset', 'outdoor_asset', 'ingredient_asset', 'indoor_asset']);
         const S = window.RC_SWF;
         sp = {
           btnCancel: S.sprite('ButtonCancel', 0, 1.3, 256),
-          btnAccept: S.sprite('ButtonOk', 0, 1.3, 256) || S.sprite('ButtonOk', 0, 1.3, 256),
+          btnAccept: S.sprite('ButtonOk', 0, 1.3, 256),
           quizIcon: S.sprite('Quiz', 0, 1.3, 256),
           quizAns1: null,
           quizAns2: null,
@@ -364,7 +369,11 @@
           incorrectIcon: S.sprite('IncorrectIconAnim', 11, 1.2, 256) || S.sprite('IncorrectIconAnim', 0, 1.2, 256),
           seller: S.sprite('game_asset:2029', 0, 1.4, 512) || S.sprite('IngredientSeller', 0, 1.4, 512),
           cashIcon: S.sprite('CashIcon', 0, 1.3, 256) || S.sprite('CoinRewardIcon', 0, 1.3, 256),
+          gpMedal: S.sprite('game_asset:1092', 0, 1.35, 256),
           cookIcon: S.sprite('CookIcon', 0, 1.3, 256) || S.sprite('GourmetPointAsset', 0, 1.3, 256),
+          exteriorIcon: S.sprite('outdoor_asset:283', 0, 0.9, 256) || S.sprite('ButtonOutside', 0, 1.3, 256),
+          drinkIcon: S.sprite('DrinkItem05', 0, 1.3, 256) || S.sprite('DrinkItem01', 0, 1.3, 256) || S.sprite('ButtonDrinks', 0, 1.3, 256),
+          perkIcon: S.sprite('ButtonPerk', 0, 1.2, 256) || S.sprite('Perks', 0, 1.2, 256),
           levelUpIcon: S.sprite('LevelUpIcons', 0, 1.3, 256) || S.sprite('ButtonLevelUp', 0, 1.3, 256),
           menuIcon: S.sprite('ButtonMenuBase', 0, 1.2, 256) || S.sprite('ButtonMenuMain', 0, 1.2, 256),
           arrowR: S.sprite('ArrowRight', 0, 1.2, 256),
@@ -599,22 +608,57 @@
     ctx.restore();
   }
 
-  function drawChefHatEmblem(ctx, cx, cy, sc) {
+  function drawGoldChefMedal(ctx, cx, cy, sc) {
+    const r = 21 * sc;
     ctx.save();
-    ctx.fillStyle = '#f8f8f8';
-    ctx.strokeStyle = '#4c3b2a';
-    ctx.lineWidth = 2.2 * sc;
+    // Soft medal drop shadow
+    ctx.shadowColor = 'rgba(0,0,0,0.24)';
+    ctx.shadowBlur = 5 * sc;
+    ctx.shadowOffsetY = 2 * sc;
+
+    // Outer gold circular medal body
+    const outerGrad = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
+    outerGrad.addColorStop(0, '#ffe875');
+    outerGrad.addColorStop(0.5, '#f4b928');
+    outerGrad.addColorStop(1, '#c97e0a');
+    ctx.fillStyle = outerGrad;
+    ctx.strokeStyle = '#6b3e04';
+    ctx.lineWidth = 2.4 * sc;
     ctx.beginPath();
-    ctx.arc(cx - 11 * sc, cy - 5 * sc, 9 * sc, 0, Math.PI * 2);
-    ctx.arc(cx, cy - 11 * sc, 11 * sc, 0, Math.PI * 2);
-    ctx.arc(cx + 11 * sc, cy - 5 * sc, 9 * sc, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(cx - 12 * sc, cy - 4 * sc, 24 * sc, 15 * sc);
-    ctx.strokeRect(cx - 12 * sc, cy - 4 * sc, 24 * sc, 15 * sc);
-    ctx.fillStyle = '#f2b830';
-    ctx.fillRect(cx - 12 * sc, cy + 6 * sc, 24 * sc, 5 * sc);
+    ctx.restore();
+
+    ctx.save();
+    // Inner recessed gold ring
+    const innerGrad = ctx.createLinearGradient(cx, cy - r * 0.78, cx, cy + r * 0.78);
+    innerGrad.addColorStop(0, '#f5c238');
+    innerGrad.addColorStop(1, '#d88c10');
+    ctx.fillStyle = innerGrad;
+    ctx.strokeStyle = '#fff3b0';
+    ctx.lineWidth = 1.6 * sc;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Embossed cream-white chef hat silhouette inside the gold medal
+    ctx.fillStyle = '#fffdf2';
+    ctx.strokeStyle = '#7d4a08';
+    ctx.lineWidth = 1.4 * sc;
+    ctx.beginPath();
+    ctx.arc(cx - 6.5 * sc, cy - 3.5 * sc, 5.2 * sc, 0, Math.PI * 2);
+    ctx.arc(cx, cy - 7 * sc, 6.2 * sc, 0, Math.PI * 2);
+    ctx.arc(cx + 6.5 * sc, cy - 3.5 * sc, 5.2 * sc, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fffdf2';
+    ctx.fillRect(cx - 7.5 * sc, cy - 2 * sc, 15 * sc, 10 * sc);
+    ctx.strokeRect(cx - 7.5 * sc, cy - 2 * sc, 15 * sc, 10 * sc);
+    ctx.fillStyle = '#e59c14';
+    ctx.fillRect(cx - 7.5 * sc, cy + 4.5 * sc, 15 * sc, 3 * sc);
     ctx.restore();
   }
 
@@ -1119,113 +1163,284 @@
     drawAcceptButton(ctx, S, mx + mw / 2, my + mh - 42 * sc, sc, 'giveaway_accept', claimGiveaway, 56);
   }
 
-  // ---- Modal 3: Recent Earnings (1:1 Screenshot 14.30.15.jpg) ----
+  // ---- Modal 3: Recent Earnings (1:1 Live Layout) ----
   function renderEarnings(ctx, S) {
-    const sc = Math.min(1.08, Math.max(0.56, Math.min((W - 44) / 440, (H - 56) / 340)));
+    const sc = Math.min(1.08, Math.max(0.56, Math.min((W - 44) / 440, (H - 56) / 276)));
     const mw = 440 * sc;
-    const mh = 340 * sc;
+    const mh = 276 * sc;
     const mx = (W - mw) / 2;
     const my = (H - mh) / 2;
 
     addHit(0, 0, W, H, 'backdrop', close);
     addHit(mx, my, mw, mh, 'modal_body', () => {});
 
-    // Outer rounded light-grey card shell
+    // Rounded light-grey card (#e4e4e4) with soft drop shadow & dark grey outline
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.34)';
+    ctx.shadowColor = 'rgba(0,0,0,0.36)';
     ctx.shadowBlur = 18 * sc;
     ctx.shadowOffsetY = 6 * sc;
-    ctx.fillStyle = '#e8e8e8';
+    ctx.fillStyle = '#e4e4e4';
     ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 16 * sc);
+    ctx.roundRect(mx, my, mw, mh, 18 * sc);
     ctx.fill();
     ctx.restore();
 
-    // Inner soft white lower panel
+    // Subtle inner bevel highlight + crisp dark grey outline
     ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+    ctx.lineWidth = 2.0 * sc;
     ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 16 * sc);
-    ctx.clip();
-    ctx.fillStyle = '#f9f9f9';
-    ctx.beginPath();
-    ctx.roundRect(mx + 14 * sc, my + 14 * sc, mw - 28 * sc, mh - 28 * sc, 12 * sc);
-    ctx.fill();
-    ctx.restore();
+    ctx.roundRect(mx + 3 * sc, my + 3 * sc, mw - 6 * sc, mh - 6 * sc, 15 * sc);
+    ctx.stroke();
 
-    // Crisp grey outer border
-    ctx.save();
-    ctx.strokeStyle = '#6c6c6c';
-    ctx.lineWidth = 2.4 * sc;
+    ctx.strokeStyle = '#5a5a5a';
+    ctx.lineWidth = 2.8 * sc;
     ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 16 * sc);
+    ctx.roundRect(mx, my, mw, mh, 18 * sc);
     ctx.stroke();
     ctx.restore();
 
-    // Section 1: Recent Earnings + CashIcon + yellow-gold coin count
-    S.text(ctx, 'Recent Earnings', mx + mw / 2, my + 46 * sc, {
+    // Section 1: Recent Earnings header + CashIcon on left + yellow-gold coin count in white pill
+    S.text(ctx, 'Recent Earnings', mx + mw / 2, my + 40 * sc, {
       size: Math.round(23 * sc),
       color: '#ffffff',
-      stroke: '#4e3b27',
-      strokeWidth: Math.max(3.0, 4.4 * sc),
-    });
-
-    const row1Y = my + 98 * sc;
-    ctx.save();
-    ctx.fillStyle = '#efefef';
-    ctx.strokeStyle = '#d0d0d0';
-    ctx.lineWidth = 1.6 * sc;
-    ctx.beginPath();
-    ctx.roundRect(mx + 42 * sc, row1Y - 28 * sc, mw - 84 * sc, 56 * sc, 12 * sc);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    if (sp.cashIcon) {
-      S.drawFit(ctx, sp.cashIcon, mx + 92 * sc, row1Y, 44 * sc, 44 * sc);
-    }
-    S.text(ctx, formatNumber(state.earnings.coins), mx + mw / 2 + 16 * sc, row1Y + 2 * sc, {
-      size: Math.round(28 * sc),
-      color: '#ffd93d',
-      stroke: '#4f3308',
+      stroke: '#3f2e1d',
       strokeWidth: Math.max(3.2, 4.6 * sc),
     });
 
-    // Section 2: Gourmet Points Earned + Chef-hat emblem + GP count
-    S.text(ctx, 'Gourmet Points Earned', mx + mw / 2, my + 162 * sc, {
-      size: Math.round(20 * sc),
-      color: '#ffffff',
-      stroke: '#4e3b27',
-      strokeWidth: Math.max(2.8, 4.0 * sc),
-    });
+    const row1Y = my + 90 * sc;
+    const pill1X = mx + 64 * sc;
+    const pill1W = mw - 128 * sc;
+    const pillH = 48 * sc;
 
-    const row2Y = my + 212 * sc;
     ctx.save();
-    ctx.fillStyle = '#efefef';
-    ctx.strokeStyle = '#d0d0d0';
-    ctx.lineWidth = 1.6 * sc;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#c4c4c4';
+    ctx.lineWidth = 2.0 * sc;
     ctx.beginPath();
-    ctx.roundRect(mx + 42 * sc, row2Y - 28 * sc, mw - 84 * sc, 56 * sc, 12 * sc);
+    ctx.roundRect(pill1X, row1Y - pillH / 2, pill1W, pillH, 24 * sc);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 
-    if (sp.cookIcon) {
-      S.drawFit(ctx, sp.cookIcon, mx + 92 * sc, row2Y, 44 * sc, 44 * sc);
-    } else {
-      drawChefHatEmblem(ctx, mx + 92 * sc, row2Y + 2 * sc, sc);
+    const icon1X = pill1X + 8 * sc;
+    if (sp.cashIcon) {
+      S.drawFit(ctx, sp.cashIcon, icon1X, row1Y, 48 * sc, 48 * sc);
     }
-    S.text(ctx, formatNumber(state.earnings.gp), mx + mw / 2 + 16 * sc, row2Y + 2 * sc, {
-      size: Math.round(26 * sc),
+    S.text(ctx, formatNumber(state.earnings.coins), pill1X + pill1W / 2 + 12 * sc, row1Y + 1 * sc, {
+      size: Math.round(27 * sc),
+      color: '#ffd629',
+      stroke: '#4f3308',
+      strokeWidth: Math.max(3.2, 4.6 * sc),
+      maxWidth: pill1W - 58 * sc,
+    });
+
+    // Section 2: Gourmet Points Earned header + gold circular chef-hat medal + GP count in white pill
+    S.text(ctx, 'Gourmet Points Earned', mx + mw / 2, my + 150 * sc, {
+      size: Math.round(21 * sc),
       color: '#ffffff',
-      stroke: '#4e3b27',
+      stroke: '#3f2e1d',
       strokeWidth: Math.max(3.0, 4.2 * sc),
     });
 
-    // Bottom green checkmark (ButtonOk)
-    drawAcceptButton(ctx, S, mx + mw / 2, my + mh - 42 * sc, sc, 'earnings_accept', () => {
+    const row2Y = my + 206 * sc;
+    const pill2X = mx + 52 * sc;
+    const pill2W = mw - 166 * sc;
+
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#c4c4c4';
+    ctx.lineWidth = 2.0 * sc;
+    ctx.beginPath();
+    ctx.roundRect(pill2X, row2Y - pillH / 2, pill2W, pillH, 24 * sc);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Gold circular chef-hat medal emblem (matching top HUD GP emblem, NOT plain white hat)
+    const icon2X = pill2X + 8 * sc;
+    if (sp.gpMedal) {
+      S.drawFit(ctx, sp.gpMedal, icon2X, row2Y, 48 * sc, 48 * sc);
+    } else {
+      drawGoldChefMedal(ctx, icon2X, row2Y, sc);
+    }
+
+    S.text(ctx, formatNumber(state.earnings.gp), pill2X + pill2W / 2 + 12 * sc, row2Y + 1 * sc, {
+      size: Math.round(25 * sc),
+      color: '#ffffff',
+      stroke: '#3f2e1d',
+      strokeWidth: Math.max(3.0, 4.4 * sc),
+      maxWidth: pill2W - 54 * sc,
+    });
+
+    // Green checkmark button (ButtonOk) on the bottom-right aligned beside the GP pill
+    drawAcceptButton(ctx, S, mx + mw - 56 * sc, row2Y, sc, 'earnings_accept', () => {
       if (state.earnings.coins > 0) playSfx('SfxCash');
       close();
     }, 54);
+  }
+
+  // ---- Modal 3b: Restaurant City Weekly Newsletter ----
+  function renderNewsletter(ctx, S) {
+    const sc = Math.min(1.06, Math.max(0.55, Math.min((W - 44) / 572, (H - 56) / 452)));
+    const mw = 572 * sc;
+    const mh = 452 * sc;
+    const mx = (W - mw) / 2;
+    const my = (H - mh) / 2;
+
+    addHit(0, 0, W, H, 'backdrop', close);
+    addHit(mx, my, mw, mh, 'modal_body', () => {});
+
+    // Warm cream newspaper card with soft shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.40)';
+    ctx.shadowBlur = 22 * sc;
+    ctx.shadowOffsetY = 7 * sc;
+    ctx.fillStyle = '#fdf6e3';
+    ctx.beginPath();
+    ctx.roundRect(mx, my, mw, mh, 18 * sc);
+    ctx.fill();
+    ctx.restore();
+
+    // Headline Banner at top
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(mx, my, mw, mh, 18 * sc);
+    ctx.clip();
+
+    const hGrad = ctx.createLinearGradient(mx, my, mx, my + 86 * sc);
+    hGrad.addColorStop(0, '#d94826');
+    hGrad.addColorStop(1, '#a82c12');
+    ctx.fillStyle = hGrad;
+    ctx.fillRect(mx, my, mw, 84 * sc);
+
+    // Gold ribbon trim beneath headline banner
+    ctx.fillStyle = '#f4c03c';
+    ctx.fillRect(mx, my + 80 * sc, mw, 6 * sc);
+
+    drawSwirl(ctx, mx + 18 * sc, my + 56 * sc, sc * 0.85, false, 'rgba(255,244,204,0.68)');
+    drawSwirl(ctx, mx + mw - 18 * sc, my + 56 * sc, sc * 0.85, true, 'rgba(255,244,204,0.68)');
+    ctx.restore();
+
+    // Warm golden-brown border + inner cream rule
+    ctx.save();
+    ctx.strokeStyle = '#9c5816';
+    ctx.lineWidth = 3.4 * sc;
+    ctx.beginPath();
+    ctx.roundRect(mx, my, mw, mh, 18 * sc);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ebd4a2';
+    ctx.lineWidth = 1.6 * sc;
+    ctx.beginPath();
+    ctx.roundRect(mx + 8 * sc, my + 94 * sc, mw - 16 * sc, mh - 102 * sc, 12 * sc);
+    ctx.stroke();
+    ctx.restore();
+
+    // Masthead Title & Subtitle
+    S.text(ctx, 'Restaurant City Weekly', mx + mw / 2, my + 34 * sc, {
+      size: Math.round(25 * sc),
+      color: '#ffe97d',
+      stroke: '#4d1406',
+      strokeWidth: Math.max(3.2, 4.8 * sc),
+    });
+    S.text(ctx, 'Weekly Newsletter  •  Fresh Features & Street Highlights', mx + mw / 2, my + 63 * sc, {
+      size: Math.round(12.5 * sc),
+      color: '#ffffff',
+      stroke: '#4d1406',
+      strokeWidth: Math.max(2.0, 2.8 * sc),
+    });
+
+    // 3 Illustrated Highlights using SWF sprites
+    const highlights = [
+      {
+        title: 'Daily Food Quiz',
+        desc: 'Test your culinary trivia every day to earn +150 coins and a fresh ingredient!',
+        sprite: sp.quizIcon || ingSprite('Tomato'),
+        accent: '#e5394d',
+        bg: '#fff8ee',
+      },
+      {
+        title: 'Fresh Exterior Styles',
+        desc: 'Customize your storefront with new roofs, doors, windows, and signs on the street!',
+        sprite: sp.exteriorIcon || sp.awardsIcon,
+        accent: '#e68a19',
+        bg: '#fffaf0',
+      },
+      {
+        title: 'Drink Delivery & Perks',
+        desc: 'Order refreshing delivery drinks and unlock special perks to boost tips & stamina!',
+        sprite: sp.drinkIcon || sp.perkIcon || sp.cashIcon,
+        accent: '#2e8b57',
+        bg: '#f7fcf5',
+      },
+    ];
+
+    const cardX = mx + 24 * sc;
+    const cardW = mw - 48 * sc;
+    const cardH = 84 * sc;
+    const cardGap = 12 * sc;
+    const cardY0 = my + 104 * sc;
+    const descFontSize = Math.round(13 * sc);
+    const descFont = 'bold ' + descFontSize + 'px "Myriad Pro","Trebuchet MS",sans-serif';
+
+    for (let i = 0; i < highlights.length; i++) {
+      const item = highlights[i];
+      const cy = cardY0 + i * (cardH + cardGap);
+
+      ctx.save();
+      ctx.fillStyle = item.bg;
+      ctx.strokeStyle = '#dec696';
+      ctx.lineWidth = 2.0 * sc;
+      ctx.beginPath();
+      ctx.roundRect(cardX, cy, cardW, cardH, 12 * sc);
+      ctx.fill();
+      ctx.stroke();
+
+      // Left illustration frame
+      const boxX = cardX + 12 * sc;
+      const boxY = cy + 10 * sc;
+      const boxS = cardH - 20 * sc;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = item.accent;
+      ctx.lineWidth = 2.0 * sc;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxS, boxS, 10 * sc);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      if (item.sprite) {
+        S.drawFit(ctx, item.sprite, boxX + boxS / 2, boxY + boxS / 2, boxS - 10 * sc, boxS - 10 * sc);
+      }
+
+      const tx = boxX + boxS + 16 * sc;
+      const tw = cardW - (tx - cardX) - 16 * sc;
+      S.text(ctx, item.title, tx, cy + 25 * sc, {
+        size: Math.round(17 * sc),
+        color: item.accent,
+        stroke: null,
+        bold: true,
+        align: 'left',
+        maxWidth: tw,
+      });
+
+      const lines = wrapLines(ctx, item.desc, tw, descFont);
+      for (let li = 0; li < Math.min(2, lines.length); li++) {
+        S.text(ctx, lines[li], tx, cy + 48 * sc + li * 17 * sc, {
+          size: descFontSize,
+          font: '"Myriad Pro","Trebuchet MS",sans-serif',
+          color: '#5a432e',
+          stroke: null,
+          bold: true,
+          align: 'left',
+          maxWidth: tw,
+        });
+      }
+    }
+
+    // Green ButtonOk checkmark to close
+    drawAcceptButton(ctx, S, mx + mw / 2, my + mh - 36 * sc, sc, 'newsletter_accept', close, 52);
   }
 
   // ---- Modal 4: Level Up Popup (LevelUpPopUp) ----
@@ -1402,6 +1617,8 @@
       renderGiveaway(g, S);
     } else if (state.mode === 'earnings') {
       renderEarnings(g, S);
+    } else if (state.mode === 'newsletter') {
+      renderNewsletter(g, S);
     } else if (state.mode === 'levelup') {
       renderLevelUp(g, S);
     }
@@ -1439,7 +1656,16 @@
   });
 
   // ---- Public API ----
-  function openModal(mode) {
+  function clearLoginQueue() {
+    loginQueue = [];
+    if (loginTimer) {
+      clearTimeout(loginTimer);
+      loginTimer = 0;
+    }
+  }
+
+  function openModal(mode, fromQueue) {
+    if (!fromQueue) clearLoginQueue();
     state.open = true;
     state.mode = mode;
     state.openedAt = performance.now();
@@ -1456,19 +1682,19 @@
     }
     state.quizSelected = -1;
     state.quizRewardIngredient = null;
-    openModal('quiz');
+    openModal('quiz', false);
   }
 
-  function openGiveaway(streakOverride) {
+  function openGiveaway(streakOverride, _fromQueue) {
     const info = loadStreakInfo();
     state.streak = Number.isInteger(streakOverride) && streakOverride >= 1
       ? streakOverride
       : info.streak;
     state.giveawayClaimed = info.claimedToday;
-    openModal('giveaway');
+    openModal('giveaway', !!_fromQueue);
   }
 
-  function openEarnings(coinsEarned, gpEarned) {
+  function openEarnings(coinsEarned, gpEarned, _fromQueue) {
     const s = sim();
     const fallbackCoins = (s && s.state && s.state.stats && Number(s.state.stats.earned)) || 0;
     const fallbackGp = (s && typeof s.getGourmetPoints === 'function' ? s.getGourmetPoints() : (s && s.state && Number(s.state.points))) || 0;
@@ -1476,7 +1702,11 @@
       coins: coinsEarned != null ? Math.max(0, Math.round(Number(coinsEarned) || 0)) : fallbackCoins,
       gp: gpEarned != null ? Math.max(0, Math.round(Number(gpEarned) || 0)) : fallbackGp,
     };
-    openModal('earnings');
+    openModal('earnings', !!_fromQueue);
+  }
+
+  function openNewsletter(_fromQueue) {
+    openModal('newsletter', !!_fromQueue);
   }
 
   function openLevelUp(payload) {
@@ -1487,7 +1717,32 @@
     state.levelUp = p;
     lastObservedLevel = Math.max(lastObservedLevel || 0, Number(p.level) || 1);
     playSfx('SfxLevelUp');
-    openModal('levelup');
+    openModal('levelup', false);
+  }
+
+  function advanceLoginQueue() {
+    if (!loginQueue.length) return;
+    const next = loginQueue.shift();
+    if (!next) return;
+    if (next.mode === 'giveaway') {
+      openGiveaway(next.streak, true);
+    } else if (next.mode === 'earnings') {
+      openEarnings(next.coins, next.gp, true);
+    } else if (next.mode === 'newsletter') {
+      openNewsletter(true);
+    }
+  }
+
+  function runLoginSequence(opts) {
+    clearLoginQueue();
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const info = loadStreakInfo();
+    if (!info.claimedToday || o.forceGiveaway) {
+      loginQueue.push({ mode: 'giveaway', streak: o.streak });
+    }
+    loginQueue.push({ mode: 'earnings', coins: o.coins, gp: o.gp });
+    loginQueue.push({ mode: 'newsletter' });
+    advanceLoginQueue();
   }
 
   function close() {
@@ -1502,6 +1757,13 @@
       rafId = 0;
     }
     document.dispatchEvent(new CustomEvent('rc-daily-state', { detail: { open: false, mode: prevMode } }));
+    if (loginQueue.length > 0) {
+      if (loginTimer) clearTimeout(loginTimer);
+      loginTimer = setTimeout(() => {
+        loginTimer = 0;
+        if (!state.open) advanceLoginQueue();
+      }, 120);
+    }
   }
 
   function isOpen() {
@@ -1569,7 +1831,9 @@
     openQuiz,
     openGiveaway,
     openEarnings,
+    openNewsletter,
     openLevelUp,
+    runLoginSequence,
     close,
     isOpen,
     state,
