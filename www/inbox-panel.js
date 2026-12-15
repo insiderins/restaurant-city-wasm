@@ -1247,8 +1247,9 @@
 
         // Top trash-bin + "2 days" yellow indicator on regular envelopes (like Screenshot 14.31.10.jpg)
         if (!isQuiz && !item.claimed) {
-          if (sp.trashBin) S.drawFit(g, sp.trashBin, cx0 + 20 * sc, cy0 + 4 * sc, 20 * sc, 22 * sc);
-          S.text(g, `${item.daysLeft || 2} days`, cx0 + 52 * sc, cy0 + 5 * sc, {
+          if (sp.trashBin) S.drawFit(g, sp.trashBin, cx0 + 18 * sc, cy0 + 5 * sc, 16 * sc, 18 * sc);
+          S.text(g, `${item.daysLeft || 2} days`, cx0 + 30 * sc, cy0 + 5 * sc, {
+            align: 'left',
             size: Math.max(9, Math.round(11.5 * sc)),
             color: '#ffd633',
             stroke: '#3a2b10',

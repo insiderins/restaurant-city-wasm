@@ -14,7 +14,7 @@ const cvs = document.getElementById('c');
 const hud = document.getElementById('hud');
 // alpha:true wajib untuk atlas avatar (area kosong harus transparan, bukan hitam);
 // scene tetap opak karena clearColor alpha 1.
-const gl = cvs.getContext('webgl2', { antialias: true, stencil: true, alpha: true });
+const gl = cvs.getContext('webgl2', { antialias: true, stencil: true, alpha: true, preserveDrawingBuffer: true });
 
 let wasm, dirty = true;
 const view = { x: 0, y: 0, s: 1 };
@@ -215,6 +215,7 @@ async function main() {
   const rate = wasm.exports.rc_rate ? wasm.exports.rc_rate() : 25;
   let dl = new Uint32Array(0);
   let boxes = [];
+  let sceneVerts = new Float32Array(0);
 
   // Bangun ulang geometri scene untuk satu waktu animasi (tanpa re-parse pack).
   const uploadScene = (ms) => {
@@ -224,6 +225,7 @@ async function main() {
 
     const vlen = wasm.exports.rc_vertex_len();
     const verts = new Float32Array(wasm.exports.memory.buffer, wasm.exports.rc_verts(), vlen).slice();
+    sceneVerts = verts;
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
 
@@ -534,6 +536,7 @@ gulir zoom · seret pan`;
     const row = size * 4, out = new Uint8Array(px.length);
     for (let y = 0; y < size; y++) out.set(px.subarray((size - 1 - y) * row, (size - y) * row), y * row);
     dl = saveDl; boxes = saveBoxes; usePackedQuads = savePacked;
+    if (sceneVerts.length) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, sceneVerts, gl.DYNAMIC_DRAW); }
     gl.viewport(0, 0, cvs.width, cvs.height);
     dirty = true;
     return out;

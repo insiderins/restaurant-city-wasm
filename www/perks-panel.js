@@ -150,7 +150,7 @@
           btnOk: pickSprite('ButtonOk', 1.3, 256),
           cashIcon: pickSprite(['CashIcon', 'CoinRewardIcon'], 1.1, 256),
           gpIcon: pickSprite(['GourmetPointAsset', 'RatingsStar'], 1.1, 256),
-          perkHdr: pickSprite(['ButtonPerk', 'Perks', 'PowerBar'], 1.3, 256),
+          perkHdr: pickSprite(['RatingsStar', 'ButtonAwards', 'AchievementButton'], 1.3, 256),
           chalHdr: pickSprite(['AchievementButton', 'ButtonAwards', 'RatingsStar'], 1.3, 256),
           itemBtn: pickSprite('BaseButton', 1.0, 256),
           perks: {},

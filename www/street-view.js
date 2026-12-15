@@ -61,6 +61,8 @@
   let isOpenFlag = false;
   let rafId = 0;
   let scrollIdx = 0;
+  let visitToast = '';
+  let visitToastUntil = 0;
   let themeIdx = 0;
   let sp = null;
   let hits = [];
@@ -267,8 +269,18 @@
       hits.push({
         x: bx0, y: by0 - 40, w: bw, h: bh + 40,
         fn: () => {
-          if (isOwn) close();
-          else if (window.RC_GIFT?.open) window.RC_GIFT.open();
+          if (isOwn) { close(); return; }
+          const sim = window.RC_SIM?.sim;
+          const res = sim?.visitFriend?.(data.name || idx, data.name || 'Friend');
+          if (res?.ok) {
+            visitToast = `Visited ${res.name}: +${res.coins} coins & +1 ${res.ingredient}!`;
+            visitToastUntil = performance.now() + 3400;
+            try { window.RC_SIM?.save?.(); } catch {}
+          } else {
+            visitToast = `Already visited ${data.name || 'Friend'} today — send a gift!`;
+            visitToastUntil = performance.now() + 2600;
+            if (window.RC_GIFT?.open) window.RC_GIFT.open();
+          }
         },
       });
 
@@ -332,6 +344,20 @@
     hits.push({ x: 8, y: H * 0.45 - 28, w: 44, h: 56, fn: () => { scrollIdx = (scrollIdx - 1 + NEIGHBORS.length) % NEIGHBORS.length; } });
     if (sp.arrowR) S.drawCenter(g, sp.arrowR, W - 30, H * 0.45, 1.1, 1.1);
     hits.push({ x: W - 52, y: H * 0.45 - 28, w: 44, h: 56, fn: () => { scrollIdx = (scrollIdx + 1) % NEIGHBORS.length; } });
+
+    if (visitToast && performance.now() < visitToastUntil) {
+      g.save();
+      const tw = Math.min(W - 40, 440);
+      g.fillStyle = 'rgba(28, 36, 48, 0.90)';
+      g.strokeStyle = '#f8c300';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect((W - tw) / 2, 126, tw, 36, 10);
+      g.fill();
+      g.stroke();
+      g.restore();
+      S.text(g, visitToast, W / 2, 144, { size: 13, color: '#fff8d6', stroke: '#1b1b1b', strokeWidth: 3 });
+    }
 
     // 4. Bottom FriendsBar2 (760x180)
     const scale = Math.min(1.02, Math.max(0.62, (W - 24) / 760));

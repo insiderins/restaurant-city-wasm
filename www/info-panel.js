@@ -1,161 +1,256 @@
-/* info-panel.js — WorldInfoPopUp, panel info restoran (klik pil Level / Populer).
- *
- * Padanan asli: ItemInfoPopup (cid 2118) + ItemInfoButton (cid 151) di library
- * game_asset. Di bundle asli popup ini menampilkan status restoran; semua angka
- * di sini diambil dari state simulasi yang benar-benar berjalan, bukan karangan:
- *
- *   sim.state.coins / popularity / served / missed / stats.earned / stats.cooked
- *   sim.levelInfo()  -> level, GP sekarang, ambang berikutnya, progress
- *   sim.menuList() + sim.menuSlots() -> slot menu terpakai / batas level
- *   sim.staffLimit() -> batas staf dari tabel level
- *
- * Tidak ada tab: ini satu pandangan status, jadi rincian disusun per bagian.
+/* info-panel.js — Authentic SWF Canvas Restaurant Info & Expansion modal.
+ * Renders via window.RC_SWF (GenericPopup / ButtonOk / game_asset). Zero HTML/CSS UI.
  */
-(function () {
+(() => {
   'use strict';
-  var K = window.RC_PANEL_KIT;
-  var ui = null, open = false, timer = 0;
 
-  function sim() { return window.RC_SIM && window.RC_SIM.sim; }
-  function num(n) { return Number(n || 0).toLocaleString('id-ID'); }
+  const cv = document.createElement('canvas');
+  cv.id = 'rc-info-canvas';
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:66;display:none;cursor:pointer';
+  document.body.appendChild(cv);
+  const g = cv.getContext('2d');
 
-  function stat(key, label, value) {
-    return '<div class="stat"><small>' + K.esc(label) + '</small><b data-k="' + key + '">' +
-      K.esc(value) + '</b></div>';
-  }
+  let openFlag = false;
+  let rafId = 0;
+  let sp = null;
+  let loading = false;
+  let hits = [];
+  let toast = '';
+  let toastUntil = 0;
 
-  function row(name, sub, right) {
-    return '<div class="row"><span class="nm"><b>' + K.esc(name) + '</b><small>' +
-      K.esc(sub) + '</small></span><span class="price">' + K.esc(right) + '</span></div>';
-  }
-
-  function body() {
-    var s = sim();
-    if (!s) return '<div class="empty">Simulasi belum siap</div>';
-    var st = s.state, li = s.levelInfo();
-    var menu = s.menuList(), slots = s.menuSlots();
-    var staff = st.staff || [];
-    var h = '';
-
-    // --- level & Gourmet Points (skala x10, lihat sim.GP_SCALE) ---
-    h += '<div class="row" style="flex-direction:column;align-items:stretch;gap:6px">' +
-      '<div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:14px">' +
-      K.esc(st.name || 'My Restaurant') + '</b><span style="margin-left:auto;color:#f4d9a4">' +
-      'Level <b data-k="level">' + li.level + '</b><span style="color:#9c8a6d">/' + li.maxLevel + '</span></span></div>' +
-      '<div class="bar"><i data-k="bar" style="width:' + Math.round(li.progress * 100) + '%"></i></div>' +
-      '<div style="display:flex;font-size:10.5px;color:#a99a7d"><span><b data-k="gp">' + li.points +
-      '</b> GP</span><span style="margin-left:auto" data-k="need">' +
-      (li.next === null ? 'level maksimal' : li.remaining + ' GP lagi ke level ' + (li.level + 1)) +
-      '</span></div></div>';
-
-    // --- metrik utama ---
-    h += '<div class="grid2">' +
-      stat('coins', 'Koin', num(st.coins)) +
-      stat('pop', 'Popularitas', (Number(st.popularity) || 0).toFixed(1)) +
-      stat('served', 'Pelanggan dilayani', num(st.served)) +
-      stat('missed', 'Kabur', num(st.missed)) +
-      stat('earned', 'Omset', num(st.stats && st.stats.earned)) +
-      stat('cooked', 'Masakan jadi', num(st.stats && st.stats.cooked)) +
-      '</div>';
-
-    // --- menu aktif vs slot level ---
-    h += '<div class="sec">Menu aktif — ' + menu.length + ' / ' + slots + ' slot</div>';
-    if (!menu.length) h += '<div class="empty">Belum ada menu aktif</div>';
-    menu.forEach(function (n) {
-      h += row(n, 'level resep ' + s.recipeLevel(n), '+' + (10 + 5 * s.recipeLevel(n)) + ' koin');
-    });
-    if (menu.length >= slots) {
-      h += '<div class="note">Slot penuh. Naik level untuk menambah slot (Lv1 = 1, Lv30 = 3).</div>';
+  async function ensureAssets() {
+    if (sp || loading) return;
+    loading = true;
+    try {
+      const S = window.RC_SWF;
+      if (!S) return;
+      await S.ensureLibs(['game_asset']);
+      const pick = (names, sc = 1.0) => {
+        for (const n of [].concat(names)) {
+          const s = S.sprite(n, 0, sc, 256);
+          if (s) return s;
+        }
+        return null;
+      };
+      sp = {
+        popup: S.sprite('GenericPopup', 0, 1.0, 512),
+        closeBtn: pick(['PopupCloseButton', 'ButtonClose', 'CloseButton'], 1.2),
+        okBtn: pick(['ButtonOk', 'ButtonDone'], 1.15),
+        cashIcon: pick(['CashIcon', 'CoinRewardIcon'], 1.1),
+        gpIcon: pick(['GourmetPointAsset', 'RatingsStar'], 1.1),
+        lvlIcon: pick(['LevelIcon', 'ChefHatIcon'], 1.1),
+        popIcon: pick(['PopularityIcon', 'RatingsStar'], 1.1),
+        itemBtn: pick('BaseButton', 1.0),
+      };
+    } finally {
+      loading = false;
     }
-
-    // --- staf ---
-    h += '<div class="sec">Staf — ' + staff.length + ' / ' + s.staffLimit() + '</div>';
-    if (!staff.length) h += '<div class="empty">Belum ada staf</div>';
-    staff.forEach(function (a) {
-      var role = a.role === 'cook' ? 'Koki' : a.role === 'waiter' ? 'Pelayan' : a.role === 'cleaner' ? 'Kebersihan' : 'Istirahat';
-      h += row(a.name, role + ' · energi ' + Math.round(a.energy) + '%', '#' + a.id);
-    });
-
-    // --- ruang & inventaris ---
-    var items = st.items || [], inv = st.inventory || [];
-    h += '<div class="sec">Restoran</div>' +
-      row('Ukuran ruang', 'grid ' + st.width + ' x ' + st.height, st.width * st.height + ' petak') +
-      row('Furnitur terpasang', 'meja/kursi/kompor/dekor', num(items.length)) +
-      row('Gudang', 'item yang disimpan', num(inv.length)) +
-      row('Bahan di dapur', Object.keys(st.ingredients || {}).length + ' jenis', num(Object.keys(st.ingredients || {}).reduce(function (a, k) {
-        return a + (Number(st.ingredients[k]) || 0);
-      }, 0)) + ' unit');
-
-    return h;
   }
 
-  /* update angka tanpa render ulang DOM (supaya scroll tidak melompat) */
-  function sync() {
-    if (!ui || !open) return;
-    var s = sim();
-    if (!s) return;
-    var st = s.state, li = s.levelInfo();
-    var set = function (k, v) {
-      var e = ui.body.querySelector('[data-k="' + k + '"]');
-      if (e) e.textContent = v;
-    };
-    if (ui.meta) ui.meta.textContent = num(li.points) + ' GP';
-    set('level', li.level);
-    set('gp', li.points);
-    set('need', li.next === null ? 'level maksimal' : li.remaining + ' GP lagi ke level ' + (li.level + 1));
-    set('coins', num(st.coins));
-    set('pop', (Number(st.popularity) || 0).toFixed(1));
-    set('served', num(st.served));
-    set('missed', num(st.missed));
-    set('earned', num(st.stats && st.stats.earned));
-    set('cooked', num(st.stats && st.stats.cooked));
-    var bar = ui.body.querySelector('[data-k="bar"]');
-    if (bar) bar.style.width = Math.round(li.progress * 100) + '%';
-    // daftar menu/staf bisa berubah (hire, upgrade resep) -> render ulang saja
-    if (ui.host.dataset.sig !== signature()) render();
-  }
-
-  function signature() {
-    var s = sim();
-    if (!s) return '';
-    var st = s.state;
-    return [s.menuList().length, (st.staff || []).length, s.menuSlots(), s.staffLimit(),
-      (st.items || []).length, (st.inventory || []).length, Object.keys(st.ingredients || {}).length, (st.staff || []).map(function (a) { return a.role + ':' + Math.round(a.energy || 0); }).join(',')].join('|');
+  function resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = window.innerWidth, H = window.innerHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+    }
+    return { W, H, dpr };
   }
 
   function render() {
-    if (!ui) return;
-    ui.host.dataset.sig = signature();
-    ui.body.innerHTML = body();
-    var s = sim();
-    if (s) ui.meta.textContent = 'Level ' + s.state.level + ' · ' + s.getGourmetPoints() + ' GP';
+    if (!openFlag) return;
+    const S = window.RC_SWF;
+    const { W, H, dpr } = resize();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    hits = [];
+
+    g.fillStyle = 'rgba(0, 0, 0, 0.56)';
+    g.fillRect(0, 0, W, H);
+
+    if (!S || !sp) {
+      rafId = requestAnimationFrame(render);
+      return;
+    }
+
+    const scale = Math.min(1.06, Math.max(0.68, Math.min((W - 28) / 560, (H - 36) / 480)));
+    const pw = 560 * scale, ph = 460 * scale;
+    const bx = (W - pw) / 2, by = (H - ph) / 2;
+    const px = (x) => bx + x * scale;
+    const py = (y) => by + y * scale;
+
+    // Clean Playfish modal card + warm header bar (avoiding GenericPopup's baked-in Layout 1/2 graphic)
+    g.save();
+    g.fillStyle = '#f8f7f2';
+    g.strokeStyle = '#6c6c6c';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.roundRect(bx, by, pw, ph, 16 * scale);
+    g.fill();
+    g.stroke();
+    const hdrGrad = g.createLinearGradient(bx, by, bx, by + 68 * scale);
+    hdrGrad.addColorStop(0, '#ffd43b');
+    hdrGrad.addColorStop(1, '#f59f00');
+    g.fillStyle = hdrGrad;
+    g.beginPath();
+    g.roundRect(bx + 3, by + 3, pw - 6, 66 * scale, [13 * scale, 13 * scale, 0, 0]);
+    g.fill();
+    g.restore();
+
+    const sim = window.RC_SIM?.sim;
+    const st = sim?.state || window.RC_SIM?.snapshot?.() || {};
+    const restName = (window.RC_WARDROBE?.getNames?.()?.restName) || st.name || 'My Restaurant';
+    const chefName = (window.RC_WARDROBE?.getNames?.()?.chefName) || st.staff?.[0]?.name || 'Chef';
+    const level = Math.max(1, Number(st.level) || 1);
+    const coins = Math.floor(Number(st.coins) || 0);
+    const gp = typeof sim?.getGourmetPoints === 'function' ? Math.floor(sim.getGourmetPoints()) : Math.floor(Number(st.points) || 0);
+    const pop = Math.max(0, Math.min(50, Number(st.popularity) || 20)).toFixed(1);
+    const served = Number(st.served) || 0;
+    const staffCount = (st.staff || []).length;
+    const menuCount = (st.menu || []).length;
+    const seatsCount = (st.items || []).filter((i) => /^chair/i.test(i.name || '')).length;
+    const stovesCount = (st.items || []).filter((i) => /stove|oven|grill/i.test(i.name || '')).length;
+    const rw = Number(st.width) || 10, rh = Number(st.height) || 10;
+
+    if (sp.lvlIcon) S.drawFit(g, sp.lvlIcon, px(54), py(44), 32 * scale, 32 * scale);
+    S.text(g, restName, px(80), py(44), {
+      size: Math.round(21 * scale), align: 'left', color: '#ffffff', stroke: '#3c260c', strokeWidth: Math.max(3, 3.6 * scale),
+    });
+
+    if (sp.closeBtn) S.drawFit(g, sp.closeBtn, px(522), py(40), 34 * scale, 34 * scale);
+    hits.push({ x: px(502), y: py(20), w: 40 * scale, h: 40 * scale, fn: close });
+
+    // Stats grid (2 columns x 4 rows)
+    const rows = [
+      ['Head Chef', chefName, 'Level', String(level)],
+      ['Coins', coins.toLocaleString(), 'Gourmet Points', gp.toLocaleString()],
+      ['Popularity', `${pop} / 50`, 'Dishes Served', served.toLocaleString()],
+      ['Staff / Menu', `${staffCount} staff · ${menuCount} dishes`, 'Seats / Stoves', `${seatsCount} seats · ${stovesCount} stoves`],
+    ];
+    rows.forEach((r, idx) => {
+      const ry = py(104 + idx * 54);
+      [0, 1].forEach((col) => {
+        const cx = px(col === 0 ? 44 : 292);
+        const cw = 224 * scale, ch = 44 * scale;
+        g.save();
+        g.fillStyle = '#ffffff';
+        g.strokeStyle = '#c8bea8';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.roundRect(cx, ry, cw, ch, 10 * scale);
+        g.fill();
+        g.stroke();
+        g.restore();
+        S.text(g, r[col * 2], cx + 12 * scale, ry + 14 * scale, {
+          size: Math.round(11 * scale), align: 'left', color: '#7a6950', stroke: null,
+        });
+        S.text(g, r[col * 2 + 1], cx + 12 * scale, ry + 31 * scale, {
+          size: Math.round(14 * scale), align: 'left', color: '#2b241b', stroke: null,
+        });
+      });
+    });
+
+    // Restaurant Size & Expansion card
+    const expY = py(328);
+    g.save();
+    g.fillStyle = '#fff9e8';
+    g.strokeStyle = '#d6b656';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.roundRect(px(44), expY, 472 * scale, 64 * scale, 12 * scale);
+    g.fill();
+    g.stroke();
+    g.restore();
+
+    S.text(g, `Restaurant Size: ${rw} x ${rh}`, px(60), expY + 22 * scale, {
+      size: Math.round(15 * scale), align: 'left', color: '#3c260c', stroke: null,
+    });
+
+    const nextExp = typeof sim?.nextExpansion === 'function' ? sim.nextExpansion() : null;
+    if (nextExp) {
+      const canLvl = level >= nextExp.level;
+      const canCoins = coins >= nextExp.cost;
+      S.text(g, `Next: ${nextExp.w}x${nextExp.h} (Req Lv ${nextExp.level} · ${nextExp.cost} coins)`, px(60), expY + 44 * scale, {
+        size: Math.round(12 * scale), align: 'left', color: canLvl ? '#5c4b32' : '#b23b3b', stroke: null,
+      });
+      const btnX = px(374), btnY = expY + 14 * scale, btnW = 128 * scale, btnH = 36 * scale;
+      g.save();
+      g.fillStyle = canLvl && canCoins ? '#6bc235' : '#a9a9a9';
+      g.strokeStyle = '#2d4d16';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(btnX, btnY, btnW, btnH, 9 * scale);
+      g.fill();
+      g.stroke();
+      g.restore();
+      S.text(g, `Expand (${nextExp.cost})`, btnX + btnW / 2, btnY + btnH / 2 + 1 * scale, {
+        size: Math.round(13 * scale), color: '#ffffff', stroke: '#233b11', strokeWidth: 2.5,
+      });
+      hits.push({
+        x: btnX, y: btnY, w: btnW, h: btnH,
+        fn: () => {
+          const res = sim?.expandRestaurant?.();
+          if (res?.ok) {
+            try { window.RC_ROOM?.rebuild?.(); } catch {}
+            try { window.RC_SIM?.save?.(); } catch {}
+            toast = `Expanded to ${res.width}x${res.height}!`;
+            toastUntil = performance.now() + 2500;
+          } else if (res?.reason === 'level_too_low') {
+            toast = `Need Level ${res.needLevel} to expand!`;
+            toastUntil = performance.now() + 2500;
+          } else {
+            toast = `Need ${nextExp.cost} coins to expand!`;
+            toastUntil = performance.now() + 2500;
+          }
+        },
+      });
+    } else {
+      S.text(g, 'Maximum restaurant size reached!', px(60), expY + 44 * scale, {
+        size: Math.round(12 * scale), align: 'left', color: '#2b7a2b', stroke: null,
+      });
+    }
+
+    if (toast && performance.now() < toastUntil) {
+      S.text(g, toast, px(280), py(410), {
+        size: Math.round(13 * scale), color: '#ffd633', stroke: '#2b1e08', strokeWidth: 3,
+      });
+    }
+
+    if (sp.okBtn) S.drawFit(g, sp.okBtn, px(280), py(430), 104 * scale, 40 * scale);
+    hits.push({ x: px(228), y: py(410), w: 104 * scale, h: 40 * scale, fn: close });
+
+    rafId = requestAnimationFrame(render);
   }
 
-  function panel() {
-    if (ui) return ui;
-    ui = K.shell({ id: 'rc-info-panel', title: 'Info Restoran' });
-    ui.host.querySelector('.close').addEventListener('click', close);
-    ui.foot.textContent = 'Sumber: state simulasi (level, GP, koin, popularitas, menu, staf)';
-    return ui;
+  cv.addEventListener('pointerdown', (e) => {
+    if (!openFlag) return;
+    const r = cv.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    for (let i = hits.length - 1; i >= 0; i--) {
+      const h = hits[i];
+      if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) {
+        h.fn();
+        return;
+      }
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && openFlag) close();
+  });
+
+  async function open() {
+    openFlag = true;
+    cv.style.display = 'block';
+    await ensureAssets();
+    if (openFlag && !rafId) rafId = requestAnimationFrame(render);
   }
 
-  function show() {
-    panel();
-    render();
-    ui.host.classList.add('on');
-    open = true;
-    clearInterval(timer);
-    timer = setInterval(sync, 700);
-    document.dispatchEvent(new CustomEvent('rc-info-panel-state', { detail: { open: true } }));
+  function close() {
+    openFlag = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    cv.style.display = 'none';
   }
-  function hide() {
-    if (ui) ui.host.classList.remove('on');
-    open = false;
-    clearInterval(timer);
-    document.dispatchEvent(new CustomEvent('rc-info-panel-state', { detail: { open: false } }));
-  }
-  function close() { hide(); }
-  function toggle() { open ? hide() : show(); }
 
-  window.RC_INFO = { open: show, close: hide, toggle: toggle, isOpen: function () { return open; } };
+  window.RC_INFO = { open, close, toggle: () => (openFlag ? close() : open()), isOpen: () => openFlag };
 })();

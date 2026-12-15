@@ -1820,6 +1820,19 @@
     }
   }, 1500);
 
+  document.addEventListener('rc-intro-dismissed', () => {
+    try {
+      const tutDone = localStorage.getItem('rc.tut.done') === '1' || new URLSearchParams(location.search).get('tut') === 'done';
+      if (!tutDone) return;
+      const today = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem('rc.daily.lastRunDate') === today) return;
+      localStorage.setItem('rc.daily.lastRunDate', today);
+      setTimeout(() => {
+        if (!window.RC_WARDROBE?.isOpen?.() && !isOpen()) runLoginSequence();
+      }, 650);
+    } catch {}
+  });
+
   window.RC_DAILY = {
     openQuiz,
     openGiveaway,

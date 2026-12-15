@@ -62,7 +62,7 @@
 
 /* --- tombol lewati ------------------------------------------------------ */
 #rc-tut .rc-tut-skip {
-  position: absolute; right: 16px; top: 16px; pointer-events: auto; cursor: pointer;
+  position: absolute; right: 14px; top: 52px; pointer-events: auto; cursor: pointer;
   background: #00000066; color: #ffe9a8; border: 2px solid #ffd84a88; border-radius: 999px;
   padding: 6px 14px; font: 700 12px/1.2 "Trebuchet MS", Verdana, sans-serif; letter-spacing: .06em;
 }

@@ -435,6 +435,41 @@ export class Simulation{
   this.emit('challenge_claim',{id:ch.id,title:ch.title,rewardCoins:rc,rewardGp:rg,coins:s.coins,points:s.points});
   return {ok:true,id:ch.id,rewardCoins:rc,rewardGp:rg,coins:s.coins,points:s.points};
  }
+ nextExpansion(){
+  const s=this.state;
+  const w=Number(s.width)||10,h=Number(s.height)||10;
+  const tiers=[{w:12,h:12,level:2,cost:500},{w:14,h:14,level:4,cost:1500},{w:16,h:16,level:6,cost:3000},{w:18,h:18,level:8,cost:5000}];
+  return tiers.find(t=>w<t.w||h<t.h)||null;
+ }
+ expandRestaurant(){
+  const s=this.state;
+  const next=this.nextExpansion();
+  if(!next)return {ok:false,reason:'max_size'};
+  if((Number(s.level)||1)<next.level)return {ok:false,reason:'level_too_low',needLevel:next.level};
+  if((Number(s.coins)||0)<next.cost)return {ok:false,reason:'koin kurang',need:next.cost,coins:s.coins};
+  s.coins-=next.cost;
+  s.width=next.w;
+  s.height=next.h;
+  this.emit('expand',{width:s.width,height:s.height,cost:next.cost,coins:s.coins});
+  return {ok:true,width:s.width,height:s.height,cost:next.cost,coins:s.coins};
+ }
+ visitFriend(friendId,friendName){
+  const s=this.state;
+  const fid=String(friendId||friendName||'').trim();
+  if(!fid)return {ok:false,reason:'invalid friend'};
+  if(!s.visitedFriends||typeof s.visitedFriends!=='object')s.visitedFriends={};
+  const today=new Date().toISOString().slice(0,10);
+  if(s.visitedFriends[fid]===today)return {ok:false,reason:'already_visited',friend:friendName||fid};
+  s.visitedFriends[fid]=today;
+  const bonusCoins=50;
+  s.coins=(Number(s.coins)||0)+bonusCoins;
+  s.stats.earned=(Number(s.stats?.earned)||0)+bonusCoins;
+  const pool=['Tomato','Salad','Egg','Apple','Cheese','Butter','Carrot','Chicken','Pasta','Rice'];
+  const ing=pool[Math.floor(Math.random()*pool.length)];
+  s.ingredients[ing]=(Number(s.ingredients[ing])||0)+1;
+  this.emit('visit_friend',{id:fid,name:friendName||fid,coins:bonusCoins,ingredient:ing});
+  return {ok:true,id:fid,name:friendName||fid,coins:bonusCoins,ingredient:ing};
+ }
  serialize(){return JSON.stringify(this.state);}
  static load(raw,options={}){if(!raw)return new Simulation(newGame(),options);const s=JSON.parse(raw);if(s.version!==SAVE_VERSION||!Array.isArray(s.items)||!Array.isArray(s.staff))throw Error('Unsupported save');return new Simulation(s,options);}
 }
