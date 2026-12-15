@@ -18,19 +18,19 @@
 
   // World-space anchor coordinates (synced 1:1 with RCView / WebGL #c)
   const WORLD_ANCHORS = {
-    vendor: { x: 132, y: -72, scale: 0.54 },
-    billboard: { x: -440, y: 128, scale: 0.62 },
-    saleSign: { x: -425, y: 268, scale: 1.0 },
-    trashBin: { x: 18, y: -112, scale: 0.54 },
-    garden: { ox: 260, oy: -65, u: [105, 52.5], v: [100, -50], size: 2.2 },
+    vendor: { x: 132, y: -14, scale: 0.54 },
+    billboard: { x: -440, y: 184, scale: 0.62 },
+    saleSign: { x: -425, y: 288, scale: 1.18 },
+    trashBin: { x: 18, y: -54, scale: 0.54 },
+    garden: { ox: 260, oy: -55, u: [105, 52.5], v: [100, -50], size: 2.2 },
     flowerBeds: [
-      { id: 'flowerbed_ul', x: -295, y: 112, len: 92, wid: 26, seed: 11 },
+      { id: 'flowerbed_ul', x: -295, y: 146, len: 92, wid: 26, seed: 11 },
       { id: 'flowerbed_br', x: 468, y: 248, len: 84, wid: 26, seed: 29 },
     ],
     drains: [
-      { x: -530, y: 118 },
-      { x: -30, y: -132 },
-      { x: 450, y: -372 },
+      { x: -530, y: 176 },
+      { x: -30, y: -74 },
+      { x: 450, y: -314 },
     ],
     trees: [
       { id: 'tree_bl_pine', key: 'tree1', x: -575, y: 315, scale: 0.68 },
@@ -102,6 +102,7 @@
         gardenWeeds: safeSprite(S, 'GardenPlot', 1, 1.0) || safeSprite(S, 'GardenPlot', 3, 1.0),
         gardenDirt: safeSprite(S, 'GardenPlot', 3, 1.0) || safeSprite(S, 'GardenPlot', 4, 1.0),
         trashBin: safeSprite(S, 'TrashBin', 0, 1.0),
+        outsideAreaSign: safeSprite(S, 'OutsideAreaSign', 0, 1.0),
       };
       spritesReady = true;
     } catch (e) {
@@ -206,21 +207,21 @@
     const X_MAX = 1600;
     const swPt = (x, offset) => toScreen(x, -0.5 * x + offset);
 
-    // 1. Far road shoulder / top concrete curb along y = -0.5*x - 250
+    // 1. Far road shoulder / top concrete curb along y = -0.5*x - 192
     const farCurb = [
-      swPt(X_MIN, -256),
-      swPt(X_MAX, -256),
-      swPt(X_MAX, -250),
-      swPt(X_MIN, -250),
+      swPt(X_MIN, -198),
+      swPt(X_MAX, -198),
+      swPt(X_MAX, -192),
+      swPt(X_MIN, -192),
     ];
     isoPoly(ctx, farCurb, '#cbc7c0', '#8d9096', Math.max(0.8, 1.2 * vs));
 
-    // 2. Asphalt gutter shadow & vertical curb drop face along y = -0.5*x - 140
+    // 2. Asphalt gutter shadow & vertical curb drop face along y = -0.5*x - 82
     ctx.save();
     ctx.strokeStyle = 'rgba(42, 46, 52, 0.42)';
     ctx.lineWidth = Math.max(1.2, 2.8 * vs);
-    const [g1x, g1y] = swPt(X_MIN, -145);
-    const [g2x, g2y] = swPt(X_MAX, -145);
+    const [g1x, g1y] = swPt(X_MIN, -87);
+    const [g2x, g2y] = swPt(X_MAX, -87);
     ctx.beginPath();
     ctx.moveTo(g1x, g1y);
     ctx.lineTo(g2x, g2y);
@@ -228,19 +229,19 @@
     ctx.restore();
 
     const curbFace = [
-      swPt(X_MIN, -144),
-      swPt(X_MAX, -144),
-      swPt(X_MAX, -140),
-      swPt(X_MIN, -140),
+      swPt(X_MIN, -86),
+      swPt(X_MAX, -86),
+      swPt(X_MAX, -82),
+      swPt(X_MIN, -82),
     ];
     isoPoly(ctx, curbFace, '#6d7076');
 
-    // 3. Warm pink-tan isometric brick-paved sidewalk body (offset -133 to -60)
+    // 3. Warm pink-tan isometric brick-paved sidewalk body (offset -75 to -2, snug to restaurant wall)
     const swBody = [
-      swPt(X_MIN, -133),
-      swPt(X_MAX, -133),
-      swPt(X_MAX, -60),
-      swPt(X_MIN, -60),
+      swPt(X_MIN, -75),
+      swPt(X_MAX, -75),
+      swPt(X_MAX, -2),
+      swPt(X_MIN, -2),
     ];
     isoPoly(ctx, swBody, '#dfadaf');
 
@@ -259,7 +260,7 @@
 
     // Subtle deterministic warm pink-tan brick tonal variation (no flicker, 0px drift)
     for (let r = 0; r < courses; r++) {
-      const o0 = -133 + r * rowStep;
+      const o0 = -75 + r * rowStep;
       const o1 = o0 + rowStep;
       const stagger = (r % 2) * (brickLen * 0.5);
       for (let col = -56; col <= 38; col++) {
@@ -283,7 +284,7 @@
 
     // Longitudinal brick course mortar lines & subtle upper highlights
     for (let r = 1; r < courses; r++) {
-      const off = -133 + r * rowStep;
+      const off = -75 + r * rowStep;
       const [hx1, hy1] = swPt(X_MIN, off + 1.3);
       const [hx2, hy2] = swPt(X_MAX, off + 1.3);
       ctx.strokeStyle = 'rgba(255, 240, 236, 0.24)';
@@ -308,7 +309,7 @@
     ctx.lineWidth = Math.max(0.8, 1.15 * vs);
     ctx.beginPath();
     for (let r = 0; r < courses; r++) {
-      const o0 = -133 + r * rowStep;
+      const o0 = -75 + r * rowStep;
       const o1 = o0 + rowStep;
       const stagger = (r % 2) * (brickLen * 0.5);
       for (let col = -56; col <= 38; col++) {
@@ -324,17 +325,17 @@
 
     // 4. Crisp concrete/stone top curb lip (offset -140 to -133) with expansion joints
     const curbTop = [
-      swPt(X_MIN, -140),
-      swPt(X_MAX, -140),
-      swPt(X_MAX, -133),
-      swPt(X_MIN, -133),
+      swPt(X_MIN, -82),
+      swPt(X_MAX, -82),
+      swPt(X_MAX, -75),
+      swPt(X_MIN, -75),
     ];
     isoPoly(ctx, curbTop, '#dcd4ce', '#9c938d', Math.max(0.9, 1.25 * vs));
 
     ctx.save();
     // Bright outer bevel along curb crest
-    const [b1x, b1y] = swPt(X_MIN, -139.2);
-    const [b2x, b2y] = swPt(X_MAX, -139.2);
+    const [b1x, b1y] = swPt(X_MIN, -81.2);
+    const [b2x, b2y] = swPt(X_MAX, -81.2);
     ctx.strokeStyle = 'rgba(255, 250, 246, 0.65)';
     ctx.lineWidth = Math.max(0.8, 1.3 * vs);
     ctx.beginPath();
@@ -348,8 +349,8 @@
     ctx.beginPath();
     for (let i = -38; i <= 26; i++) {
       const cx = i * 64;
-      const [ax, ay] = swPt(cx, -140);
-      const [bx, by] = swPt(cx + 7, -133);
+      const [ax, ay] = swPt(cx, -82);
+      const [bx, by] = swPt(cx + 7, -75);
       ctx.moveTo(ax, ay);
       ctx.lineTo(bx, by);
     }
@@ -358,8 +359,8 @@
 
     // 5. Inner sidewalk-to-grass crisp stone border + soft lawn contact shadow
     ctx.save();
-    const [s1x, s1y] = swPt(X_MIN, -58.5);
-    const [s2x, s2y] = swPt(X_MAX, -58.5);
+    const [s1x, s1y] = swPt(X_MIN, -0.5);
+    const [s2x, s2y] = swPt(X_MAX, -0.5);
     ctx.strokeStyle = 'rgba(84, 142, 34, 0.42)';
     ctx.lineWidth = Math.max(1.2, 2.4 * vs);
     ctx.beginPath();
@@ -367,8 +368,8 @@
     ctx.lineTo(s2x, s2y);
     ctx.stroke();
 
-    const [e1x, e1y] = swPt(X_MIN, -60);
-    const [e2x, e2y] = swPt(X_MAX, -60);
+    const [e1x, e1y] = swPt(X_MIN, -2);
+    const [e2x, e2y] = swPt(X_MAX, -2);
     ctx.strokeStyle = '#b68084';
     ctx.lineWidth = Math.max(1.0, 1.7 * vs);
     ctx.beginPath();
@@ -814,6 +815,14 @@
     const sc = s.scale * vs;
     const S = window.RC_SWF;
 
+    if (sprites.outsideAreaSign && sprites.outsideAreaSign.cv) {
+      const spr = sprites.outsideAreaSign;
+      const dw = spr.w * sc;
+      const dh = spr.h * sc;
+      ctx.drawImage(spr.cv, sx - dw * 0.5, sy - dh * 0.9, dw, dh);
+      return;
+    }
+
     ctx.save();
     // Ground shadow
     ctx.fillStyle = 'rgba(40, 85, 20, 0.35)';
@@ -889,15 +898,17 @@
       h: bh,
     };
 
-    // Red ON SALE yard sign hit box
+    // Original OutsideAreaSign (ON SALE) yard sign hit box
     const s = WORLD_ANCHORS.saleSign;
     const [sx, sy] = toScreen(s.x, s.y);
     const ssc = s.scale * vs;
+    const sw = (sprites.outsideAreaSign ? sprites.outsideAreaSign.w : 52) * ssc;
+    const sh = (sprites.outsideAreaSign ? sprites.outsideAreaSign.h : 84) * ssc;
     const saleSignRect = {
-      x: sx - 38 * ssc,
-      y: sy - 58 * ssc,
-      w: 76 * ssc,
-      h: 64 * ssc,
+      x: sx - sw * 0.5,
+      y: sy - sh * 0.9,
+      w: sw,
+      h: sh,
     };
 
     // Garden bed polygon
@@ -1030,18 +1041,18 @@
 
     const { toScreen, vs } = getViewTransform();
 
-    // Isometric road along top-left (slope -0.5, extended edge-to-edge for 0.6x-1.6x zoom)
+    // Isometric road along top-left (slope -0.5, snug to sidewalk & restaurant)
     const roadPts = [
-      toScreen(-2400, 950),
-      toScreen(1600, -1050),
-      toScreen(1600, -940),
-      toScreen(-2400, 1060),
+      toScreen(-2400, 1008),
+      toScreen(1600, -992),
+      toScreen(1600, -882),
+      toScreen(-2400, 1118),
     ];
     isoPoly(g, roadPts, '#95989e');
 
-    // Road center lane dashes (midpoint y = -0.5*x - 195)
-    const [r1x, r1y] = toScreen(-2400, 1005);
-    const [r2x, r2y] = toScreen(1600, -995);
+    // Road center lane dashes (midpoint y = -0.5*x - 137)
+    const [r1x, r1y] = toScreen(-2400, 1063);
+    const [r2x, r2y] = toScreen(1600, -937);
     g.save();
     g.strokeStyle = 'rgba(255,255,255,0.55)';
     g.lineWidth = Math.max(2, 4 * vs);

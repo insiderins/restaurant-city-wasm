@@ -571,35 +571,34 @@
     // Hide bottom dock when Decorate shop is open
     if (window.RC_FURN?.isOpen?.()) return;
 
-    // 6. Bottom edge-to-edge staff tray (FriendsBar2 / full-width flush to bottom edge)
+    // 6. Bottom centered Playfish staff tray (non-full-width, proportional to original 760px dock)
     const scale = Math.min(1.02, Math.max(0.62, Math.min(W / 760, H / 620)));
-    const barW = W;
+    const barW = Math.min(W - 16, Math.round(760 * scale));
     const barH = Math.round(176 * scale);
-    const bx = 0;
+    const bx = Math.round((W - barW) / 2);
     const by = H - barH;
 
-    // Original Playfish SWF EmployeeBar2 panel (game_asset:1166, 760x190) edge-to-edge
+    // Original Playfish SWF EmployeeBar2 panel (game_asset:1166, 760x260) centered
     const empBarSpr = sp.empBar || (sp.empBar = S.sprite('game_asset:1166', 0, 1.0));
     if (empBarSpr && empBarSpr.cv) {
-      g.drawImage(empBarSpr.cv, 0, by, W, barH);
+      g.drawImage(empBarSpr.cv, bx, by, barW, barH);
     } else {
       // Crisp fallback only while SWF asset is loading
       g.save();
       g.fillStyle = '#f6f6f4';
-      g.fillRect(bx, by, barW, barH);
       g.strokeStyle = '#6c6c6c';
       g.lineWidth = 2;
       g.beginPath();
-      g.moveTo(0, by + 1);
-      g.lineTo(W, by + 1);
+      g.roundRect(bx, by, barW, barH + 8, [12 * scale, 12 * scale, 0, 0]);
+      g.fill();
       g.stroke();
       g.restore();
     }
 
     // Top-rim Action Buttons (left 4: Street, Decorate, Menu, Market+Sale!; right 3: Messages+badge, Folder, Photo)
-    const btnGap = 58 * scale;
-    const leftX0 = 44 * scale;
-    const rightX2 = W - 44 * scale;
+    const btnGap = 54 * scale;
+    const leftX0 = bx + 42 * scale;
+    const rightX2 = bx + barW - 42 * scale;
     const dockBtns = [
       { id: 'street', spr: sp.btnStreet, sx: leftX0, tip: 'Street', fn: () => callAction('RC_STREET_VIEW', ['open', 'toggle']) },
       { id: 'decor', spr: sp.btnDecor, sx: leftX0 + btnGap, tip: 'Decorate', fn: () => callAction('RC_FURN', ['toggle', 'open']) },
@@ -637,9 +636,9 @@
       addHit(sx - 24 * scale, sy - 24 * scale, 48 * scale, 48 * scale, b.id, b.tip, b.fn);
     }
 
-    // Left / Right pagination arrows anchored cleanly to full-width tray edges
-    const arrowLX = 26 * scale;
-    const arrowRX = W - 26 * scale;
+    // Left / Right pagination arrows anchored cleanly to centered tray edges
+    const arrowLX = bx + 20 * scale;
+    const arrowRX = bx + barW - 20 * scale;
     if (sp.arrowL) {
       const ay = by + 92 * scale;
       S.drawCenter(g, sp.arrowL, arrowLX, ay, scale * 0.9, scale * 0.9);
@@ -655,15 +654,15 @@
       });
     }
 
-    // 7 Employee / Locked Slots evenly centered across the full-width tray
+    // 7 Employee / Locked Slots evenly centered inside the centered tray
     const staff = st.staff || [];
     const curLevel = st.level || 1;
-    const cardW = 86 * scale, cardH = 142 * scale;
+    const cardW = 84 * scale, cardH = 142 * scale;
     const cardTop = by + 22 * scale;
-    const innerW = Math.max(cardW * 7, (arrowRX - 26 * scale) - (arrowLX + 26 * scale));
-    const slotStep = Math.min(118 * scale, Math.max(cardW + 6 * scale, (innerW - cardW) / 6));
+    const innerW = Math.max(cardW * 7, (arrowRX - 18 * scale) - (arrowLX + 18 * scale));
+    const slotStep = Math.min(96 * scale, Math.max(cardW + 4 * scale, (innerW - cardW) / 6));
     const groupW = cardW + slotStep * 6;
-    const slotStartX = (W - groupW) / 2 + cardW / 2;
+    const slotStartX = bx + (barW - groupW) / 2 + cardW / 2;
 
     for (let i = 0; i < 7; i++) {
       const slotIdx = staffPage * 7 + i;
