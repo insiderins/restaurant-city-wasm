@@ -191,7 +191,7 @@
     itemSpriteCache.clear();
     const S = window.RC_SWF;
     sp = {
-      accept: S.sprite('ButtonOk', 0, 1.0) || S.sprite('ButtonOk', 0, 1.0),
+      accept: S.sprite('ButtonOk', 0, 1.0),
       cancel: S.sprite('ButtonCancel', 0, 1.0),
       ok: S.sprite('ButtonOk', 0, 1.0),
       itemBtn: S.sprite('BaseButton', 0, 1.0),
@@ -204,7 +204,7 @@
       roofFallback: S.sprite('outdoor_asset:592', 0, 1.0),
       doorFallback: S.sprite('Door01', 0, 1.0),
       winFallback: S.sprite('Window01', 0, 1.0),
-      panelShop: S.sprite('ItemChoosePanel5', 0, 1.0) || S.sprite('ItemChoosePanel3', 0, 1.0),
+      exteriorPanel: S.sprite('game_asset:1888', 0, 1.0),
       deliveryPanel: S.sprite('game_asset:906', 0, 1.0),
       deliverySlot: null,
       cancelDelivery: S.sprite('CancelDelivery', 0, 1.0),
@@ -425,27 +425,52 @@
     g.restore();
   }
 
-  function drawTopBar(S, st, mx, my, mw, s, titleText) {
-    // Wallet pill on top-left
-    if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, mx + 26 * s, my + 24 * s, 0.78 * s, 0.78 * s);
-    S.text(g, String(Math.floor(st.coins ?? 0)), mx + 48 * s, my + 24 * s, {
-      size: Math.round(16 * s),
-      align: 'left',
-      color: '#ffe875',
-    });
+  function drawTopBar(S, st, mx, my, mw, s, titleText, opts = {}) {
+    const padX = opts.padX ?? (34 * s);
+    const padY = opts.padY ?? (30 * s);
+    const titleStroke = opts.titleStroke || '#2b1908';
+    const showWallet = opts.showWallet !== false;
 
-    // Centered title
-    S.text(g, titleText, mx + mw / 2, my + 24 * s, {
-      size: Math.round(20 * s),
+    // High-contrast wallet pill on top-left
+    if (showWallet) {
+      const coinStr = String(Math.floor(st.coins ?? 0));
+      const pillW = Math.max(84 * s, (42 + coinStr.length * 10) * s);
+      const pillH = 28 * s;
+      const pillX = mx + padX - 8 * s;
+      const pillY = my + padY - pillH / 2;
+      g.save();
+      g.fillStyle = 'rgba(32, 20, 10, 0.78)';
+      g.strokeStyle = 'rgba(255, 224, 118, 0.65)';
+      g.lineWidth = 1.5 * s;
+      g.beginPath();
+      g.roundRect(pillX, pillY, pillW, pillH, 14 * s);
+      g.fill();
+      g.stroke();
+      g.restore();
+
+      if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, pillX + 16 * s, my + padY, 0.72 * s, 0.72 * s);
+      S.text(g, coinStr, pillX + 34 * s, my + padY, {
+        size: Math.round(15 * s),
+        align: 'left',
+        color: '#ffe875',
+        stroke: '#241406',
+        strokeWidth: 2.5,
+      });
+    }
+
+    // Centered title with crisp high-contrast stroke
+    S.text(g, titleText, mx + mw / 2, my + padY, {
+      size: Math.round((opts.titleSize || 19.5) * s),
       color: '#ffffff',
-      stroke: '#3b240c',
+      stroke: titleStroke,
+      strokeWidth: 4,
     });
 
     // Green checkmark ButtonOk on top-right
-    const closeCx = mx + mw - 28 * s;
-    const closeCy = my + 24 * s;
+    const closeCx = mx + mw - padX;
+    const closeCy = my + padY;
     if (sp.accept) {
-      S.drawFit(g, sp.accept, closeCx, closeCy, 40 * s, 40 * s);
+      S.drawFit(g, sp.accept, closeCx, closeCy, 38 * s, 38 * s);
     } else {
       g.save();
       g.fillStyle = '#4cb944';
@@ -489,14 +514,18 @@
     // Absorb clicks inside modal
     addHit(mx, my, mw, mh, () => {});
 
-    drawModalFrame(mx, my, mw, mh, 18 * s, '#fff4d6', '#e9cfa0', '#7a4d1e');
-    drawTopBar(S, st, mx, my, mw, s, 'Customize Exterior');
+    if (sp.exteriorPanel) {
+      g.drawImage(sp.exteriorPanel.cv, mx, my, mw, mh);
+    } else {
+      drawModalFrame(mx, my, mw, mh, 18 * s, '#f2f2f2', '#dcdcdc', '#6d6d6d');
+    }
+    drawTopBar(S, st, mx, my, mw, s, 'Customize Exterior', { padX: 38 * s, padY: 32 * s });
 
     // Live Preview stage on top
-    const pvX = mx + 24 * s;
-    const pvY = my + 48 * s;
-    const pvW = mw - 48 * s;
-    const pvH = 184 * s;
+    const pvX = mx + 32 * s;
+    const pvY = my + 56 * s;
+    const pvW = mw - 64 * s;
+    const pvH = 174 * s;
 
     g.save();
     g.beginPath();
@@ -590,7 +619,7 @@
 
     // Category Tabs (Roof, Door, Window, Sign)
     const tabY = pvY + pvH + 10 * s;
-    const tabW = 148 * s, tabH = 40 * s, tabGap = 12 * s;
+    const tabW = 148 * s, tabH = 38 * s, tabGap = 12 * s;
     const tabsTotalW = CATS.length * tabW + (CATS.length - 1) * tabGap;
     const tabStartX = mx + (mw - tabsTotalW) / 2;
 
@@ -598,8 +627,8 @@
       const tx = tabStartX + idx * (tabW + tabGap);
       const active = c.key === cat;
       g.save();
-      g.fillStyle = active ? '#ffdf5c' : '#d5b27c';
-      g.strokeStyle = active ? '#7a4d1e' : '#8b683c';
+      g.fillStyle = active ? '#ffdf5c' : '#6c5a49';
+      g.strokeStyle = active ? '#7a4d1e' : '#3d3126';
       g.lineWidth = active ? 3 * s : 2 * s;
       g.beginPath();
       g.roundRect(tx, tabY, tabW, tabH, 10 * s);
@@ -610,13 +639,13 @@
       const tabFrames = sp.tabs[c.key] || [];
       const iconSpr = tabFrames[active ? 2 : 0] || tabFrames[0];
       if (iconSpr) {
-        S.drawFit(g, iconSpr, tx + 24 * s, tabY + tabH / 2, 32 * s, 32 * s);
+        S.drawFit(g, iconSpr, tx + 24 * s, tabY + tabH / 2, 30 * s, 30 * s);
       }
       S.text(g, c.label, tx + (iconSpr ? 86 * s : tabW / 2), tabY + tabH / 2, {
         size: Math.round(14 * s),
-        color: active ? '#4a2b0d' : '#fff8e8',
-        stroke: active ? '#fff8e0' : '#4a2b0d',
-        strokeWidth: active ? 2 : 2.5,
+        color: active ? '#3b2208' : '#ffffff',
+        stroke: active ? '#fff8e0' : '#26180a',
+        strokeWidth: active ? 2 : 3,
       });
 
       addHit(tx, tabY, tabW, tabH, () => {
@@ -627,17 +656,10 @@
     });
 
     // Item Grid (2 rows x 5 cols = 10 items per page)
-    const gridX = mx + 24 * s;
-    const gridY = tabY + tabH + 10 * s;
-    const gridW = mw - 48 * s;
-    const gridH = mh - (gridY - my) - 18 * s;
-
-    if (sp.panelShop) {
-      g.save();
-      g.globalAlpha = 0.25;
-      g.drawImage(sp.panelShop.cv, gridX, gridY, gridW, gridH);
-      g.restore();
-    }
+    const gridX = mx + 30 * s;
+    const gridY = tabY + tabH + 8 * s;
+    const gridW = mw - 60 * s;
+    const gridH = mh - (gridY - my) - 24 * s;
 
     const list = EXTERIOR_CATALOG[cat] || [];
     const totalPages = Math.max(1, Math.ceil(list.length / ITEMS_PER_PAGE));
@@ -716,13 +738,20 @@
         g.restore();
         S.text(g, 'Owned', cx + cellW / 2, pillY, { size: Math.round(10.5 * s), color: '#ffffff', strokeWidth: 2 });
       } else {
+        g.save();
+        g.fillStyle = 'rgba(34, 21, 10, 0.78)';
+        g.beginPath();
+        g.roundRect(cx + cellW * 0.14, pillY - 9 * s, cellW * 0.72, 18 * s, 8 * s);
+        g.fill();
+        g.restore();
         if (sp.cashIcon) {
           S.drawCenter(g, sp.cashIcon, cx + cellW / 2 - 22 * s, pillY, 0.45 * s, 0.45 * s);
         }
         S.text(g, String(item.cost), cx + cellW / 2 + 8 * s, pillY, {
-          size: Math.round(12 * s),
-          color: canAfford ? '#ffe24d' : '#ff8a80',
-          stroke: '#3a2109',
+          size: Math.round(11.5 * s),
+          color: canAfford ? '#ffe875' : '#ff9b93',
+          stroke: '#261406',
+          strokeWidth: 2,
         });
       }
 
@@ -732,12 +761,12 @@
     // Pagination arrows if > 1 page
     if (totalPages > 1) {
       if (sp.arrowL && page > 0) {
-        S.drawCenter(g, sp.arrowL, mx + 12 * s, gridY + gridH / 2, 0.85 * s, 0.85 * s);
-        addHit(mx - 8 * s, gridY + gridH / 2 - 24 * s, 40 * s, 48 * s, () => { page--; });
+        S.drawCenter(g, sp.arrowL, mx + 18 * s, gridY + gridH / 2, 0.82 * s, 0.82 * s);
+        addHit(mx, gridY + gridH / 2 - 24 * s, 38 * s, 48 * s, () => { page--; });
       }
       if (sp.arrowR && page < totalPages - 1) {
-        S.drawCenter(g, sp.arrowR, mx + mw - 12 * s, gridY + gridH / 2, 0.85 * s, 0.85 * s);
-        addHit(mx + mw - 32 * s, gridY + gridH / 2 - 24 * s, 40 * s, 48 * s, () => { page++; });
+        S.drawCenter(g, sp.arrowR, mx + mw - 18 * s, gridY + gridH / 2, 0.82 * s, 0.82 * s);
+        addHit(mx + mw - 38 * s, gridY + gridH / 2 - 24 * s, 38 * s, 48 * s, () => { page++; });
       }
     }
 
@@ -756,27 +785,23 @@
     addHit(mx, my, mw, mh, () => {});
 
     if (sp.deliveryPanel) {
-      drawModalFrame(mx, my, mw, mh, 18 * s, '#fff1cf', '#e6c58b', '#7a4d1e');
-      g.save();
-      g.globalAlpha = 0.22;
-      g.drawImage(sp.deliveryPanel.cv, mx + 8 * s, my + 8 * s, mw - 16 * s, mh - 16 * s);
-      g.restore();
+      g.drawImage(sp.deliveryPanel.cv, mx, my, mw, mh);
     } else {
       drawModalFrame(mx, my, mw, mh, 18 * s, '#fff1cf', '#e6c58b', '#7a4d1e');
     }
 
-    drawTopBar(S, st, mx, my, mw, s, 'Drink Delivery Menu');
+    drawTopBar(S, st, mx, my, mw, s, 'Drink Delivery Menu', { padX: 38 * s, padY: 30 * s });
 
     const active = getActiveDelivery(st);
-    const barX = mx + 26 * s;
-    const barY = my + 50 * s;
-    const barW = mw - 52 * s;
-    const barH = 68 * s;
+    const barX = mx + 34 * s;
+    const barY = my + 56 * s;
+    const barW = mw - 68 * s;
+    const barH = 64 * s;
 
     // Active Delivery status / countdown bar
     g.save();
-    g.fillStyle = active ? '#fdf6df' : '#f3e1ba';
-    g.strokeStyle = active ? '#d48b1c' : '#a8834d';
+    g.fillStyle = active ? 'rgba(255, 249, 232, 0.96)' : 'rgba(248, 236, 206, 0.94)';
+    g.strokeStyle = active ? '#c97d12' : '#8f6532';
     g.lineWidth = 2.5 * s;
     g.beginPath();
     g.roundRect(barX, barY, barW, barH, 12 * s);
@@ -859,11 +884,11 @@
     }
 
     // 7 Authentic Drinks Grid: Row 1 (4 cards), Row 2 (3 cards centered)
-    const gridY = barY + barH + 14 * s;
-    const cardW = 156 * s;
-    const cardH = 162 * s;
+    const gridY = barY + barH + 12 * s;
+    const cardW = 150 * s;
+    const cardH = 156 * s;
     const gapX = 14 * s;
-    const gapY = 14 * s;
+    const gapY = 12 * s;
 
     DRINKS.forEach((drink, idx) => {
       const isRow1 = idx < 4;
@@ -877,8 +902,8 @@
       const canAfford = (Number(st.coins) || 0) >= drink.cost;
       const canOrder = !active && canAfford;
 
-      if (sp.deliverySlot) {
-        g.drawImage(sp.deliverySlot.cv, rx, ry, cardW, cardH);
+      if (sp.itemBtn) {
+        g.drawImage(sp.itemBtn.cv, rx, ry, cardW, cardH);
       } else {
         g.save();
         g.fillStyle = '#fff9ea';
@@ -894,29 +919,30 @@
       // Drink SWF Sprite
       const spr = getSpriteCached(drink.cls);
       if (spr) {
-        S.drawFit(g, spr, rx + cardW / 2, ry + 44 * s, 68 * s, 62 * s);
+        S.drawFit(g, spr, rx + cardW / 2, ry + 42 * s, 64 * s, 58 * s);
       }
 
       // Drink Name
-      S.text(g, drink.name, rx + cardW / 2, ry + 86 * s, {
+      S.text(g, drink.name, rx + cardW / 2, ry + 82 * s, {
         size: Math.round(11.5 * s),
-        color: '#3f240a',
-        stroke: '#fff9ea',
-        strokeWidth: 2,
-        maxWidth: cardW - 14 * s,
+        color: '#2b1806',
+        stroke: '#ffffff',
+        strokeWidth: 2.5,
+        maxWidth: cardW - 16 * s,
       });
 
       // Duration & Cost
-      S.text(g, `${drink.sec}s (${drink.origMin}m)`, rx + cardW / 2, ry + 104 * s, {
+      S.text(g, `${drink.sec}s (${drink.origMin}m)`, rx + cardW / 2, ry + 100 * s, {
         size: Math.round(10.5 * s),
-        color: '#755029',
-        strokeWidth: 0,
+        color: '#4e3214',
+        stroke: '#fffaf0',
+        strokeWidth: 1.5,
       });
 
       // Order Button
-      const obX = rx + 16 * s;
-      const obY = ry + 120 * s;
-      const obW = cardW - 32 * s;
+      const obX = rx + 14 * s;
+      const obY = ry + 114 * s;
+      const obW = cardW - 28 * s;
       const obH = 30 * s;
       g.save();
       g.fillStyle = canOrder ? '#4cb944' : '#9c9588';
@@ -953,22 +979,26 @@
   // ---- Mode 3: Jukebox Music Player ----
 
   function renderMusic(S, st) {
-    const s = Math.min(1.08, Math.max(0.6, Math.min((W - 24) / 560, (H - 24) / 400)));
-    const mw = 560 * s, mh = 400 * s;
+    const s = Math.min(1.08, Math.max(0.58, Math.min((W - 24) / 560, (H - 24) / 428)));
+    const mw = 560 * s, mh = 428 * s;
     const mx = (W - mw) / 2, my = (H - mh) / 2;
 
     addHit(0, 0, W, H, () => close());
     addHit(mx, my, mw, mh, () => {});
 
-    drawModalFrame(mx, my, mw, mh, 20 * s, '#fff0cc', '#e3be7a', '#6e4115');
     if (sp.musicPanel) {
-      g.save();
-      g.globalAlpha = 0.28;
-      g.drawImage(sp.musicPanel.cv, mx + 10 * s, my + 10 * s, mw - 20 * s, mh - 20 * s);
-      g.restore();
+      g.drawImage(sp.musicPanel.cv, mx, my, mw, mh);
+    } else {
+      drawModalFrame(mx, my, mw, mh, 20 * s, '#26183b', '#140c24', '#ff5cc8');
     }
 
-    drawTopBar(S, st, mx, my, mw, s, 'Jukebox Music Player');
+    drawTopBar(S, st, mx, my, mw, s, 'Jukebox Music Player', {
+      padX: 48 * s,
+      padY: 38 * s,
+      titleSize: 18.5,
+      titleStroke: '#1a0c2e',
+      showWallet: false,
+    });
 
     const audio = window.RC_AUDIO;
     const aStatus = audio?.status?.() || { enabled: true, music: null };
@@ -976,10 +1006,23 @@
     const playingKey = aStatus.music || null;
     const playingTrack = TRACKS.find((t) => t.key === playingKey);
 
-    // Status Banner
-    const statusY = my + 66 * s;
+    // High-contrast Status Banner inside retro neon arch
+    const statusY = my + 80 * s;
+    const sbW = mw - 120 * s;
+    const sbH = 34 * s;
+    const sbX = mx + (mw - sbW) / 2;
+    g.save();
+    g.fillStyle = 'rgba(20, 12, 36, 0.82)';
+    g.strokeStyle = isEnabled ? 'rgba(126, 232, 255, 0.72)' : 'rgba(255, 138, 128, 0.8)';
+    g.lineWidth = 1.8 * s;
+    g.beginPath();
+    g.roundRect(sbX, statusY - sbH / 2, sbW, sbH, 12 * s);
+    g.fill();
+    g.stroke();
+    g.restore();
+
     if (sp.jukebox) {
-      S.drawFit(g, sp.jukebox, mx + 52 * s, statusY + 4 * s, 44 * s, 52 * s);
+      S.drawFit(g, sp.jukebox, sbX + 24 * s, statusY, 30 * s, 32 * s);
     }
     const statusLabel = !isEnabled
       ? 'Audio Muted — Click Unmute to play'
@@ -987,10 +1030,11 @@
         ? `Now Playing: ${playingTrack.name}`
         : 'Select a CD to play restaurant music';
     S.text(g, statusLabel, mx + mw / 2 + 12 * s, statusY, {
-      size: Math.round(14 * s),
-      color: !isEnabled ? '#a63326' : '#4a2b0d',
-      stroke: '#fff7e0',
-      strokeWidth: 2,
+      size: Math.round(13.5 * s),
+      color: !isEnabled ? '#ff9b93' : '#fff4c2',
+      stroke: '#160a26',
+      strokeWidth: 2.5,
+      maxWidth: sbW - 56 * s,
     });
 
     // 3 CD Track Slots (matching SWF MusicPopup mc_track0..mc_track2)
@@ -998,10 +1042,10 @@
     if (musicPage >= totalPages) musicPage = totalPages - 1;
     const slice = TRACKS.slice(musicPage * TRACKS_PER_PAGE, (musicPage + 1) * TRACKS_PER_PAGE);
 
-    const slotW = 136 * s, slotH = 166 * s, gap = 18 * s;
+    const slotW = 128 * s, slotH = 160 * s, gap = 16 * s;
     const rowW = slice.length * slotW + (slice.length - 1) * gap;
     const startX = mx + (mw - rowW) / 2;
-    const slotY = my + 108 * s;
+    const slotY = my + 112 * s;
     const now = performance.now();
 
     slice.forEach((track, idx) => {
@@ -1036,18 +1080,18 @@
 
       // Spinning CD Disc
       const cdCx = sx + slotW / 2;
-      const cdCy = slotY + 86 * s;
+      const cdCy = slotY + 82 * s;
       g.save();
       g.translate(cdCx, cdCy);
       if (isPlaying) g.rotate((now * 0.0022) % (Math.PI * 2));
       if (sp.cdDisc) {
-        S.drawFit(g, sp.cdDisc, 0, 0, 74 * s, 74 * s);
+        S.drawFit(g, sp.cdDisc, 0, 0, 70 * s, 70 * s);
       } else {
         g.fillStyle = isPlaying ? '#ffcf33' : '#c8d6e5';
         g.strokeStyle = '#576574';
         g.lineWidth = 2;
         g.beginPath();
-        g.arc(0, 0, 32 * s, 0, Math.PI * 2);
+        g.arc(0, 0, 30 * s, 0, Math.PI * 2);
         g.fill();
         g.stroke();
         g.fillStyle = '#fff';
@@ -1058,7 +1102,7 @@
       g.restore();
 
       // Vibe / Playing badge
-      const pillY = slotY + 142 * s;
+      const pillY = slotY + 136 * s;
       g.save();
       g.fillStyle = isPlaying ? '#389e34' : '#7a5228';
       g.beginPath();
@@ -1076,26 +1120,27 @@
 
     // Left / Right page arrows
     if (sp.arrowL) {
-      S.drawCenter(g, sp.arrowL, mx + 32 * s, slotY + slotH / 2, 0.9 * s, 0.9 * s);
-      addHit(mx + 8 * s, slotY + slotH / 2 - 28 * s, 48 * s, 56 * s, () => {
+      S.drawCenter(g, sp.arrowL, mx + 40 * s, slotY + slotH / 2, 0.85 * s, 0.85 * s);
+      addHit(mx + 16 * s, slotY + slotH / 2 - 28 * s, 48 * s, 56 * s, () => {
         musicPage = (musicPage - 1 + totalPages) % totalPages;
       });
     }
     if (sp.arrowR) {
-      S.drawCenter(g, sp.arrowR, mx + mw - 32 * s, slotY + slotH / 2, 0.9 * s, 0.9 * s);
-      addHit(mx + mw - 56 * s, slotY + slotH / 2 - 28 * s, 48 * s, 56 * s, () => {
+      S.drawCenter(g, sp.arrowR, mx + mw - 40 * s, slotY + slotH / 2, 0.85 * s, 0.85 * s);
+      addHit(mx + mw - 64 * s, slotY + slotH / 2 - 28 * s, 48 * s, 56 * s, () => {
         musicPage = (musicPage + 1) % totalPages;
       });
     }
 
-    S.text(g, `Page ${musicPage + 1} / ${totalPages}`, mx + mw / 2, slotY + slotH + 18 * s, {
-      size: Math.round(12 * s),
-      color: '#5c3b18',
-      strokeWidth: 0,
+    S.text(g, `Page ${musicPage + 1} / ${totalPages}`, mx + mw / 2, slotY + slotH + 20 * s, {
+      size: Math.round(12.5 * s),
+      color: '#ffffff',
+      stroke: '#1a0c2e',
+      strokeWidth: 3,
     });
 
     // Bottom Action Bar: Mute/Unmute + Stop + Done
-    const botY = my + mh - 48 * s;
+    const botY = my + mh - 56 * s;
 
     // Mute/Unmute button
     const mBtnX = mx + 72 * s;

@@ -104,6 +104,7 @@
           return isNonBlankSprite(s) ? s : null;
         };
         sp = {
+          logoSign: pick('game_asset:2060', 0, 1.4, 1024),
           clouds: pick('Clouds', 0, 0.75, 1024),
           city: pick('CityScape', 0, 0.55, 1024),
           cityClose: pick('CityScapeClose', 0, 0.55, 1024),
@@ -172,7 +173,7 @@
     ctx.drawImage(spr.cv, cx - dw / 2, cy - dh / 2, dw, dh);
   }
 
-  // ---- Scene Layer 1: Sky & Drifting Fluffy White Clouds ----
+  // ---- Scene Layer 1: Original StreetSky Backdrop & Drifting Fluffy White Clouds ----
   function drawSkyAndClouds(ctx, elapsedSec, horizonY, sc) {
     const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
     skyGrad.addColorStop(0, '#369be6');
@@ -486,187 +487,35 @@
     }
   }
 
-  // ---- Scene Layer 5: Centered Wooden RESTAURANT CITY Sign at Top ----
+  // ---- Scene Layer 5: Original SWF BETA RESTAURANT CITY Wooden Signboard (game_asset:2060) ----
   function drawRestaurantCityLogo(ctx, sc) {
     const cx = W / 2;
-    const topY = Math.max(76 * sc, H * 0.185);
-    const signW = 446 * sc;
-    const signH = 114 * sc;
-    const sx = cx - signW / 2;
-    const sy = topY - signH / 2;
+    const topY = Math.max(106 * sc, H * 0.19);
 
-    // Hanging wooden posts / chains from top edge
-    ctx.save();
-    ctx.fillStyle = '#6e431c';
-    ctx.strokeStyle = '#3d220a';
-    ctx.lineWidth = 2 * sc;
-    ctx.fillRect(sx + 56 * sc, 0, 12 * sc, sy + 12 * sc);
-    ctx.strokeRect(sx + 56 * sc, 0, 12 * sc, sy + 12 * sc);
-    ctx.fillRect(sx + signW - 68 * sc, 0, 12 * sc, sy + 12 * sc);
-    ctx.strokeRect(sx + signW - 68 * sc, 0, 12 * sc, sy + 12 * sc);
+    if (isNonBlankSprite(sp.logoSign)) {
+      const maxW = Math.min(W - 32 * sc, 468 * sc);
+      const maxH = 212 * sc;
+      const s = Math.min(maxW / sp.logoSign.w, maxH / sp.logoSign.h);
+      const dw = sp.logoSign.w * s;
+      const dh = sp.logoSign.h * s;
+      const cy = Math.max(dh / 2 + 10 * sc, topY);
 
-    // Outer wooden signboard with drop shadow
-    ctx.shadowColor = 'rgba(0,0,0,0.34)';
-    ctx.shadowBlur = 18 * sc;
-    ctx.shadowOffsetY = 6 * sc;
-    const woodGrad = ctx.createLinearGradient(sx, sy, sx, sy + signH);
-    woodGrad.addColorStop(0, '#c9853b');
-    woodGrad.addColorStop(0.5, '#a86524');
-    woodGrad.addColorStop(1, '#7e4714');
-    ctx.fillStyle = woodGrad;
-    ctx.beginPath();
-    ctx.roundRect(sx, sy, signW, signH, 18 * sc);
-    ctx.fill();
-    ctx.restore();
-
-    // Wood plank grain & beveled inner panel
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(sx, sy, signW, signH, 18 * sc);
-    ctx.clip();
-    ctx.strokeStyle = 'rgba(65, 32, 8, 0.25)';
-    ctx.lineWidth = 1.6 * sc;
-    for (let yy = sy + 22 * sc; yy < sy + signH; yy += 22 * sc) {
-      ctx.beginPath();
-      ctx.moveTo(sx, yy);
-      ctx.lineTo(sx + signW, yy);
-      ctx.stroke();
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.28)';
+      ctx.shadowBlur = 14 * sc;
+      ctx.shadowOffsetY = 5 * sc;
+      ctx.drawImage(sp.logoSign.cv, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.restore();
+      return;
     }
-    ctx.restore();
 
-    // Crisp outer dark-brown border & inner gold trim
-    ctx.save();
-    ctx.strokeStyle = '#4c2708';
-    ctx.lineWidth = 4 * sc;
-    ctx.beginPath();
-    ctx.roundRect(sx, sy, signW, signH, 18 * sc);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#f3c669';
-    ctx.lineWidth = 2.2 * sc;
-    ctx.beginPath();
-    ctx.roundRect(sx + 7 * sc, sy + 7 * sc, signW - 14 * sc, signH - 14 * sc, 12 * sc);
-    ctx.stroke();
-
-    // Corner rivets
-    const rivets = [
-      [sx + 18 * sc, sy + 18 * sc],
-      [sx + signW - 18 * sc, sy + 18 * sc],
-      [sx + 18 * sc, sy + signH - 18 * sc],
-      [sx + signW - 18 * sc, sy + signH - 18 * sc],
-    ];
-    ctx.fillStyle = '#f5d27a';
-    ctx.strokeStyle = '#5c330d';
-    ctx.lineWidth = 1.4 * sc;
-    for (const [rx, ry] of rivets) {
-      ctx.beginPath();
-      ctx.arc(rx, ry, 4.2 * sc, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Plate, Fork & Knife Emblem on left-center of sign
-    const embX = sx + 64 * sc;
-    const embY = topY;
-    ctx.save();
-    // White dinner plate
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#5d4a3a';
-    ctx.lineWidth = 2.4 * sc;
-    ctx.beginPath();
-    ctx.arc(embX, embY, 27 * sc, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = '#d7d1c8';
-    ctx.lineWidth = 1.8 * sc;
-    ctx.beginPath();
-    ctx.arc(embX, embY, 18.5 * sc, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Silver Fork (left of plate)
-    const fx = embX - 33 * sc;
-    ctx.strokeStyle = '#e6ecf2';
-    ctx.fillStyle = '#e6ecf2';
-    ctx.lineWidth = 3.2 * sc;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(fx, embY - 4 * sc);
-    ctx.lineTo(fx, embY + 23 * sc);
-    ctx.stroke();
-    ctx.lineWidth = 2.1 * sc;
-    for (const dx of [-4.5, 0, 4.5]) {
-      ctx.beginPath();
-      ctx.moveTo(fx + dx * sc, embY - 22 * sc);
-      ctx.lineTo(fx + dx * sc, embY - 6 * sc);
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.moveTo(fx - 4.5 * sc, embY - 6 * sc);
-    ctx.lineTo(fx + 4.5 * sc, embY - 6 * sc);
-    ctx.stroke();
-
-    // Silver Knife (right of plate)
-    const kx = embX + 33 * sc;
-    ctx.fillStyle = '#e6ecf2';
-    ctx.strokeStyle = '#4f5a66';
-    ctx.lineWidth = 1.3 * sc;
-    ctx.beginPath();
-    ctx.moveTo(kx - 2 * sc, embY - 23 * sc);
-    ctx.quadraticCurveTo(kx + 6 * sc, embY - 12 * sc, kx + 2 * sc, embY + 1 * sc);
-    ctx.lineTo(kx - 2 * sc, embY + 1 * sc);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = '#e6ecf2';
-    ctx.lineWidth = 3.4 * sc;
-    ctx.beginPath();
-    ctx.moveTo(kx, embY + 1 * sc);
-    ctx.lineTo(kx, embY + 23 * sc);
-    ctx.stroke();
-    ctx.restore();
-
-    // Orange "RESTAURANT" + White "CITY" in Huggable font
-    const titleX = cx + 38 * sc;
-    drawText(ctx, 'RESTAURANT', titleX, topY - 19 * sc, {
-      size: Math.round(35 * sc),
+    // Minimal fallback shown only while SWF assets are still loading
+    drawText(ctx, 'RESTAURANT CITY', cx, topY, {
+      size: Math.round(36 * sc),
       color: '#ff961c',
       stroke: '#3d1c04',
-      strokeWidth: Math.max(4.0, 6.2 * sc),
+      strokeWidth: Math.max(4.0, 6.0 * sc),
     });
-    drawText(ctx, 'CITY', titleX, topY + 23 * sc, {
-      size: Math.round(37 * sc),
-      color: '#ffffff',
-      stroke: '#3d1c04',
-      strokeWidth: Math.max(4.0, 6.2 * sc),
-    });
-
-    // Red tilted BETA badge on top-right corner
-    ctx.save();
-    ctx.translate(sx + signW - 14 * sc, sy + 14 * sc);
-    ctx.rotate(0.22);
-    ctx.shadowColor = 'rgba(0,0,0,0.3)';
-    ctx.shadowBlur = 6 * sc;
-    ctx.shadowOffsetY = 2 * sc;
-    ctx.fillStyle = '#e32929';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.6 * sc;
-    ctx.beginPath();
-    ctx.roundRect(-34 * sc, -14 * sc, 68 * sc, 28 * sc, 8 * sc);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(sx + signW - 14 * sc, sy + 14 * sc);
-    ctx.rotate(0.22);
-    drawText(ctx, 'BETA', 0, 1 * sc, {
-      size: Math.round(14.5 * sc),
-      color: '#ffffff',
-      stroke: '#700d0d',
-      strokeWidth: Math.max(2.0, 2.8 * sc),
-    });
-    ctx.restore();
   }
 
   // ---- Scene Layer 6: Centered Player Restaurant Facade ----

@@ -1,8 +1,9 @@
 /* photo-panel.js — Authentic SWF Canvas Polaroid Photo Preview modal (PhotoPopup).
  *
  * Captures #rc-world-bg + #c + #actors cleanly and displays a framed Polaroid
- * camera preview on <canvas id="rc-photo-cv"> (z-index: 64) using built-in SWF
- * sprites from game_asset via window.RC_SWF and Huggable font.
+ * camera preview on <canvas id="rc-photo-cv"> (z-index: 64) directly over the
+ * original Playfish SWF soft-grey PhotoPopup card game_asset:2358 (548x402)
+ * using built-in SWF sprites from game_asset via window.RC_SWF and Huggable font.
  *
  * Keeps a minimal visually-hidden DOM hook (#rc-photo-panel) ONLY for
  * tools/gapcheck4.cjs automated verification compatibility, plus full RC_PHOTO API.
@@ -10,8 +11,9 @@
 (function () {
   'use strict';
 
+  // Proportional to game_asset:2358 (548.4 x 401.5, ratio ~1.366)
   const MODAL_W = 580;
-  const MODAL_H = 472;
+  const MODAL_H = 426;
 
   // ---- Canvas Modal ----
   const cv = document.createElement('canvas');
@@ -208,7 +210,9 @@
         await window.RC_SWF.ensureLibs(['game_asset']);
         const S = window.RC_SWF;
         sp = {
+          bg: S.sprite('game_asset:2358', 0, 1.5, 1024),
           btnCancel: S.sprite('ButtonCancel', 0, 1.4, 256),
+          btnOk: S.sprite('ButtonOk', 0, 1.3, 256),
           camIcon: S.sprite('ButtonRoomPhoto', 0, 1.2, 256) || S.sprite('game_asset:588', 0, 1.2, 256),
           saveIcon: S.sprite('SaveIcon', 0, 1.1, 256),
         };
@@ -273,51 +277,38 @@
     const py = (y) => oy + y * sc;
     const addHit = (id, x, y, w, h, fn) => hits.push({ id, x: px(x), y: py(y), w: w * sc, h: h * sc, fn });
 
-    // Outer PhotoPopup Playfish modal frame
-    g.save();
-    g.fillStyle = 'rgba(16, 10, 4, 0.40)';
-    g.beginPath();
-    g.roundRect(ox + 5 * sc, oy + 7 * sc, mw, mh, 18 * sc);
-    g.fill();
+    // Original Playfish PhotoPopup soft-grey card (game_asset:2358)
+    if (sp.bg && sp.bg.cv) {
+      g.save();
+      g.shadowColor = 'rgba(12, 8, 4, 0.42)';
+      g.shadowBlur = 18 * sc;
+      g.shadowOffsetY = 6 * sc;
+      g.drawImage(sp.bg.cv, ox, oy, mw, mh);
+      g.restore();
+    } else {
+      g.save();
+      g.fillStyle = '#eceef0';
+      g.strokeStyle = '#9aa0a6';
+      g.lineWidth = Math.max(2, 3 * sc);
+      g.beginPath();
+      g.roundRect(ox, oy, mw, mh, 14 * sc);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
 
-    const bgGrad = g.createLinearGradient(ox, oy, ox, oy + mh);
-    bgGrad.addColorStop(0, '#fff7df');
-    bgGrad.addColorStop(1, '#f2ddb0');
-    g.fillStyle = bgGrad;
-    g.strokeStyle = '#8b5723';
-    g.lineWidth = Math.max(3, 4 * sc);
-    g.beginPath();
-    g.roundRect(ox, oy, mw, mh, 16 * sc);
-    g.fill();
-    g.stroke();
-
-    g.strokeStyle = '#fff9eb';
-    g.lineWidth = Math.max(1.5, 2 * sc);
-    g.beginPath();
-    g.roundRect(ox + 4 * sc, oy + 4 * sc, mw - 8 * sc, mh - 8 * sc, 13 * sc);
-    g.stroke();
-
-    // Header banner (Playfish sky-blue camera theme)
-    const hdrGrad = g.createLinearGradient(ox, oy, ox, oy + 52 * sc);
-    hdrGrad.addColorStop(0, '#3ba6e8');
-    hdrGrad.addColorStop(1, '#1d75b8');
-    g.fillStyle = hdrGrad;
-    g.beginPath();
-    g.roundRect(ox + 8 * sc, oy + 8 * sc, mw - 16 * sc, 46 * sc, [12 * sc, 12 * sc, 6 * sc, 6 * sc]);
-    g.fill();
-    g.restore();
-
-    if (sp.camIcon && S) S.drawFit(g, sp.camIcon, px(36), py(31), 34 * sc, 34 * sc);
-    label('Restaurant Photo', px(64), py(32), {
-      size: Math.round(22 * sc), align: 'left', color: '#ffffff', stroke: '#0c3659', strokeWidth: Math.max(3, 3.6 * sc),
+    // ---- Header inside original PhotoPopup card ----
+    if (sp.camIcon && S) S.drawFit(g, sp.camIcon, px(46), py(36), 32 * sc, 32 * sc);
+    label('Restaurant Photo', px(72), py(37), {
+      size: Math.round(21 * sc), align: 'left', color: '#ffffff', stroke: '#173b5c', strokeWidth: Math.max(3, 3.6 * sc),
     });
 
     // Red X (ButtonCancel)
-    const cxX = MODAL_W - 22;
-    const cxY = 24;
-    const cScale = hoverId === 'close' ? 1.06 : 0.96;
+    const cxX = MODAL_W - 34;
+    const cxY = 34;
+    const cScale = hoverId === 'close' ? 1.07 : 0.96;
     if (sp.btnCancel && S) {
-      S.drawFit(g, sp.btnCancel, px(cxX), py(cxY), 38 * sc * cScale, 38 * sc * cScale);
+      S.drawFit(g, sp.btnCancel, px(cxX), py(cxY), 36 * sc * cScale, 36 * sc * cScale);
     } else {
       g.save();
       g.fillStyle = '#e03535';
@@ -332,22 +323,22 @@
     }
     addHit('close', cxX - 22, cxY - 22, 44, 44, closePanel);
 
-    // ---- Polaroid Photo Frame ----
-    const polW = 472, polH = 314;
+    // ---- Framed Polaroid Photo Preview ----
+    const polW = 472, polH = 282;
     const polX = (MODAL_W - polW) / 2;
-    const polY = 68;
-    const imgPadX = 16, imgPadTop = 16, imgW = polW - imgPadX * 2, imgH = 248;
+    const polY = 62;
+    const imgPadX = 14, imgPadTop = 14, imgW = polW - imgPadX * 2, imgH = 224;
 
     g.save();
     // Soft Polaroid drop shadow
-    g.fillStyle = 'rgba(40, 24, 8, 0.25)';
+    g.fillStyle = 'rgba(24, 20, 14, 0.24)';
     g.beginPath();
-    g.roundRect(px(polX + 4), py(polY + 6), polW * sc, polH * sc, 5 * sc);
+    g.roundRect(px(polX + 4), py(polY + 5), polW * sc, polH * sc, 5 * sc);
     g.fill();
 
     // Crisp white Polaroid matte card
     g.fillStyle = '#ffffff';
-    g.strokeStyle = '#c8bfa8';
+    g.strokeStyle = '#c5ccd4';
     g.lineWidth = 1.6 * sc;
     g.beginPath();
     g.roundRect(px(polX), py(polY), polW * sc, polH * sc, 4 * sc);
@@ -362,7 +353,7 @@
     g.fillStyle = '#1b1d19';
     g.fillRect(ax, ay, aw, ah);
 
-    // Draw captured snapshot preserving aspect ratio (cover/contain cleanly)
+    // Draw captured snapshot preserving aspect ratio
     if (lastCanvas && lastCanvas.width > 0 && lastCanvas.height > 0) {
       const srcRatio = lastCanvas.width / lastCanvas.height;
       const dstRatio = aw / ah;
@@ -390,21 +381,21 @@
     }
     g.restore();
 
-    // Polaroid handwritten-style caption below photo
+    // Polaroid caption below photo
     const kb = Math.round(bytes(lastUrl) / 1024);
     const caption = now < statusUntil && statusNote
       ? statusNote
       : `Restaurant City  ·  Shot #${captures}  ·  ${kb} KB`;
-    label(caption, px(MODAL_W / 2), py(polY + polH - 24), {
-      size: Math.round(13.5 * sc),
-      color: blank ? '#b82525' : '#4f3a22',
+    label(caption, px(MODAL_W / 2), py(polY + polH - 22), {
+      size: Math.round(13 * sc),
+      color: blank ? '#b82525' : '#4a3d2e',
       stroke: null,
       maxWidth: (polW - 36) * sc,
     });
 
     // ---- Action Buttons: Retake & Download PNG ----
-    const btnY = 402;
-    const btnH = 46;
+    const btnY = 360;
+    const btnH = 42;
     const btnW = 190;
     const gap = 24;
     const b1X = (MODAL_W - (btnW * 2 + gap)) / 2;
@@ -419,14 +410,14 @@
       grad.addColorStop(1, hov ? '#2482c7' : '#1b6ca8');
       g.fillStyle = grad;
       g.strokeStyle = '#0e426b';
-      g.lineWidth = Math.max(2, 2.5 * sc);
+      g.lineWidth = Math.max(2, 2.4 * sc);
       g.beginPath();
-      g.roundRect(px(b1X), py(btnY), btnW * sc, btnH * sc, 12 * sc);
+      g.roundRect(px(b1X), py(btnY), btnW * sc, btnH * sc, 11 * sc);
       g.fill();
       g.stroke();
       g.restore();
       label('Retake', px(b1X + btnW / 2), py(btnY + btnH / 2 + 1), {
-        size: Math.round(16 * sc), color: '#ffffff', stroke: '#0c3557', strokeWidth: Math.max(2.5, 3 * sc),
+        size: Math.round(15.5 * sc), color: '#ffffff', stroke: '#0c3557', strokeWidth: Math.max(2.4, 2.8 * sc),
       });
       addHit('retake', b1X, btnY, btnW, btnH, shoot);
     }
@@ -440,17 +431,18 @@
       grad.addColorStop(1, hov ? '#44aa18' : '#3a9514');
       g.fillStyle = grad;
       g.strokeStyle = '#235e0a';
-      g.lineWidth = Math.max(2, 2.5 * sc);
+      g.lineWidth = Math.max(2, 2.4 * sc);
       g.beginPath();
-      g.roundRect(px(b2X), py(btnY), btnW * sc, btnH * sc, 12 * sc);
+      g.roundRect(px(b2X), py(btnY), btnW * sc, btnH * sc, 11 * sc);
       g.fill();
       g.stroke();
       g.restore();
-      if (sp.saveIcon && S) {
-        S.drawFit(g, sp.saveIcon, px(b2X + 28), py(btnY + btnH / 2), 20 * sc, 20 * sc);
+      const dlIcon = sp.saveIcon || sp.btnOk;
+      if (dlIcon && S) {
+        S.drawFit(g, dlIcon, px(b2X + 26), py(btnY + btnH / 2), 20 * sc, 20 * sc);
       }
-      label('Download PNG', px(b2X + btnW / 2 + (sp.saveIcon ? 10 : 0)), py(btnY + btnH / 2 + 1), {
-        size: Math.round(15.5 * sc), color: '#ffffff', stroke: '#1f4f09', strokeWidth: Math.max(2.5, 3 * sc),
+      label('Download PNG', px(b2X + btnW / 2 + (dlIcon ? 10 : 0)), py(btnY + btnH / 2 + 1), {
+        size: Math.round(15 * sc), color: '#ffffff', stroke: '#1f4f09', strokeWidth: Math.max(2.4, 2.8 * sc),
       });
       addHit('save', b2X, btnY, btnW, btnH, download);
     }

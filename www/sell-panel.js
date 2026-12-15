@@ -1,8 +1,8 @@
 /* sell-panel.js — Authentic SWF Canvas Sell Furniture modal (SellPopUp).
  *
  * Renders the Restaurant City Sell Furniture modal on <canvas id="rc-sell-cv"> (z-index: 64)
- * using built-in SWF sprites from game_asset & indoor_asset via window.RC_SWF
- * and Huggable font.
+ * directly over the original Playfish SWF white double-bordered card game_asset:1817 (288x311)
+ * using built-in SWF sprites from game_asset & indoor_asset via window.RC_SWF and Huggable font.
  *
  * Keeps a minimal visually-hidden DOM hook (#rc-sell-panel) ONLY for
  * tools/wirecheck2.cjs automated verification compatibility, plus full
@@ -12,8 +12,8 @@
   'use strict';
 
   const PER_PAGE = 8; // 2 rows x 4 cols
-  const MODAL_W = 588;
-  const MODAL_H = 468;
+  const MODAL_W = 520;
+  const MODAL_H = 490;
 
   // ---- Canvas Modal ----
   const cv = document.createElement('canvas');
@@ -139,6 +139,7 @@
         await window.RC_SWF.ensureLibs(['game_asset', 'indoor_asset']);
         const S = window.RC_SWF;
         sp = {
+          bg: S.sprite('game_asset:1817', 0, 1.5, 1024),
           btnCancel: S.sprite('ButtonCancel', 0, 1.4, 256),
           sellIcon: S.sprite('SellItem', 0, 1.3, 256) || S.sprite('CashIcon', 0, 1.3, 256),
           cashIcon: S.sprite('CashIcon', 0, 1.1, 256),
@@ -237,7 +238,7 @@
     g.fillStyle = 'rgba(18, 12, 6, 0.50)';
     g.fillRect(0, 0, W, H);
 
-    const scf = Math.min(1.06, (W * 0.94) / MODAL_W, (H * 0.90) / MODAL_H);
+    const scf = Math.min(1.04, (W * 0.94) / MODAL_W, (H * 0.90) / MODAL_H);
     const mw = MODAL_W * scf;
     const mh = MODAL_H * scf;
     const ox = (W - mw) / 2;
@@ -246,43 +247,30 @@
     const py = (y) => oy + y * scf;
     const addHit = (id, x, y, w, h, fn) => hits.push({ id, x: px(x), y: py(y), w: w * scf, h: h * scf, fn });
 
-    // Outer SellPopUp style wooden/cream modal
-    g.save();
-    g.fillStyle = 'rgba(20, 12, 4, 0.36)';
-    g.beginPath();
-    g.roundRect(ox + 5 * scf, oy + 7 * scf, mw, mh, 18 * scf);
-    g.fill();
+    // Original Playfish SellPopUp white double-bordered card (game_asset:1817)
+    if (sp.bg && sp.bg.cv) {
+      g.save();
+      g.shadowColor = 'rgba(12, 8, 4, 0.40)';
+      g.shadowBlur = 18 * scf;
+      g.shadowOffsetY = 6 * scf;
+      g.drawImage(sp.bg.cv, ox, oy, mw, mh);
+      g.restore();
+    } else {
+      g.save();
+      g.fillStyle = '#ffffff';
+      g.strokeStyle = '#9aa0a6';
+      g.lineWidth = Math.max(2, 3 * scf);
+      g.beginPath();
+      g.roundRect(ox, oy, mw, mh, 14 * scf);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
 
-    const bgGrad = g.createLinearGradient(ox, oy, ox, oy + mh);
-    bgGrad.addColorStop(0, '#fff7df');
-    bgGrad.addColorStop(1, '#f3dfb0');
-    g.fillStyle = bgGrad;
-    g.strokeStyle = '#8b5723';
-    g.lineWidth = Math.max(3, 4 * scf);
-    g.beginPath();
-    g.roundRect(ox, oy, mw, mh, 16 * scf);
-    g.fill();
-    g.stroke();
-
-    g.strokeStyle = '#fff9eb';
-    g.lineWidth = Math.max(1.5, 2 * scf);
-    g.beginPath();
-    g.roundRect(ox + 4 * scf, oy + 4 * scf, mw - 8 * scf, mh - 8 * scf, 13 * scf);
-    g.stroke();
-
-    // Header banner (warm orange-gold Sale! theme)
-    const hdrGrad = g.createLinearGradient(ox, oy, ox, oy + 52 * scf);
-    hdrGrad.addColorStop(0, '#f39c2b');
-    hdrGrad.addColorStop(1, '#d16d12');
-    g.fillStyle = hdrGrad;
-    g.beginPath();
-    g.roundRect(ox + 8 * scf, oy + 8 * scf, mw - 16 * scf, 46 * scf, [12 * scf, 12 * scf, 6 * scf, 6 * scf]);
-    g.fill();
-    g.restore();
-
-    if (sp.sellIcon && S) S.drawFit(g, sp.sellIcon, px(36), py(31), 34 * scf, 34 * scf);
-    label('Sell Furniture', px(66), py(32), {
-      size: Math.round(22 * scf), align: 'left', color: '#ffffff', stroke: '#5a2806', strokeWidth: Math.max(3, 3.6 * scf),
+    // ---- Header inside original SellPopUp card ----
+    if (sp.sellIcon && S) S.drawFit(g, sp.sellIcon, px(46), py(46), 30 * scf, 30 * scf);
+    label('Sell Furniture', px(70), py(47), {
+      size: Math.round(20 * scf), align: 'left', color: '#ffffff', stroke: '#6b3106', strokeWidth: Math.max(3, 3.6 * scf),
     });
 
     // Wallet coins pill
@@ -291,21 +279,21 @@
     g.strokeStyle = '#ffd666';
     g.lineWidth = Math.max(1.5, 2 * scf);
     g.beginPath();
-    g.roundRect(px(390), py(16), 130 * scf, 30 * scf, 15 * scf);
+    g.roundRect(px(320), py(32), 128 * scf, 28 * scf, 14 * scf);
     g.fill();
     g.stroke();
     g.restore();
-    if (sp.cashIcon && S) S.drawFit(g, sp.cashIcon, px(408), py(31), 22 * scf, 22 * scf);
-    label(fmtCoins(st.coins), px(464), py(32), {
-      size: Math.round(13.5 * scf), color: '#ffe77a', stroke: '#2b1308',
+    if (sp.cashIcon && S) S.drawFit(g, sp.cashIcon, px(336), py(46), 20 * scf, 20 * scf);
+    label(fmtCoins(st.coins), px(392), py(47), {
+      size: Math.round(13 * scf), color: '#ffe77a', stroke: '#2b1308',
     });
 
     // Red X (ButtonCancel)
-    const cxX = MODAL_W - 22;
-    const cxY = 24;
-    const cScale = hoverId === 'close' ? 1.06 : 0.96;
+    const cxX = MODAL_W - 36;
+    const cxY = 42;
+    const cScale = hoverId === 'close' ? 1.07 : 0.96;
     if (sp.btnCancel && S) {
-      S.drawFit(g, sp.btnCancel, px(cxX), py(cxY), 38 * scf * cScale, 38 * scf * cScale);
+      S.drawFit(g, sp.btnCancel, px(cxX), py(cxY), 36 * scf * cScale, 36 * scf * cScale);
     } else {
       g.save();
       g.fillStyle = '#e03535';
@@ -322,28 +310,28 @@
 
     // ---- Tabs: Placed vs Storage ----
     const tabs = [
-      { key: 'items', title: `Placed (${placedList.length})`, x: 22 },
-      { key: 'inv', title: `Storage (${invList.length})`, x: 178 },
+      { key: 'items', title: `Placed (${placedList.length})`, x: 28 },
+      { key: 'inv', title: `Storage (${invList.length})`, x: 172 },
     ];
     for (const t of tabs) {
       const active = tab === t.key;
       const hov = hoverId === `tab_${t.key}`;
       g.save();
-      g.fillStyle = active ? '#ffe27a' : (hov ? '#fff6dc' : '#ead4a2');
-      g.strokeStyle = active ? '#b8680a' : '#b79156';
-      g.lineWidth = (active ? 2.5 : 1.5) * scf;
+      g.fillStyle = active ? '#ffe27a' : (hov ? '#f7f4ec' : '#ebedf0');
+      g.strokeStyle = active ? '#c46c0a' : '#b8bec7';
+      g.lineWidth = (active ? 2.4 : 1.4) * scf;
       g.beginPath();
-      g.roundRect(px(t.x), py(66), 146 * scf, 34 * scf, 10 * scf);
+      g.roundRect(px(t.x), py(76), 136 * scf, 32 * scf, 9 * scf);
       g.fill();
       g.stroke();
       g.restore();
-      label(t.title, px(t.x + 73), py(84), {
-        size: Math.round(13.5 * scf),
-        color: active ? '#4a2304' : '#735128',
-        stroke: '#fff8e2',
+      label(t.title, px(t.x + 68), py(93), {
+        size: Math.round(13 * scf),
+        color: active ? '#4a2304' : '#575e66',
+        stroke: '#ffffff',
         strokeWidth: 2 * scf,
       });
-      addHit(`tab_${t.key}`, t.x, 66, 146, 34, () => {
+      addHit(`tab_${t.key}`, t.x, 76, 136, 32, () => {
         tab = t.key;
         page = 0;
         syncDomHook();
@@ -353,55 +341,55 @@
     // Total value readout (right of tabs)
     const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
     page = Math.max(0, Math.min(page, pages - 1));
-    label(`Total value: ${fmtCoins(totalVal)} coins`, px(MODAL_W - 24), py(76), {
-      size: Math.round(12.5 * scf), align: 'right', color: '#6b3e14', stroke: '#fff7e0', strokeWidth: 2 * scf,
+    label(`Total: ${fmtCoins(totalVal)} coins`, px(MODAL_W - 28), py(86), {
+      size: Math.round(12 * scf), align: 'right', color: '#4d3214', stroke: '#ffffff', strokeWidth: 2 * scf,
     });
     if (pages > 1) {
-      label(`Page ${page + 1} / ${pages}`, px(MODAL_W - 24), py(94), {
-        size: Math.round(11.5 * scf), align: 'right', color: '#855a2b', stroke: null,
+      label(`Page ${page + 1} / ${pages}`, px(MODAL_W - 28), py(103), {
+        size: Math.round(11 * scf), align: 'right', color: '#6b727a', stroke: null,
       });
     }
 
     // ---- Paginated Grid Container ----
     g.save();
-    g.fillStyle = '#ebd49e';
-    g.strokeStyle = '#c49f5e';
-    g.lineWidth = 1.6 * scf;
+    g.fillStyle = 'rgba(232, 236, 242, 0.52)';
+    g.strokeStyle = '#c8cfd8';
+    g.lineWidth = 1.4 * scf;
     g.beginPath();
-    g.roundRect(px(20), py(110), (MODAL_W - 40) * scf, 298 * scf, 12 * scf);
+    g.roundRect(px(26), py(118), (MODAL_W - 52) * scf, 300 * scf, 10 * scf);
     g.fill();
     g.stroke();
     g.restore();
 
     if (!list.length) {
-      label(tab === 'items' ? 'No placed furniture to sell.' : 'Storage is empty.', px(MODAL_W / 2), py(246), {
-        size: Math.round(17 * scf), color: '#7a4414', stroke: '#fff7e0', strokeWidth: 2.5 * scf,
+      label(tab === 'items' ? 'No placed furniture to sell.' : 'Storage is empty.', px(MODAL_W / 2), py(256), {
+        size: Math.round(16 * scf), color: '#5c3c18', stroke: '#ffffff', strokeWidth: 2.4 * scf,
       });
-      label(tab === 'items' ? 'Place items from the Decorate menu.' : 'Stored furniture will appear here.', px(MODAL_W / 2), py(276), {
-        size: Math.round(12.5 * scf), color: '#6e4e2a', stroke: null,
+      label(tab === 'items' ? 'Place items from the Decorate menu.' : 'Stored furniture will appear here.', px(MODAL_W / 2), py(284), {
+        size: Math.round(12 * scf), color: '#6b727a', stroke: null,
       });
     } else {
       // Pagination arrows
       if (pages > 1) {
         g.save();
         g.globalAlpha = page > 0 ? 1 : 0.35;
-        if (sp.arrowL && S) S.drawFit(g, sp.arrowL, px(38), py(258), 28 * scf, 36 * scf);
+        if (sp.arrowL && S) S.drawFit(g, sp.arrowL, px(36), py(268), 24 * scf, 32 * scf);
         g.restore();
-        if (page > 0) addHit('prev', 18, 232, 40, 52, () => { page = Math.max(0, page - 1); });
+        if (page > 0) addHit('prev', 18, 242, 34, 52, () => { page = Math.max(0, page - 1); });
 
         g.save();
         g.globalAlpha = page < pages - 1 ? 1 : 0.35;
-        if (sp.arrowR && S) S.drawFit(g, sp.arrowR, px(MODAL_W - 38), py(258), 28 * scf, 36 * scf);
+        if (sp.arrowR && S) S.drawFit(g, sp.arrowR, px(MODAL_W - 36), py(268), 24 * scf, 32 * scf);
         g.restore();
-        if (page < pages - 1) addHit('next', MODAL_W - 58, 232, 40, 52, () => { page = Math.min(pages - 1, page + 1); });
+        if (page < pages - 1) addHit('next', MODAL_W - 52, 242, 34, 52, () => { page = Math.min(pages - 1, page + 1); });
       }
 
       const slice = list.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
       const cols = 4;
-      const cellW = 112, cellH = 132, gapX = 12, gapY = 12;
+      const cellW = 96, cellH = 132, gapX = 10, gapY = 12;
       const gridW = cols * cellW + (cols - 1) * gapX;
       const gx0 = (MODAL_W - gridW) / 2;
-      const gy0 = 122;
+      const gy0 = 130;
 
       for (let i = 0; i < slice.length; i++) {
         const it = slice[i];
@@ -413,39 +401,39 @@
         const hov = hoverId === `item_${it.id}`;
 
         g.save();
-        g.fillStyle = hov && p ? '#fff9e6' : '#fbf2db';
-        g.strokeStyle = hov && p ? '#d47f00' : '#b79156';
-        g.lineWidth = (hov && p ? 2.6 : 1.5) * scf;
+        g.fillStyle = hov && p ? '#fff9e6' : '#ffffff';
+        g.strokeStyle = hov && p ? '#d47f00' : '#c4cbd4';
+        g.lineWidth = (hov && p ? 2.4 : 1.4) * scf;
         g.beginPath();
-        g.roundRect(px(cx), py(cy), cellW * scf, cellH * scf, 10 * scf);
+        g.roundRect(px(cx), py(cy), cellW * scf, cellH * scf, 9 * scf);
         g.fill();
         g.stroke();
         g.restore();
 
         if (sp.itemBtn && S) {
           g.save();
-          g.globalAlpha = 0.22;
-          S.drawFit(g, sp.itemBtn, px(cx + cellW / 2), py(cy + 44), 86 * scf, 66 * scf);
+          g.globalAlpha = 0.18;
+          S.drawFit(g, sp.itemBtn, px(cx + cellW / 2), py(cy + 44), 76 * scf, 60 * scf);
           g.restore();
         }
 
         // indoor_asset sprite
         const furnSpr = S ? S.sprite(it.name, 0, 1.0, 256) : null;
         if (furnSpr && S) {
-          S.drawFit(g, furnSpr, px(cx + cellW / 2), py(cy + 42), 68 * scf, 54 * scf);
+          S.drawFit(g, furnSpr, px(cx + cellW / 2), py(cy + 42), 62 * scf, 52 * scf);
         } else {
           label(String(it.name || '?').slice(0, 6), px(cx + cellW / 2), py(cy + 42), {
-            size: Math.round(13 * scf), color: '#7a4b1e', stroke: '#fff',
+            size: Math.round(12.5 * scf), color: '#7a4b1e', stroke: '#fff',
           });
         }
 
         // Item name
         label(it.name, px(cx + cellW / 2), py(cy + 80), {
-          size: Math.round(11 * scf), color: '#45260b', stroke: '#fff7e0', strokeWidth: 2 * scf, maxWidth: (cellW - 10) * scf,
+          size: Math.round(10.5 * scf), color: '#3b2410', stroke: '#ffffff', strokeWidth: 2 * scf, maxWidth: (cellW - 8) * scf,
         });
 
         // Sell button pill with refund price
-        const sbX = cx + 10, sbY = cy + 94, sbW = cellW - 20, sbH = 28;
+        const sbX = cx + 8, sbY = cy + 95, sbW = cellW - 16, sbH = 27;
         g.save();
         const sbGrad = g.createLinearGradient(px(sbX), py(sbY), px(sbX), py(sbY + sbH));
         if (p) {
@@ -457,18 +445,18 @@
         }
         g.fillStyle = sbGrad;
         g.strokeStyle = p ? '#781d04' : '#5e584e';
-        g.lineWidth = 1.6 * scf;
+        g.lineWidth = 1.5 * scf;
         g.beginPath();
-        g.roundRect(px(sbX), py(sbY), sbW * scf, sbH * scf, 8 * scf);
+        g.roundRect(px(sbX), py(sbY), sbW * scf, sbH * scf, 7 * scf);
         g.fill();
         g.stroke();
         g.restore();
 
         if (sp.cashIcon && S && p) {
-          S.drawFit(g, sp.cashIcon, px(sbX + 14), py(sbY + sbH / 2), 16 * scf, 16 * scf);
+          S.drawFit(g, sp.cashIcon, px(sbX + 12), py(sbY + sbH / 2), 14 * scf, 14 * scf);
         }
         label(p ? `Sell ${fmtCoins(p)}` : 'N/A', px(sbX + sbW / 2 + (p ? 6 : 0)), py(sbY + sbH / 2 + 1), {
-          size: Math.round(11.5 * scf), color: '#ffffff', stroke: p ? '#5a1604' : '#423e38', strokeWidth: 2.2 * scf, maxWidth: (sbW - 22) * scf,
+          size: Math.round(10.5 * scf), color: '#ffffff', stroke: p ? '#5a1604' : '#423e38', strokeWidth: 2 * scf, maxWidth: (sbW - 18) * scf,
         });
 
         addHit(`item_${it.id}`, cx, cy, cellW, cellH, () => {
@@ -477,19 +465,19 @@
       }
     }
 
-    // ---- Footer ----
+    // ---- Footer inside SellPopUp card ----
     const now = performance.now();
     const footMsg = now < toastUntil && toastText
       ? toastText
       : (scenarioOn
         ? `Click any item to sell for floor(cost/3) coins` + (gBonus ? ` + ${gBonus} GP` : '')
         : 'Sell price scenario is disabled (?scenario=off).');
-    label(footMsg, px(MODAL_W / 2), py(438), {
-      size: Math.round(12.5 * scf),
-      color: scenarioOn ? '#5e3814' : '#9c2d1f',
-      stroke: '#fff7e0',
+    label(footMsg, px(MODAL_W / 2), py(448), {
+      size: Math.round(12 * scf),
+      color: scenarioOn ? '#4a3520' : '#9c2d1f',
+      stroke: '#ffffff',
       strokeWidth: 2 * scf,
-      maxWidth: (MODAL_W - 44) * scf,
+      maxWidth: (MODAL_W - 56) * scf,
     });
 
     hits.unshift({ id: 'modal_bg', x: ox, y: oy, w: mw, h: mh, fn: () => {} });

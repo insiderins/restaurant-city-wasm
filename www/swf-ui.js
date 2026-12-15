@@ -108,7 +108,7 @@
 
   function sprite(key, frame = 0, scale = 1, maxAtlas = 1024) {
     const sc = Number.isFinite(scale) && scale > 0 ? scale : 1;
-    const ma = Math.max(64, maxAtlas | 0);
+    const ma = Math.min(512, Math.max(64, maxAtlas | 0));
     const ck = `${key}|${frame | 0}|${sc.toFixed(3)}|${ma}`;
     if (spriteCache.has(ck)) return spriteCache.get(ck);
     if (!window.__rcBox || !window.__rcAtlas) return null;

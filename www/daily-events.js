@@ -358,6 +358,10 @@
         await window.RC_SWF.ensureLibs(['game_asset', 'outdoor_asset', 'ingredient_asset', 'indoor_asset']);
         const S = window.RC_SWF;
         sp = {
+          quizCardBg: S.sprite('game_asset:865', 0, 1.3, 1024),
+          genericCardBg: S.sprite('game_asset:1888', 0, 1.25, 1024),
+          whiteCardBg: S.sprite('game_asset:1817', 0, 1.5, 1024),
+          levelUpCardBg: S.sprite('game_asset:2158', 0, 1.3, 1024),
           btnCancel: S.sprite('ButtonCancel', 0, 1.3, 256),
           btnAccept: S.sprite('ButtonOk', 0, 1.3, 256),
           quizIcon: S.sprite('Quiz', 0, 1.3, 256),
@@ -415,6 +419,21 @@
   }
 
   // ---- Shared Canvas Drawing Primitives ----
+  function isValidSprite(spr) {
+    return !!(spr && spr.cv && spr.w > 2 && spr.h > 2);
+  }
+
+  function drawCardBg(ctx, spr, x, y, w, h, sc) {
+    if (!isValidSprite(spr)) return false;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.36)';
+    ctx.shadowBlur = 18 * sc;
+    ctx.shadowOffsetY = 6 * sc;
+    ctx.drawImage(spr.cv, x, y, w, h);
+    ctx.restore();
+    return true;
+  }
+
   function addHit(x, y, w, h, id, onClick) {
     hits.push({ x, y, w, h, id, onClick });
   }
@@ -705,46 +724,21 @@
     addHit(0, 0, W, H, 'backdrop', close);
     addHit(mx, my, mw, mh, 'modal_body', () => {});
 
-    // Outer card shell
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.4)';
-    ctx.shadowBlur = 20 * sc;
-    ctx.shadowOffsetY = 7 * sc;
-    ctx.fillStyle = '#fffaf0';
-    ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
-    ctx.fill();
-    ctx.restore();
-
-    // Red & Gold Quiz Header Banner
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
-    ctx.clip();
-
-    const hGrad = ctx.createLinearGradient(mx, my, mx, my + 84 * sc);
-    hGrad.addColorStop(0, '#e5394d');
-    hGrad.addColorStop(1, '#b81d30');
-    ctx.fillStyle = hGrad;
-    ctx.fillRect(mx, my, mw, 82 * sc);
-
-    // Gold trim strip beneath header
-    ctx.fillStyle = '#f5c23b';
-    ctx.fillRect(mx, my + 78 * sc, mw, 6 * sc);
-
-    // Ornamental header swirls
-    drawSwirl(ctx, mx + 18 * sc, my + 58 * sc, sc * 0.85, false, 'rgba(255,240,190,0.65)');
-    drawSwirl(ctx, mx + mw - 18 * sc, my + 58 * sc, sc * 0.85, true, 'rgba(255,240,190,0.65)');
-    ctx.restore();
-
-    // Crisp gold-brown outer border
-    ctx.save();
-    ctx.strokeStyle = '#c9881c';
-    ctx.lineWidth = 3.2 * sc;
-    ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
-    ctx.stroke();
-    ctx.restore();
+    // Original SWF coral-red DailyQuizPopUp card background (game_asset:865)
+    if (!drawCardBg(ctx, sp.quizCardBg, mx, my, mw, mh, sc)) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = 20 * sc;
+      ctx.shadowOffsetY = 7 * sc;
+      ctx.fillStyle = '#e04f47';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.2 * sc;
+      ctx.beginPath();
+      ctx.roundRect(mx, my, mw, mh, 18 * sc);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Top-left Quiz icon
     if (sp.quizIcon) {
@@ -934,11 +928,12 @@
     // Bottom Feedback & Next Question Bar
     const footY = my + mh - 36 * sc;
     if (!answered) {
-      if (sp.cashIcon) S.drawFit(ctx, sp.cashIcon, mx + 126 * sc, footY, 26 * sc, 26 * sc);
-      S.text(ctx, `Reward: +${QUIZ_COINS_REWARD} Coins & +1 Fresh Ingredient!`, mx + mw / 2 + 12 * sc, footY, {
+      if (sp.cashIcon) S.drawFit(ctx, sp.cashIcon, mx + 118 * sc, footY, 26 * sc, 26 * sc);
+      S.text(ctx, `Reward: +${QUIZ_COINS_REWARD} Coins & +1 Fresh Ingredient!`, mx + mw / 2 + 14 * sc, footY, {
         size: Math.round(13.5 * sc),
-        color: '#8c5a18',
-        stroke: null,
+        color: '#fff4b8',
+        stroke: '#59111a',
+        strokeWidth: Math.max(2.2, 3.0 * sc),
         bold: true,
       });
     } else {
@@ -949,8 +944,9 @@
         if (rSpr) S.drawFit(ctx, rSpr, mx + 74 * sc, footY, 28 * sc, 28 * sc);
         S.text(ctx, `Correct! +${QUIZ_COINS_REWARD} coins & +1 ${state.quizRewardIngredient || 'Ingredient'}`, mx + 96 * sc, footY, {
           size: Math.round(14 * sc),
-          color: '#2e7d12',
-          stroke: null,
+          color: '#dcffad',
+          stroke: '#1e4a0a',
+          strokeWidth: Math.max(2.2, 3.0 * sc),
           bold: true,
           align: 'left',
           maxWidth: mw - 260 * sc,
@@ -958,8 +954,9 @@
       } else {
         S.text(ctx, `Answer: ${q.choices[q.correct]}`, mx + 34 * sc, footY, {
           size: Math.round(14 * sc),
-          color: '#b82520',
-          stroke: null,
+          color: '#ffffff',
+          stroke: '#59111a',
+          strokeWidth: Math.max(2.2, 3.0 * sc),
           bold: true,
           align: 'left',
           maxWidth: mw - 205 * sc,
@@ -1028,29 +1025,25 @@
     addHit(0, 0, W, H, 'backdrop', close);
     addHit(mx, my, mw, mh, 'modal_body', () => {});
 
-    // Warm orange-bordered white card
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.34)';
-    ctx.shadowBlur = 18 * sc;
-    ctx.shadowOffsetY = 6 * sc;
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
-    ctx.fill();
-    ctx.restore();
+    // Original SWF white double-bordered Playfish card (game_asset:1817) with warm orange accent border
+    if (!drawCardBg(ctx, sp.whiteCardBg, mx, my, mw, mh, sc)) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.34)';
+      ctx.shadowBlur = 18 * sc;
+      ctx.shadowOffsetY = 6 * sc;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(mx, my, mw, mh, 18 * sc);
+      ctx.fill();
+      ctx.restore();
+    }
 
-    // Warm orange outer border + subtle inner cream trim
+    // Warm orange accent border framing the SWF white card
     ctx.save();
     ctx.strokeStyle = '#f28b20';
-    ctx.lineWidth = 6 * sc;
+    ctx.lineWidth = 4.5 * sc;
     ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#ffcb7d';
-    ctx.lineWidth = 2 * sc;
-    ctx.beginPath();
-    ctx.roundRect(mx + 6 * sc, my + 6 * sc, mw - 12 * sc, mh - 12 * sc, 13 * sc);
+    ctx.roundRect(mx + 4 * sc, my + 4 * sc, mw - 8 * sc, mh - 8 * sc, 16 * sc);
     ctx.stroke();
     ctx.restore();
 
@@ -1174,31 +1167,21 @@
     addHit(0, 0, W, H, 'backdrop', close);
     addHit(mx, my, mw, mh, 'modal_body', () => {});
 
-    // Rounded light-grey card (#e4e4e4) with soft drop shadow & dark grey outline
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.36)';
-    ctx.shadowBlur = 18 * sc;
-    ctx.shadowOffsetY = 6 * sc;
-    ctx.fillStyle = '#e4e4e4';
-    ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
-    ctx.fill();
-    ctx.restore();
-
-    // Subtle inner bevel highlight + crisp dark grey outline
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.68)';
-    ctx.lineWidth = 2.0 * sc;
-    ctx.beginPath();
-    ctx.roundRect(mx + 3 * sc, my + 3 * sc, mw - 6 * sc, mh - 6 * sc, 15 * sc);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#5a5a5a';
-    ctx.lineWidth = 2.8 * sc;
-    ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
-    ctx.stroke();
-    ctx.restore();
+    // Original SWF soft-grey Playfish GenericPopup card (game_asset:1888)
+    if (!drawCardBg(ctx, sp.genericCardBg, mx, my, mw, mh, sc)) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.36)';
+      ctx.shadowBlur = 18 * sc;
+      ctx.shadowOffsetY = 6 * sc;
+      ctx.fillStyle = '#e4e4e4';
+      ctx.strokeStyle = '#5a5a5a';
+      ctx.lineWidth = 2.8 * sc;
+      ctx.beginPath();
+      ctx.roundRect(mx, my, mw, mh, 18 * sc);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Section 1: Recent Earnings header + CashIcon on left + yellow-gold coin count in white pill
     S.text(ctx, 'Recent Earnings', mx + mw / 2, my + 40 * sc, {
@@ -1291,61 +1274,63 @@
     addHit(0, 0, W, H, 'backdrop', close);
     addHit(mx, my, mw, mh, 'modal_body', () => {});
 
-    // Warm cream newspaper card with soft shadow
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.40)';
-    ctx.shadowBlur = 22 * sc;
-    ctx.shadowOffsetY = 7 * sc;
-    ctx.fillStyle = '#fdf6e3';
-    ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
-    ctx.fill();
-    ctx.restore();
+    // Original SWF Playfish GenericPopup card (game_asset:1888)
+    if (!drawCardBg(ctx, sp.genericCardBg, mx, my, mw, mh, sc)) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.40)';
+      ctx.shadowBlur = 22 * sc;
+      ctx.shadowOffsetY = 7 * sc;
+      ctx.fillStyle = '#e4e4e4';
+      ctx.strokeStyle = '#5a5a5a';
+      ctx.lineWidth = 2.8 * sc;
+      ctx.beginPath();
+      ctx.roundRect(mx, my, mw, mh, 18 * sc);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    // Headline Banner at top
+    // Inset Headline Banner inside the Playfish card frame
+    const hdrX = mx + 22 * sc;
+    const hdrY = my + 18 * sc;
+    const hdrW = mw - 44 * sc;
+    const hdrH = 74 * sc;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
+    ctx.roundRect(hdrX, hdrY, hdrW, hdrH, 12 * sc);
     ctx.clip();
 
-    const hGrad = ctx.createLinearGradient(mx, my, mx, my + 86 * sc);
+    const hGrad = ctx.createLinearGradient(hdrX, hdrY, hdrX, hdrY + hdrH);
     hGrad.addColorStop(0, '#d94826');
     hGrad.addColorStop(1, '#a82c12');
     ctx.fillStyle = hGrad;
-    ctx.fillRect(mx, my, mw, 84 * sc);
+    ctx.fillRect(hdrX, hdrY, hdrW, hdrH);
 
-    // Gold ribbon trim beneath headline banner
+    // Gold ribbon trim at bottom of banner
     ctx.fillStyle = '#f4c03c';
-    ctx.fillRect(mx, my + 80 * sc, mw, 6 * sc);
+    ctx.fillRect(hdrX, hdrY + hdrH - 5 * sc, hdrW, 5 * sc);
 
-    drawSwirl(ctx, mx + 18 * sc, my + 56 * sc, sc * 0.85, false, 'rgba(255,244,204,0.68)');
-    drawSwirl(ctx, mx + mw - 18 * sc, my + 56 * sc, sc * 0.85, true, 'rgba(255,244,204,0.68)');
+    drawSwirl(ctx, hdrX + 14 * sc, hdrY + 46 * sc, sc * 0.8, false, 'rgba(255,244,204,0.68)');
+    drawSwirl(ctx, hdrX + hdrW - 14 * sc, hdrY + 46 * sc, sc * 0.8, true, 'rgba(255,244,204,0.68)');
     ctx.restore();
 
-    // Warm golden-brown border + inner cream rule
     ctx.save();
     ctx.strokeStyle = '#9c5816';
-    ctx.lineWidth = 3.4 * sc;
+    ctx.lineWidth = 2.2 * sc;
     ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#ebd4a2';
-    ctx.lineWidth = 1.6 * sc;
-    ctx.beginPath();
-    ctx.roundRect(mx + 8 * sc, my + 94 * sc, mw - 16 * sc, mh - 102 * sc, 12 * sc);
+    ctx.roundRect(hdrX, hdrY, hdrW, hdrH, 12 * sc);
     ctx.stroke();
     ctx.restore();
 
     // Masthead Title & Subtitle
-    S.text(ctx, 'Restaurant City Weekly', mx + mw / 2, my + 34 * sc, {
-      size: Math.round(25 * sc),
+    S.text(ctx, 'Restaurant City Weekly', mx + mw / 2, hdrY + 26 * sc, {
+      size: Math.round(24 * sc),
       color: '#ffe97d',
       stroke: '#4d1406',
-      strokeWidth: Math.max(3.2, 4.8 * sc),
+      strokeWidth: Math.max(3.2, 4.6 * sc),
     });
-    S.text(ctx, 'Weekly Newsletter  •  Fresh Features & Street Highlights', mx + mw / 2, my + 63 * sc, {
-      size: Math.round(12.5 * sc),
+    S.text(ctx, 'Weekly Newsletter  •  Fresh Features & Street Highlights', mx + mw / 2, hdrY + 53 * sc, {
+      size: Math.round(12 * sc),
       color: '#ffffff',
       stroke: '#4d1406',
       strokeWidth: Math.max(2.0, 2.8 * sc),
@@ -1461,68 +1446,76 @@
     addHit(0, 0, W, H, 'backdrop', close);
     addHit(mx, my, mw, mh, 'modal_body', () => {});
 
-    // Warm cream celebratory card
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.4)';
-    ctx.shadowBlur = 22 * sc;
-    ctx.shadowOffsetY = 7 * sc;
-    ctx.fillStyle = '#fffaf0';
-    ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
-    ctx.fill();
-    ctx.restore();
+    // Original SWF LevelUpPopUp white double-bordered card (game_asset:2158)
+    if (!drawCardBg(ctx, sp.levelUpCardBg, mx, my, mw, mh, sc)) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = 22 * sc;
+      ctx.shadowOffsetY = 7 * sc;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#d47c0f';
+      ctx.lineWidth = 3.5 * sc;
+      ctx.beginPath();
+      ctx.roundRect(mx, my, mw, mh, 18 * sc);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    // Sunburst Gold Header
+    // Inset Sunburst Gold Header inside the LevelUpPopUp card frame
+    const hdrX = mx + 22 * sc;
+    const hdrY = my + 20 * sc;
+    const hdrW = mw - 44 * sc;
+    const hdrH = 82 * sc;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
+    ctx.roundRect(hdrX, hdrY, hdrW, hdrH, 12 * sc);
     ctx.clip();
 
-    const grad = ctx.createLinearGradient(mx, my, mx, my + 104 * sc);
+    const grad = ctx.createLinearGradient(hdrX, hdrY, hdrX, hdrY + hdrH);
     grad.addColorStop(0, '#ffcf38');
     grad.addColorStop(1, '#f08b18');
     ctx.fillStyle = grad;
-    ctx.fillRect(mx, my, mw, 102 * sc);
+    ctx.fillRect(hdrX, hdrY, hdrW, hdrH);
 
     // Subtle celebratory rays
     ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
     const rcx = mx + mw / 2;
-    const rcy = my + 56 * sc;
+    const rcy = hdrY + hdrH * 0.54;
     for (let i = 0; i < 12; i++) {
       const a0 = (i * Math.PI) / 6;
       ctx.beginPath();
       ctx.moveTo(rcx, rcy);
-      ctx.arc(rcx, rcy, mw * 0.7, a0, a0 + Math.PI / 12);
+      ctx.arc(rcx, rcy, hdrW * 0.7, a0, a0 + Math.PI / 12);
       ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
 
-    // Gold border
     ctx.save();
     ctx.strokeStyle = '#d47c0f';
-    ctx.lineWidth = 3.5 * sc;
+    ctx.lineWidth = 2.2 * sc;
     ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 18 * sc);
+    ctx.roundRect(hdrX, hdrY, hdrW, hdrH, 12 * sc);
     ctx.stroke();
     ctx.restore();
 
     // Left / right star badges
     if (sp.levelUpIcon) {
-      S.drawFit(ctx, sp.levelUpIcon, mx + 58 * sc, my + 52 * sc, 64 * sc, 64 * sc);
-      S.drawFit(ctx, sp.levelUpIcon, mx + mw - 58 * sc, my + 52 * sc, 64 * sc, 64 * sc);
+      S.drawFit(ctx, sp.levelUpIcon, hdrX + 40 * sc, hdrY + hdrH / 2, 58 * sc, 58 * sc);
+      S.drawFit(ctx, sp.levelUpIcon, hdrX + hdrW - 40 * sc, hdrY + hdrH / 2, 58 * sc, 58 * sc);
     } else if (sp.awardsIcon) {
-      S.drawFit(ctx, sp.awardsIcon, mx + 58 * sc, my + 52 * sc, 54 * sc, 54 * sc);
+      S.drawFit(ctx, sp.awardsIcon, hdrX + 40 * sc, hdrY + hdrH / 2, 50 * sc, 50 * sc);
     }
 
-    S.text(ctx, 'Level Up!', mx + mw / 2, my + 38 * sc, {
-      size: Math.round(28 * sc),
+    S.text(ctx, 'Level Up!', mx + mw / 2, hdrY + 28 * sc, {
+      size: Math.round(27 * sc),
       color: '#ffffff',
       stroke: '#6b3204',
-      strokeWidth: Math.max(3.6, 5.2 * sc),
+      strokeWidth: Math.max(3.6, 5.0 * sc),
     });
-    S.text(ctx, `Congratulations! You reached Level ${lvl}!`, mx + mw / 2, my + 76 * sc, {
-      size: Math.round(14.5 * sc),
+    S.text(ctx, `Congratulations! You reached Level ${lvl}!`, mx + mw / 2, hdrY + 62 * sc, {
+      size: Math.round(14 * sc),
       color: '#fff9e0',
       stroke: '#6b3204',
       strokeWidth: Math.max(2.4, 3.2 * sc),

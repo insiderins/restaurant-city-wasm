@@ -129,9 +129,10 @@
       popIcon,
       zoomPanel,
       zoomLever,
+      empBar: S.sprite('game_asset:1166', 0, 1.0),
       arrowL: S.sprite('Arrow', 0, 0.9),
       arrowR: S.sprite('ArrowRight', 0, 0.9),
-      empUnlock: S.sprite('EmployeeContainerUnlock', 0, 0.95),
+      empUnlock: S.sprite('EmployeeContainerUnlock', 0, 1.0),
       empEmpty: S.sprite('EmptyEmployeeContainerButton2', 0, 0.95),
       lock: S.sprite('LockAsset3', 0, 0.9),
       clock: S.sprite('Clock', 0, 0.85),
@@ -241,21 +242,6 @@
       stroke: '#3a0a16',
       strokeWidth: Math.max(2.6, 3.4 * sc),
     });
-    ctx.restore();
-  }
-
-  function drawDockSwirl(ctx, x, y, sc, flip) {
-    ctx.save();
-    ctx.translate(x, y);
-    if (flip) ctx.scale(-1, 1);
-    ctx.strokeStyle = 'rgba(205, 205, 205, 0.85)';
-    ctx.lineWidth = 2.5 * sc;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(6 * sc, -14 * sc, 24 * sc, -14 * sc, 24 * sc, 0);
-    ctx.bezierCurveTo(24 * sc, 10 * sc, 12 * sc, 12 * sc, 10 * sc, 4 * sc);
-    ctx.stroke();
     ctx.restore();
   }
 
@@ -571,27 +557,23 @@
     const bx = 0;
     const by = H - barH;
 
-    g.save();
-    g.fillStyle = '#f6f6f4';
-    g.fillRect(bx, by, barW, barH);
-    // Crisp top rim border & subtle inner highlight
-    g.strokeStyle = '#6c6c6c';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(0, by + 1);
-    g.lineTo(W, by + 1);
-    g.stroke();
-    g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(0, by + 3);
-    g.lineTo(W, by + 3);
-    g.stroke();
-    g.restore();
-
-    // Subtle ornamental swirls on left/right corners of dock (like original RC)
-    drawDockSwirl(g, 14 * scale, by + 34 * scale, scale, false);
-    drawDockSwirl(g, W - 14 * scale, by + 34 * scale, scale, true);
+    // Original Playfish SWF EmployeeBar2 panel (game_asset:1166, 760x190) edge-to-edge
+    const empBarSpr = sp.empBar || (sp.empBar = S.sprite('game_asset:1166', 0, 1.0));
+    if (empBarSpr && empBarSpr.cv) {
+      g.drawImage(empBarSpr.cv, 0, by, W, barH);
+    } else {
+      // Crisp fallback only while SWF asset is loading
+      g.save();
+      g.fillStyle = '#f6f6f4';
+      g.fillRect(bx, by, barW, barH);
+      g.strokeStyle = '#6c6c6c';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(0, by + 1);
+      g.lineTo(W, by + 1);
+      g.stroke();
+      g.restore();
+    }
 
     // Top-rim Action Buttons (left 4: Street, Decorate, Menu, Market+Sale!; right 3: Messages+badge, Folder, Photo)
     const btnGap = 58 * scale;
@@ -782,21 +764,37 @@
           callAction('RC_STAFF_PANEL', ['toggle', 'open']);
         });
       } else {
-        if (sp.empUnlock) {
-          g.drawImage(sp.empUnlock.cv, sx - cardW / 2, cardTop, cardW, cardH);
+        // Original Playfish SWF locked slot card with built-in golden padlock (EmployeeContainerUnlock, 87x142)
+        const empUnlockSpr = sp.empUnlock || (sp.empUnlock = S.sprite('EmployeeContainerUnlock', 0, 1.0));
+        if (empUnlockSpr && empUnlockSpr.cv) {
+          g.drawImage(empUnlockSpr.cv, sx - cardW / 2, cardTop, cardW, cardH);
+        } else {
+          // Crisp fallback only while SWF asset is loading
+          g.save();
+          g.fillStyle = '#e5e5e5';
+          g.strokeStyle = '#7a7a7a';
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.roundRect(sx - cardW / 2, cardTop, cardW, cardH, 4 * scale);
+          g.fill();
+          g.stroke();
+          g.restore();
+          if (sp.lock) S.drawCenter(g, sp.lock, sx, cardTop + 48 * scale, scale * 0.85, scale * 0.85);
         }
-        if (sp.lock) S.drawCenter(g, sp.lock, sx, cardTop + 50 * scale, scale * 0.85, scale * 0.85);
-        S.text(g, 'Unlocks', sx, cardTop + 102 * scale, {
+        // "Unlocks at level N" in Huggable font positioned cleanly in lower portion below the padlock
+        S.text(g, 'Unlocks', sx, cardTop + 100 * scale, {
           size: Math.max(10, Math.round(12 * scale)),
           color: '#ffffff',
-          stroke: '#3a3a3a',
+          stroke: '#555860',
           strokeWidth: Math.max(2.4, 2.8 * scale),
+          maxWidth: cardW - 10 * scale,
         });
-        S.text(g, `at level ${reqLvl}`, sx, cardTop + 119 * scale, {
+        S.text(g, `at level ${reqLvl}`, sx, cardTop + 118 * scale, {
           size: Math.max(10, Math.round(12 * scale)),
           color: '#ffffff',
-          stroke: '#3a3a3a',
+          stroke: '#555860',
           strokeWidth: Math.max(2.4, 2.8 * scale),
+          maxWidth: cardW - 10 * scale,
         });
       }
     }
