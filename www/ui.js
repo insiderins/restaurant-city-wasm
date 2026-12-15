@@ -22,7 +22,17 @@
   addEventListener('resize', sizeRain); sizeRain();
 
   let rainOn = true;
+  let rainVis = false, rainVisAt = 0;
   function frame(t) {
+    if (t - rainVisAt > 500) {
+      rainVisAt = t;
+      rainVis = rc && rc.offsetParent !== null && getComputedStyle(rc).display !== 'none';
+    }
+    if (!rainVis) {
+      frame.t = t;
+      requestAnimationFrame(frame);
+      return;
+    }
     const dt = Math.min(0.05, (t - (frame.t || t)) / 1000); frame.t = t;
     rx.clearRect(0, 0, W, H);
     if (rainOn) {

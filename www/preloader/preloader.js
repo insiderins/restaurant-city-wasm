@@ -263,7 +263,7 @@
     api.progress = 100;
     el.classList.add('pf-done');
     api.stage = 'complete';
-    setTimeout(hide, RISE_MS + 360);
+    setTimeout(hide, RISE_MS + 650);
   }
 
   function fail(msg) {

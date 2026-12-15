@@ -80,6 +80,9 @@ function vaoFor(vbo) {
 }
 const vbo = gl.createBuffer(), vao = vaoFor(vbo);
 const qvbo = gl.createBuffer(), qvao = vaoFor(qvbo);
+const sqvbo = gl.createBuffer(), sqvao = vaoFor(sqvbo);
+let solidIdxMap = [];
+let usePackedQuads = false;
 gl.bindBuffer(gl.ARRAY_BUFFER, qvbo);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(42), gl.DYNAMIC_DRAW);
 
@@ -240,8 +243,50 @@ async function main() {
       }
       boxes.push([x0, y0, x1, y1, verts[s * 7 + 2], verts[s * 7 + 3], verts[s * 7 + 4], tex]);
     }
+    // Pre-pack all solid-color bbox quads into sqvbo once per scene upload
+    let solidCnt = 0;
+    solidIdxMap = new Int32Array(boxes.length);
+    for (let b = 0; b < boxes.length; b++) {
+      if (dl[b * 3 + 2] === 0) solidIdxMap[b] = solidCnt++;
+      else solidIdxMap[b] = -1;
+    }
+    if (solidCnt > 0) {
+      const sq = new Float32Array(solidCnt * 42);
+      let off = 0;
+      for (let b = 0; b < boxes.length; b++) {
+        if (solidIdxMap[b] < 0) continue;
+        const bx = boxes[b];
+        const x0 = bx[0], y0 = bx[1], x1 = bx[2], y1 = bx[3];
+        const r = bx[4], g = bx[5], bl = bx[6];
+        sq[off++]=x0; sq[off++]=y0; sq[off++]=r; sq[off++]=g; sq[off++]=bl; sq[off++]=-1; sq[off++]=-1;
+        sq[off++]=x1; sq[off++]=y0; sq[off++]=r; sq[off++]=g; sq[off++]=bl; sq[off++]=-1; sq[off++]=-1;
+        sq[off++]=x0; sq[off++]=y1; sq[off++]=r; sq[off++]=g; sq[off++]=bl; sq[off++]=-1; sq[off++]=-1;
+        sq[off++]=x0; sq[off++]=y1; sq[off++]=r; sq[off++]=g; sq[off++]=bl; sq[off++]=-1; sq[off++]=-1;
+        sq[off++]=x1; sq[off++]=y0; sq[off++]=r; sq[off++]=g; sq[off++]=bl; sq[off++]=-1; sq[off++]=-1;
+        sq[off++]=x1; sq[off++]=y1; sq[off++]=r; sq[off++]=g; sq[off++]=bl; sq[off++]=-1; sq[off++]=-1;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, sqvbo);
+      gl.bufferData(gl.ARRAY_BUFFER, sq, gl.STATIC_DRAW);
+    }
+    usePackedQuads = true;
     dirty = true;
   };
+  let sceneHasAnim = false;
+  const detectSceneAnim = () => {
+    try {
+      const h = (ms) => {
+        wasm.exports.rc_build_at(ptr, enc.length, ms);
+        const n = wasm.exports.rc_vertex_len();
+        const v = new Float32Array(wasm.exports.memory.buffer, wasm.exports.rc_verts(), n);
+        let acc = n >>> 0;
+        const step = Math.max(1, Math.floor(n / 2048));
+        for (let i = 0; i < n; i += step) acc = Math.imul(acc ^ Math.round(v[i] * 64), 16777619) >>> 0;
+        return acc;
+      };
+      sceneHasAnim = h(0) !== h(200) || h(0) !== h(520);
+    } catch { sceneHasAnim = false; }
+  };
+  detectSceneAnim();
   uploadScene(0);
 
   let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
@@ -340,15 +385,22 @@ async function main() {
       gl.colorMask(true, true, true, true);
       gl.stencilFunc(gl.NOTEQUAL, 0, 0xff);
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.ZERO);
-      const p = [[bx[0], bx[1]], [bx[2], bx[1]], [bx[0], bx[3]], [bx[0], bx[3]], [bx[2], bx[1]], [bx[2], bx[3]]];
-      for (let k = 0; k < 6; k++) {
-        q[k * 7] = p[k][0]; q[k * 7 + 1] = p[k][1];
-        q[k * 7 + 2] = bx[4]; q[k * 7 + 3] = bx[5]; q[k * 7 + 4] = bx[6];
-        q[k * 7 + 5] = -1; q[k * 7 + 6] = -1;
+      const sidx = usePackedQuads ? solidIdxMap[b] : -1;
+      if (sidx >= 0) {
+        gl.bindVertexArray(sqvao);
+        gl.drawArrays(gl.TRIANGLES, sidx * 6, 6);
+      } else {
+        const p = [[bx[0], bx[1]], [bx[2], bx[1]], [bx[0], bx[3]], [bx[0], bx[3]], [bx[2], bx[1]], [bx[2], bx[3]]];
+        for (let k = 0; k < 6; k++) {
+          q[k * 7] = p[k][0]; q[k * 7 + 1] = p[k][1];
+          q[k * 7 + 2] = bx[4]; q[k * 7 + 3] = bx[5]; q[k * 7 + 4] = bx[6];
+          q[k * 7 + 5] = -1; q[k * 7 + 6] = -1;
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, qvbo);
+        gl.bindVertexArray(qvao);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, q);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
-      gl.bindVertexArray(qvao);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, q);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
     gl.disable(gl.STENCIL_TEST);
   };
@@ -378,16 +430,18 @@ async function main() {
   };
   if (animBtn) animBtn.addEventListener('click', () => { animOn = !animOn; paintAnim(); });
   paintAnim();
-  // frame global (library 25 fps); rebuild hanya saat nomor frame berubah
+  // frame global: hanya rebuild saat scene benar-benar punya animasi (di-throttle 8 fps)
+  const ANIM_HZ = 8;
   const tickAnim = () => {
-    if (!animOn) return;
-    const f = Math.floor((performance.now() - t0) / 1000 * rate);
+    if (!animOn || !sceneHasAnim || document.hidden) return;
+    if (window.RC_INTRO?.isOpen?.() || window.RC_STREET_VIEW?.isOpen?.()) return;
+    const f = Math.floor((performance.now() - t0) / 1000 * ANIM_HZ);
     if (f === curFrame) return;
     curFrame = f;
-    uploadScene(f / rate * 1000);
+    uploadScene(f / ANIM_HZ * 1000);
   };
   const paintHud = () => {
-    if (!hud) return; // halaman katalog tidak wajib punya HUD
+    if (!hud || document.body.classList.contains('rc-orig-hud')) return; // halaman katalog/orig-hud tidak butuh DOM HUD
     // RC_SCENE diisi scene.js; halaman katalog (?libs=...) tidak memuatnya.
     const nItem = (window.RC_SCENE || []).length;
     hud.innerHTML = `scene <b>${nItem}</b> item · subpath <b>${stats.subpaths}</b> · tri <b>${(stats.tris / 3).toLocaleString()}</b>
@@ -465,8 +519,8 @@ gulir zoom · seret pan`;
       }
       bx.push([x0, y0, x1, y1, verts[s * 7 + 2], verts[s * 7 + 3], verts[s * 7 + 4]]);
     }
-    const saveDl = dl, saveBoxes = boxes;
-    dl = d; boxes = bx;
+    const saveDl = dl, saveBoxes = boxes, savePacked = usePackedQuads;
+    dl = d; boxes = bx; usePackedQuads = false;
     gl.viewport(0, 0, size, size);
     gl.clearColor(0, 0, 0, 0);
     gl.stencilMask(0xff);
@@ -479,7 +533,7 @@ gulir zoom · seret pan`;
     // balik baris: readPixels mulai dari bawah framebuffer
     const row = size * 4, out = new Uint8Array(px.length);
     for (let y = 0; y < size; y++) out.set(px.subarray((size - 1 - y) * row, (size - y) * row), y * row);
-    dl = saveDl; boxes = saveBoxes;
+    dl = saveDl; boxes = saveBoxes; usePackedQuads = savePacked;
     gl.viewport(0, 0, cvs.width, cvs.height);
     dirty = true;
     return out;
@@ -505,6 +559,7 @@ gulir zoom · seret pan`;
     const e = new TextEncoder().encode(t);
     enc = e;
     ptr = upload(e);
+    detectSceneAnim();
     uploadScene(0);
     dirty = true;
   };

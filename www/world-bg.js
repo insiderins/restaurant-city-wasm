@@ -999,16 +999,28 @@
     });
   }
 
+  let lastWorldKey = '';
   function drawWorld() {
     requestAnimationFrame(drawWorld);
+    if (document.hidden || window.RC_INTRO?.isOpen?.()) return;
     if (window.RC_STREET_VIEW?.isOpen?.()) {
-      cv.style.display = 'none';
+      if (cv.style.display !== 'none') cv.style.display = 'none';
       return;
     }
-    cv.style.display = 'block';
+    if (cv.style.display !== 'block') cv.style.display = 'block';
 
     const curDpr = Math.min(2, window.devicePixelRatio || 1);
-    if (W !== window.innerWidth || H !== window.innerHeight || DPR !== curDpr) resize();
+    if (W !== window.innerWidth || H !== window.innerHeight || DPR !== curDpr) {
+      resize();
+      lastWorldKey = '';
+    }
+    const v = window.RCView?.view;
+    const gs = window.RC_GARDEN?.state;
+    const gSig = gs && Array.isArray(gs.plots) ? gs.plots.map(p => (p?.state || p?.stage || 0)).join(',') : '';
+    const extSign = window.RC_SIM?.sim?.state?.exterior?.sign || '';
+    const wKey = `${W}|${H}|${DPR}|${spritesReady?1:0}|${window.RC_MODE||''}|${v?v.x.toFixed(2):0}|${v?v.y.toFixed(2):0}|${v?v.s.toFixed(4):1}|${gSig}|${extSign}`;
+    if (wKey === lastWorldKey) return;
+    lastWorldKey = wKey;
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     // Bright original RC grass lawn

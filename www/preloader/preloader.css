@@ -33,7 +33,7 @@
   position:fixed; inset:0; z-index:9000; overflow:hidden; background:#fff;
   --pf-k:1;                 /* skala stage 760x600 ke viewport */
   --pf-speed:4;             /* 1 = kecepatan asli 25 fps (lihat ?pf=faithful) */
-  --pf-wave-y:238.17px;     /* tepi atas gelombang di koordinat stage */
+  --pf-wave-y:283.22px;     /* tepi atas gelombang di koordinat stage */
   --pf-rise:calc(3.92s / var(--pf-speed));    /* f46 -> f143 */
   --pf-scroll:calc(4.64s / var(--pf-speed));  /* 1000.2 px @ 8.625 px/frame */
   transition:opacity .45s ease, visibility .45s;
@@ -56,7 +56,11 @@
 #rc-preloader .pf-banner{ display:none }
 
 /* gelombang: container di (-2.05, +2.95) = (377.95, 302.95); 2 tile 1000.2x129.55 */
-#rc-preloader .pf-wave{ position:absolute; left:0; right:0; top:302.95px; height:0 }
+#rc-preloader .pf-wave{ position:absolute; left:-600px; right:-600px; top:348px; height:0 }
+#rc-preloader .pf-wave::after{
+  content:""; position:absolute; left:0; right:0; top:63px; height:1200px;
+  background:#35c0e9;
+}
 #rc-preloader .pf-wave i:nth-child(1){
   position:absolute; left:-1000.2px; top:-64.775px; width:4000.8px; height:129.55px;
   background:url(wave.svg) 0 0/1000.2px 129.55px repeat-x;
@@ -72,16 +76,19 @@
    di dalam area gelombang (meniru clipDepth 31 di SWF). Mask naik bersama gelombang. */
 #rc-preloader .pf-clip{
   position:absolute; inset:0; pointer-events:none;
-  -webkit-mask-image:url(wave.svg); mask-image:url(wave.svg);
-  -webkit-mask-repeat:repeat-x; mask-repeat:repeat-x;
-  -webkit-mask-size:1000.2px 129.55px; mask-size:1000.2px 129.55px;
-  -webkit-mask-position-x:0; mask-position-x:0;
-  -webkit-mask-position-y:var(--pf-wave-y); mask-position-y:var(--pf-wave-y);
+  -webkit-mask-image:url(wave.svg), linear-gradient(#000, #000);
+  mask-image:url(wave.svg), linear-gradient(#000, #000);
+  -webkit-mask-repeat:repeat-x, no-repeat;
+  mask-repeat:repeat-x, no-repeat;
+  -webkit-mask-size:1000.2px 129.55px, 100% 800px;
+  mask-size:1000.2px 129.55px, 100% 800px;
+  -webkit-mask-position:0 var(--pf-wave-y), 0 calc(var(--pf-wave-y) + 128px);
+  mask-position:0 var(--pf-wave-y), 0 calc(var(--pf-wave-y) + 128px);
   animation:pf-mask-scroll var(--pf-scroll) linear infinite;
 }
 @keyframes pf-mask-scroll{
-  from{ -webkit-mask-position-x:0; mask-position-x:0 }
-  to  { -webkit-mask-position-x:-1000.2px; mask-position-x:-1000.2px }
+  from{ -webkit-mask-position-x:0, 0; mask-position-x:0, 0 }
+  to  { -webkit-mask-position-x:-1000.2px, 0; mask-position-x:-1000.2px, 0 }
 }
 
 /* wordmark playfish (cid 14, depth 5): f4 scale 1.35 -> f10 scale 1.5 */
@@ -125,7 +132,7 @@
 #rc-preloader.pf-done .pf-wave{ animation:pf-wave-rise var(--pf-rise) linear forwards }
 @keyframes pf-wave-rise{
   from{ transform:translateY(0) }
-  to  { transform:translateY(-104px) }
+  to  { transform:translateY(-150px) }
 }
 
 #rc-preloader.pf-done .pf-clip{
@@ -134,8 +141,8 @@
     pf-mask-rise var(--pf-rise) linear forwards;
 }
 @keyframes pf-mask-rise{
-  from{ -webkit-mask-position-y:238.17px; mask-position-y:238.17px }
-  to  { -webkit-mask-position-y:134.17px; mask-position-y:134.17px }
+  from{ -webkit-mask-position-y:283.22px, 411.22px; mask-position-y:283.22px, 411.22px }
+  to  { -webkit-mask-position-y:133.22px, 261.22px; mask-position-y:133.22px, 261.22px }
 }
 
 #rc-preloader.pf-done .pf-loading{
@@ -176,7 +183,7 @@
 
 /* hormati preferensi kurangi gerak: tampilkan state akhir tanpa animasi */
 @media (prefers-reduced-motion:reduce){
-  #rc-preloader .pf-wave{ transform:translateY(-104px) }
+  #rc-preloader .pf-wave{ transform:translateY(-150px) }
   #rc-preloader .pf-wave i,
   #rc-preloader .pf-clip,
   #rc-preloader .pf-logo,
@@ -189,7 +196,7 @@
   #rc-preloader .pf-logo{ transform:scale(1.5); opacity:1 }
   #rc-preloader .pf-loading{ transform:scale(1); opacity:1 }
   #rc-preloader .pf-clip{
-    -webkit-mask-position-y:134.17px; mask-position-y:134.17px;
+    -webkit-mask-position-y:133.22px, 261.22px; mask-position-y:133.22px, 261.22px;
   }
   #rc-preloader .pf-logo-done{ transform:scale(1.4) }
   #rc-preloader .pf-init{ opacity:1 }

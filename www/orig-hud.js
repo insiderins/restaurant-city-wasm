@@ -269,32 +269,53 @@
     );
   }
 
+  let lastHudKey = '';
+  let lastHudCleared = false;
   function render() {
     requestAnimationFrame(render);
-    if (!active || !ready) return;
+    if (!active || !ready || document.hidden) return;
 
     const curDpr = Math.min(2, window.devicePixelRatio || 1);
-    if (W !== window.innerWidth || H !== window.innerHeight || DPR !== curDpr) resize();
-    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (W !== window.innerWidth || H !== window.innerHeight || DPR !== curDpr) {
+      resize();
+      lastHudKey = '';
+    }
 
     if (window.RC_STREET_VIEW?.isOpen?.() ||
         window.RC_MENU?.isOpen?.() ||
         window.RC_WARDROBE?.isOpen?.()) {
-      hits = [];
-      hoverId = null;
-      zoomTrack = null;
-      zoomDragging = false;
-      cv.style.pointerEvents = 'none';
-      cv.style.cursor = 'default';
-      g.clearRect(0, 0, W, H);
+      if (!lastHudCleared) {
+        hits = [];
+        hoverId = null;
+        zoomTrack = null;
+        zoomDragging = false;
+        cv.style.pointerEvents = 'none';
+        cv.style.cursor = 'default';
+        g.setTransform(DPR, 0, 0, DPR, 0, 0);
+        g.clearRect(0, 0, W, H);
+        lastHudCleared = true;
+        lastHudKey = '';
+      }
       return;
     }
-    if (isModalOpen()) {
+    lastHudCleared = false;
+    const modalOpen = isModalOpen();
+    if (modalOpen) {
       hoverId = null;
       zoomDragging = false;
       cv.style.pointerEvents = 'none';
       cv.style.cursor = 'default';
     }
+    const simPre = window.RC_SIM?.sim;
+    const stPre = simPre?.state;
+    const secTick = Math.floor(Date.now() / 500);
+    const staffSig = stPre && Array.isArray(stPre.staff)
+      ? stPre.staff.map(s => `${s?.id||0}:${s?.role||''}:${Math.round(s?.energy??s?.stamina??100)}:${s?.restUntil?1:0}`).join(',')
+      : '';
+    const hKey = `${W}|${H}|${DPR}|${modalOpen?1:0}|${hoverId||''}|${zoomDragging?1:0}|${staffPage}|${stPre?.coins||0}|${stPre?.cash||0}|${stPre?.level||1}|${stPre?.points||0}|${(stPre?.popularity||0).toFixed(1)}|${staffSig}|${getUnreadMailCount()}|${secTick}|${window.RC_AUDIO?.isMuted?.()?1:0}|${window.RC_AUDIO?.isMusicMuted?.()?1:0}`;
+    if (hKey === lastHudKey) return;
+    lastHudKey = hKey;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
     g.clearRect(0, 0, W, H);
     hits = [];
 
