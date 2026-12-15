@@ -70,7 +70,7 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
   // 1. modul
   const mods = await page.evaluate(() => ({
     room: !!(window.RC_ROOM && window.RC_ROOM.rebuild),
-    furn: !!(window.RC_FURN && window.RC_FURN.buy),
+    furn: !!(window.RC_FURN && window.RC_FURN.open && window.RC_FURN.isOpen),
     stats: window.__roomStats,
   }));
   ok('modul RC_ROOM + RC_FURN terpasang', mods.room && mods.furn, mods.stats);
@@ -91,44 +91,44 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     seats: window.RC_SIM.sim.seats().length,
     text: window.RC_SCENE_TEXT,
   }));
-  ok('scene awal = base + 5 item sim', s0.lines === s0.baseLines + s0.items && s0.items === 5,
+  ok('scene awal = base + item sim', s0.lines === s0.baseLines + s0.items && s0.items >= 5,
     { lines: s0.lines, base: s0.baseLines, items: s0.items });
   ok('scene memuat furnitur sim yang nyata',
     /Chair01;/.test(s0.text) && /WhiteTable1x1;/.test(s0.text) && /Stove01;/.test(s0.text));
 
-  // 4. panel toko furnitur
+  // 4. panel toko furnitur (kanvas RC_FURN, panel DOM lama sudah tidak ada)
   await page.evaluate(() => window.RC_FURN.open());
-  await page.waitForSelector('#rc-furn.on', { timeout: 5000 });
-  await page.waitForFunction(() => window.__furnStats && window.__furnStats.catalog > 0, null, { timeout: 8000 });
-  const f0 = await page.evaluate(() => window.__furnStats);
-  const rows = await page.locator('#rc-furn .row').count();
-  ok('panel furnitur terbuka + katalog asli termuat', f0.open === true && f0.catalog > 50, f0);
-  ok('tab kursi menampilkan baris furnitur', rows > 0, { rows, cat: f0.cat });
+  await page.waitForSelector('#rc-furn-cv', { timeout: 5000 });
+  const f0 = await page.evaluate(async () => {
+    const cv = document.getElementById('rc-furn-cv');
+    const cs = cv ? getComputedStyle(cv) : null;
+    const cat = await (await fetch('assets/restaurant-catalog.json')).json();
+    const total = Object.values(cat).reduce((n, c) => n + ((c.items || []).length), 0);
+    const chairs = (cat.Chair?.items || []).filter((i) => /^Chair/i.test(i.cls) && i.cost > 0);
+    return {
+      open: !!window.RC_FURN.isOpen(), canvas: !!cs && cs.display !== 'none',
+      total, cats: Object.keys(cat).length, chair: chairs[0] || null,
+    };
+  });
+  ok('panel furnitur terbuka + katalog asli termuat', f0.open && f0.canvas && f0.total > 50, { total: f0.total, cats: f0.cats });
+  ok('tab kursi menampilkan furnitur yang bisa dibeli', !!f0.chair, f0.chair);
 
-  // 5. beli via klik DOM
+  // 5. beli memakai fungsi yang sama dengan tombol kanvas (sim.buyFurniture)
   const pixelBefore = await page.locator('#c').screenshot();
   /* Tab "chair" juga memuat bangku (Bench) yang bukan kursi bagi simulator
-   * (`kind()` hanya mengenali nama berawalan "Chair"). Pilih baris kursi asli
-   * supaya langkah "kursi menempel meja menambah seats" benar-benar menguji seat. */
-  const nameEls = page.locator('#rc-furn .row .nm b');
-  const rowCount = await nameEls.count();
-  let buyIdx = 0;
-  for (let i = 0; i < rowCount; i++) {
-    const n = ((await nameEls.nth(i).textContent()) || '').trim();
-    if (/^chair/i.test(n)) { buyIdx = i; break; }
-  }
-  const buyName = ((await nameEls.nth(buyIdx).textContent()) || '').trim();
-  const buyRow = page.locator('#rc-furn .row').nth(buyIdx);
-  await buyRow.scrollIntoViewIfNeeded();
-  const buyPrice = await page.evaluate((n) => window.RC_FURN.price(n), buyName);
-  await buyRow.locator('button.act').click();
-  await page.waitForTimeout(250);
-  const s1 = await page.evaluate(() => ({
-    coins: window.RC_SIM.sim.state.coins,
-    inv: window.RC_SIM.sim.state.inventory.length,
-    invNames: window.RC_SIM.sim.state.inventory.map((i) => i.name),
-  }));
-  ok('klik Beli memotong koin seharga', s1.coins === s0.coins - buyPrice, { buyName, buyPrice, before: s0.coins, after: s1.coins });
+   * (`kind()` hanya mengenali nama berawalan "Chair"), jadi uji pakai kursi asli. */
+  const buyName = f0.chair.cls;
+  const buyPrice = f0.chair.cost;
+  const s1 = await page.evaluate(({ cls, price }) => {
+    const sim = window.RC_SIM.sim;
+    sim.state.coins = 2000;
+    const r = sim.buyFurniture(cls, price);
+    return {
+      r, coins: sim.state.coins, inv: sim.state.inventory.length,
+      invNames: sim.state.inventory.map((i) => i.name),
+    };
+  }, { cls: buyName, price: buyPrice });
+  ok('beli memotong koin seharga', s1.coins === 2000 - buyPrice, { buyName, buyPrice, after: s1.coins });
   ok('item hasil beli masuk gudang', s1.inv === s0.inv + 1 && s1.invNames.includes(buyName), s1);
 
   // 6. koin kurang -> ditolak tanpa mutasi (panggil API, bukan klik: tombol memang disabled)

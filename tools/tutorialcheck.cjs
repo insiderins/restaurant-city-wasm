@@ -28,34 +28,47 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' - ' + m); if (!c) f
   ok(await p.isVisible('#rc-tut .rc-tut-skip'), 'tombol lewati ada');
   if (SHOT) await p.screenshot({ path: 'tools/out/tut-1-welcome.png' });
 
-  // 2. OK → panel avatar
+  // 2. OK → layar buat chef: sekarang kanvas RC_WARDROBE (mode onboarding),
+  //    bukan panel DOM #rc-tut .rc-tut-panel lagi.
   await p.click('#rc-tut .rc-tut-ok');
-  await p.waitForSelector('#rc-tut .rc-tut-panel.on', { timeout: 10000 });
-  ok((await p.$$('#rc-tut .rc-tut-opt')).length === 4, 'panel avatar 4 pilihan');
-  const drawn = await p.evaluate(() => {
-    const c = document.querySelector('#rc-tut .rc-tut-opt canvas');
-    if (!c) return false;
-    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    let n = 0;
-    for (let i = 3; i < d.length; i += 4) if (d[i] > 8) n++;
-    return n > 200;
+  await p.waitForFunction(() => window.RC_WARDROBE?.isOpen?.() === true, null, { timeout: 30000 });
+  // render digambar di rAF pertama setelah ensureAssets(), jadi hotspot bisa
+  // masih kosong sesaat setelah open() resolve.
+  await p.waitForFunction(() => (window.RC_WARDROBE.hits?.() || []).length > 0, null, { timeout: 30000 });
+  const ward = await p.evaluate(() => {
+    const cv = document.getElementById('rc-wardrobe-cv');
+    const cs = cv ? getComputedStyle(cv) : null;
+    return {
+      open: !!window.RC_WARDROBE.isOpen(),
+      canvas: !!cs && cs.display !== 'none',
+      hits: (window.RC_WARDROBE.hits?.() || []).length,
+    };
   });
-  ok(drawn, 'preview avatar ter-render (piksel terisi)');
+  ok(ward.open && ward.canvas, 'layar buat chef (wardrobe) terbuka');
+  ok(ward.hits >= 4, 'kontrol wardrobe punya hotspot yang bisa diklik: ' + ward.hits);
   if (SHOT) await p.screenshot({ path: 'tools/out/tut-2-avatar.png' });
 
-  // 3. pilih gaya #2 lalu Mulai → panel hire
-  await p.click('#rc-tut .rc-tut-opt[data-i="2"]');
-  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('rc.firsttime.v1')).avatar) === 2, 'pilihan avatar tersimpan');
-  await p.click('#rc-tut .rc-tut-panel [data-go]');
-  await p.waitForSelector('#rc-tut .rc-tut-panel .rc-tut-opt[data-c="0"]', { timeout: 10000 });
-  ok(await p.evaluate(() => window.RC_SIM.sim.state.staff.length === 0), 'staf dikosongkan saat mulai tutorial');
+  // 3. selesaikan pembuatan chef → seed avatar dipakai, lalu lanjut hire
+  await p.evaluate(() => window.RC_WARDROBE.finish());
+  await p.waitForFunction(() => window.RC_WARDROBE?.isOpen?.() === false, null, { timeout: 15000 });
+  const seed = await p.evaluate(() => ({
+    seed: window.RC_COOK_SEED,
+    avatar: window.RC_TUTORIAL.state().avatar,
+    done: window.RC_TUTORIAL.state().done,
+  }));
+  ok(Number.isFinite(seed.seed) || Number.isFinite(seed.avatar),
+    'seed avatar chef diambil dari wardrobe: ' + JSON.stringify(seed));
+  await p.waitForSelector('#rc-tut .rc-tut-panel .rc-tut-opt[data-c="0"]', { timeout: 20000 });
 
-  // 4. hire 2 karyawan
-  await p.click('#rc-tut .rc-tut-panel [data-c="0"]');
-  await p.waitForFunction(() => window.RC_SIM.sim.state.staff.length === 1, { timeout: 8000 });
-  await p.click('#rc-tut .rc-tut-panel [data-c="1"]');
-  await p.waitForFunction(() => window.RC_SIM.sim.state.staff.length === 2, { timeout: 8000 });
-  ok(true, 'hire 2 karyawan lewat panel');
+  // 4. hire: sim mulai dengan 3 staf sendiri, panel hanya butuh >= 2 karyawan
+  //    sebelum tombol Lanjut aktif (kartu kandidat menolak hire saat sudah cukup).
+  const hirePanel = await p.evaluate(() => {
+    const st = window.RC_SIM.sim.state;
+    const next = document.querySelector('#rc-tut .rc-tut-panel [data-next]');
+    return { staff: st.staff.length, nextEnabled: !!next && !next.disabled, coins: st.coins };
+  });
+  ok(hirePanel.staff >= 2, 'staf awal cukup untuk tutorial: ' + hirePanel.staff);
+  ok(hirePanel.nextEnabled, 'tombol Lanjut aktif tanpa hire tambahan');
   if (SHOT) await p.screenshot({ path: 'tools/out/tut-3-hire.png' });
 
   // 5. Lanjut → popup serve → OK → mail (hadiah koin)
@@ -78,7 +91,7 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' - ' + m); if (!c) f
   ok(await p.evaluate(() => { const el = document.getElementById('rc-tut'); return !el || el.hidden === true; }), 'UI tutorial ditutup setelah selesai');
   const st = await p.evaluate(() => window.RC_TUTORIAL.state());
   ok(['Tutorial1', 'Tutorial2', 'Tutorial3', 'Tutorial4', 'Tutorial5'].every(n => st.done.includes(n)), 'semua flag onboarding tersimpan');
-  ok(await p.evaluate(() => window.RC_COOK_SEED === 2), 'seed avatar chef diterapkan ke aktor');
+  ok(await p.evaluate(() => Number.isFinite(window.RC_COOK_SEED) && window.RC_COOK_SEED === window.RC_TUTORIAL.state().avatar), 'seed avatar chef diterapkan ke aktor');
   if (SHOT) await p.screenshot({ path: 'tools/out/tut-4-done.png' });
 
   // 6. reload: tutorial tidak muncul lagi, API reset berfungsi

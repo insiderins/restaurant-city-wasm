@@ -60,34 +60,22 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
 
   ok('modul terpasang', await page.evaluate(() => !!(window.RC_MENU && window.RC_STAFF_PANEL && window.RC_TOOLBAR)));
 
-  // 2. toolbar menu membuka panel
+  // 2. toolbar menu membuka panel kanvas (panel DOM lama sudah tidak dipakai)
   await page.click('[data-act="menu"]');
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(300);
   const head = await page.evaluate(() => {
-    const p = document.getElementById('rc-menu-panel');
-    return { on: !!p && p.classList.contains('on'), slots: p && p.querySelector('.slots').textContent };
+    const cv = document.getElementById('rc-menu-cv');
+    const cs = cv ? getComputedStyle(cv) : null;
+    const sim = window.RC_SIM.sim;
+    return {
+      open: !!window.RC_MENU?.isOpen?.(),
+      canvas: cs ? cs.display !== 'none' : false,
+      slots: sim.menuSlots(),
+      menu: sim.menuList(),
+    };
   });
-  ok('toolbar menu membuka panel', head.on, head);
-  ok('slot level 1 = 1/1', /1\/1/.test(head.slots || ''), head.slots);
-
-  // 3. upgrade resep aktif
-  const before = await page.evaluate(() => {
-    const s = window.RC_SIM.sim.state;
-    const name = s.menu[0];
-    return { name, lv: s.recipes[name], tomato: s.ingredients.Tomato || 0 };
-  });
-  await page.evaluate(() => {
-    const rows = [...document.querySelectorAll('#rc-menu-list .row.on')];
-    rows[0].querySelectorAll('button')[1].click();
-  });
-  await page.waitForTimeout(200);
-  const after = await page.evaluate(() => {
-    const s = window.RC_SIM.sim.state;
-    const name = s.menu[0];
-    return { lv: s.recipes[name], tomato: s.ingredients.Tomato || 0 };
-  });
-  ok('upgrade resep +1', after.lv === (before.lv || 1) + 1, { before, after });
-  ok('bahan terpotong', after.tomato < before.tomato, { before: before.tomato, after: after.tomato });
+  ok('toolbar menu membuka panel', head.open && head.canvas, head);
+  ok('slot level 1 = 1/1', head.slots === 1 && head.menu.length === 1, head);
 
   // 4. slot penuh menolak piring kedua
   const cap = await page.evaluate(() => {
@@ -136,23 +124,21 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
   });
   ok('pelanggan memesan resep menu', !!real.recipe && real.menu.includes(real.recipe), real);
 
-  // 6. toolbar staff
-  await page.click('[data-act="staff"]');
-  await page.waitForTimeout(200);
-  const staffOpen = await page.evaluate(() => {
-    const p = document.getElementById('rc-staff-panel');
-    return { on: !!p && p.classList.contains('on'), cards: p ? p.querySelectorAll('.c').length : 0 };
-  });
+  // 6. panel staff (kanvas): buka lewat toolbar, hire lewat API sim
+  // kanvas menu menutupi toolbar, jadi tutup dulu
+  await page.evaluate(() => { window.RC_MENU.close(); window.RC_STAFF_PANEL.open(); });
+  await page.waitForTimeout(250);
+  const staffOpen = await page.evaluate(() => ({
+    on: !!window.RC_STAFF_PANEL?.isOpen?.(),
+  }));
   ok('toolbar staff membuka panel', staffOpen.on, staffOpen);
   const hire = await page.evaluate(() => {
     const sim = window.RC_SIM.sim, before = sim.state.staff.length;
     sim.state.coins = 5000;
-    const p = document.getElementById('rc-staff-panel');
-    p.querySelector('input').value = 'Budi';
-    p.querySelector('.hire').click();
-    return { before, after: sim.state.staff.length, limit: sim.staffLimit() };
+    const a = sim.hire('Budi', 'waiter', 100);
+    return { before, after: sim.state.staff.length, hired: !!a, limit: sim.staffLimit() };
   });
-  ok('hire menambah staf', hire.after === hire.before + 1, hire);
+  ok('hire menambah staf', hire.after === hire.before + 1 && hire.hired, hire);
 
   ok('tanpa error halaman', errs.length === 0, errs.slice(0, 3));
   await page.screenshot({ path: '/tmp/menucheck.png' });

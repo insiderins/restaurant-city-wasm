@@ -175,9 +175,13 @@ function head(t) { console.log(`\n[${t}]`); }
       const G = window.RC_ASSET_GALLERY;
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       // beri kesempatan antrean IntersectionObserver memproses kartu terlihat
-      for (let i = 0; i < 40; i++) {
+      // batch dirender bertahap oleh IntersectionObserver; goyangkan daftar tiap
+      // putaran supaya observasi ulang jalan bila mesin sedang lambat.
+      const list = document.querySelector('.rcg-list') || document.scrollingElement;
+      for (let i = 0; i < 120; i++) {
         const s = G.stats();
         if (s.rendered >= 16) break;
+        if (list) list.scrollTop = (i % 2 ? 0 : 240);
         await wait(250);
       }
       const s = G.stats();

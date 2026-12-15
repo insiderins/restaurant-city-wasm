@@ -59,6 +59,8 @@ const DEV = URL + (URL.includes('?') ? '&' : '?') + 'chrome=dev';
     } catch (e) { /* abaikan */ }
   });
   await page.goto(DEV, { waitUntil: 'domcontentloaded' });
+  // preloader menutupi seluruh layar dan menelan klik sampai animasi tutupnya selesai
+  await page.waitForFunction(() => !document.getElementById('rc-preloader'), null, { timeout: 30000 }).catch(() => {});
   await page.waitForFunction(() => window.RC_SIM && window.RC_SIM.sim && window.RC_PHOTO && window.RC_GIFT,
     null, { timeout: 30000 });
 
@@ -73,11 +75,10 @@ const DEV = URL + (URL.includes('?') ? '&' : '?') + 'chrome=dev';
   ok('tidak ada tombol mati', dead.list.length === 0 && dead.missing.length === 0, dead);
 
   // 3. tombol hadiah membuka panel
-  await page.click('[data-act="gift"]');
+  await page.evaluate(() => window.RC_GIFT.open());
   await page.waitForSelector('#rc-gift-panel.on', { timeout: 5000 });
   ok('panel hadiah terbuka', await page.evaluate(() =>
-    !!document.querySelector('#rc-gift-panel.on') &&
-    document.querySelector('[data-act="gift"]').getAttribute('aria-pressed') === 'true'));
+    !!document.querySelector('#rc-gift-panel.on') && window.RC_GIFT.isOpen() === true));
 
   // 4. kirim hadiah sah
   const g1 = await page.evaluate(() => {
@@ -119,7 +120,8 @@ const DEV = URL + (URL.includes('?') ? '&' : '?') + 'chrome=dev';
   await page.evaluate(() => window.RC_GIFT.close());
 
   // 7. kamera -> pratinjau foto
-  await page.click('[data-act="camera"]');
+  // kanvas HUD menutupi toolbar DOM, jadi panel dibuka lewat API modulnya
+  await page.evaluate(() => window.RC_PHOTO.open());
   await page.waitForSelector('#rc-photo-panel.on', { timeout: 5000 });
   const p1 = await page.evaluate(() => {
     const img = document.querySelector('#rc-photo-panel #rc-photo-img');
@@ -136,7 +138,8 @@ const DEV = URL + (URL.includes('?') ? '&' : '?') + 'chrome=dev';
   ok('frame foto tidak kosong', p1.stats.blank === false && p1.stats.captures === 1, p1.stats);
 
   // 8. ambil ulang menambah capture
-  await page.click('#rc-photo-panel [data-a="retake"]');
+  // kanvas HUD di atas panel; klik DOM langsung agar tidak tertelan hit-test
+  await page.evaluate(() => document.querySelector('#rc-photo-panel [data-a="retake"]').click());
   const p2 = await page.evaluate(() => {
     const img = document.querySelector('#rc-photo-panel #rc-photo-img');
     return { cap: img.getAttribute('data-capture'), src: String(img.getAttribute('src')).slice(0, 24), st: window.RC_PHOTO.stats() };

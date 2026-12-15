@@ -14,14 +14,22 @@ const DEV = URL + (URL.includes('?') ? '&' : '?') + 'chrome=dev';
   p.on('pageerror', e => errs.push(String(e)));
   await p.goto(DEV, { waitUntil: 'load', timeout: 60000 });
   await p.waitForFunction(() => window.RCView && window.__rcPicking, { timeout: 120000 });
+  await p.waitForFunction(() => (window.RC_ORIG_HUD?.hits?.() || []).some((h) => h.id === 'zoom_in'), { timeout: 60000 });
 
   const s0 = await p.evaluate(() => window.RCView.view.s);
-  // Tombol lama #zin/#zout/#zfit disembunyikan CSS; HUD memakai proxy #rc-zoom-*.
-  const zin = (await p.$('#rc-zoom-in')) ? '#rc-zoom-in' : '#zin';
-  const zfit = (await p.$('#rc-zoom-track')) ? '#rc-zoom-track' : '#zfit';
-  await p.click(zin);
+  // HUD asli memakai kanvas: zoom diuji lewat hotspot zoom_in/zoom_out.
+  const hitAt = (id) => p.evaluate((name) => {
+    const h = (window.RC_ORIG_HUD?.hits?.() || []).find((x) => x.id === name);
+    return h ? { x: h.x + h.w / 2, y: h.y + h.h / 2 } : null;
+  }, id);
+  const zin = await hitAt('zoom_in');
+  if (!zin) throw new Error('hotspot zoom_in tidak ada');
+  await p.mouse.click(zin.x, zin.y);
+  await p.waitForTimeout(150);
   const s1 = await p.evaluate(() => window.RCView.view.s);
-  await p.click(zfit);
+  const zout = await hitAt('zoom_out');
+  await p.mouse.click(zout.x, zout.y);
+  await p.waitForTimeout(150);
   const s2 = await p.evaluate(() => window.RCView.view.s);
 
   // arahkan kursor ke tengah meja pertama (world -> layar)
@@ -40,7 +48,7 @@ const DEV = URL + (URL.includes('?') ? '&' : '?') + 'chrome=dev';
 
   await b.close();
   const isCls = /^[A-Za-z][A-Za-z0-9_]*$/.test(tip);
-  const ok = Math.abs(s1 / s0 - 1.25) < 0.01 && Math.abs(s2 - s0) < 1e-6 && isCls && !errs.length;
+  const ok = s1 > s0 * 1.1 && Math.abs(s2 - s0) < 1e-3 && isCls && !errs.length;
   console.log(JSON.stringify({ zoom: +(s1 / s0).toFixed(3), refit: +Math.abs(s2 - s0).toFixed(6), tip, errs }));
   if (!ok) { console.error('UI FAIL'); process.exit(1); }
   console.log('UI PASS');

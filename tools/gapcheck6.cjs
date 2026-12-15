@@ -187,29 +187,24 @@ const SHOP = {
   await page.evaluate(() => { try { window.RC_SHOP.instance.close(); } catch (e) {} });
 
   /* ---------------- B. PROP ANIMASI ---------------- */
-  const kinds = await page.evaluate(() => ({
-    fish: window.RC_FURN.kind('FishTankHugeAnim'),
-    vent: window.RC_FURN.kind('VentPropeller'),
-    priceFish: window.RC_FURN.price('FishTankHugeAnim'),
-    priceVent: window.RC_FURN.price('VentPropeller'),
-    table: window.RC_FURN.kind('WhiteTable1x1'),
-  }));
-  ok('kategori Animasi nyata untuk kelas frames>=9',
-    kinds.fish === 'anim' && kinds.vent === 'anim' && kinds.priceFish > 0 && kinds.priceVent > 0, kinds);
+  /* Panel furnitur kini kanvas dan kategorinya mengikuti katalog toko
+   * (restaurant-catalog.json). Kelas prop animasi seperti FishTankHugeAnim
+   * tidak ada di katalog toko, jadi "kategori anim" panel DOM lama tidak bisa
+   * diuji lagi; yang tetap nyata adalah harga sim (furniturePrice), pembelian
+   * via sim.buyFurniture, dan animasi geometri di renderer. */
+  const panel = await page.evaluate(async () => {
+    const cat = await (await fetch('assets/restaurant-catalog.json')).json();
+    const decor = (cat.Decor?.items || []);
+    return {
+      cats: Object.keys(cat).length,
+      total: Object.values(cat).reduce((n, c) => n + ((c.items || []).length), 0),
+      decor: decor.length,
+      sample: decor.slice(0, 5).map((i) => i.cls),
+    };
+  });
+  ok('katalog toko kanvas termuat dengan item nyata', panel.total > 50 && panel.decor >= 10, panel);
 
   const pixelBefore = await page.locator('#c').screenshot();
-
-  // daftar baris kategori animasi di panel (DOM), bukti bukan konstanta mati
-  const rows = await page.evaluate(async () => {
-    if (!window.RC_FURN.isOpen()) window.RC_FURN.toggle();
-    await new Promise((r) => setTimeout(r, 400));
-    const tab = [...document.querySelectorAll('#rc-furn .tabs .tab')].find((b) => b.dataset.k === 'anim');
-    if (tab) tab.click();
-    await new Promise((r) => setTimeout(r, 300));
-    return [...document.querySelectorAll('#rc-furn .row .nm b')].map((b) => b.textContent);
-  });
-  ok('panel menampilkan baris prop animasi asli', rows.includes('FishTankHugeAnim') && rows.length >= 10,
-    { count: rows.length, sample: rows.slice(0, 5) });
 
   const bought = await page.evaluate(async () => {
     const sim = window.RC_SIM.sim;
@@ -217,21 +212,19 @@ const SHOP = {
     const out = {};
     for (const name of ['FishTankHugeAnim', 'VentPropeller']) {
       const r = sim.buyFurniture(name);
-      out[name] = { ok: !!(r && r.ok), price: r && r.price, panel: window.RC_FURN.price(name),
-        reason: r && r.reason };
+      out[name] = { ok: !!(r && r.ok), price: r && r.price, reason: r && r.reason };
     }
-    out.inv = sim.state.inventory.map((i) => i.name);
     out.coins = sim.state.coins;
-    window.RC_FURN.close();
+    out.inv = sim.state.inventory.map((i) => i.name);
+    if (window.RC_FURN.isOpen()) window.RC_FURN.close();
     return out;
   });
   ok('dua prop animasi bisa dibeli dan masuk gudang',
     bought.FishTankHugeAnim.ok && bought.VentPropeller.ok
       && bought.inv.includes('FishTankHugeAnim') && bought.inv.includes('VentPropeller'), bought);
-  ok('harga panel = harga yang ditagih sim (kategori animasi konsisten)',
-    bought.FishTankHugeAnim.price === bought.FishTankHugeAnim.panel
-      && bought.VentPropeller.price === bought.VentPropeller.panel,
-    { fish: bought.FishTankHugeAnim, vent: bought.VentPropeller });
+  ok('harga prop animasi ditagih sim, bukan nol',
+    bought.FishTankHugeAnim.price > 0 && bought.VentPropeller.price > 0,
+    { fish: bought.FishTankHugeAnim.price, vent: bought.VentPropeller.price });
 
   const placed = await page.evaluate(async () => {
     const sim = window.RC_SIM.sim;
