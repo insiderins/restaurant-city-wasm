@@ -26,6 +26,9 @@
   `;
   document.head.appendChild(css);
   document.body.classList.add(BODY_CLASS); // immediate
+  /* ?chrome=dev mengembalikan chrome DOM lama (dipakai checker headless yang
+   * menguji panel legacy). Tanpa penanda ini seluruh chrome lama disembunyikan. */
+  if (/[?&]chrome=dev\b/.test(location.search)) document.body.classList.add('rc-chrome-dev');
 
   const cv = document.createElement('canvas');
   cv.id = 'rc-orig-hud-cv';
@@ -220,10 +223,12 @@
     addHit(zx - 18, zy - 48, 36, 48, 'zoom_in', 'Zoom In', () => {
       const v = window.RCView?.view;
       if (v) v.s = Math.min(2.0, v.s * 1.15);
+      window.RCView?.mark?.(); // tanpa mark() layar tidak digambar ulang -> tombol terasa mati
     });
     addHit(zx - 18, zy, 36, 48, 'zoom_out', 'Zoom Out', () => {
       const v = window.RCView?.view;
       if (v) v.s = Math.max(0.45, v.s / 1.15);
+      window.RCView?.mark?.();
     });
 
     // Hide bottom dock when Decorate shop is open
@@ -417,6 +422,22 @@
     }
   });
 
-  window.RC_ORIG_HUD = { boot, show, hide, toggle, refresh: () => {}, isOpen: () => active };
-  setTimeout(() => { boot().catch(() => {}); }, 250);
+  /* Daftar hit aktif — dipakai tools/hudcheck.cjs untuk membuktikan tiap tombol berefek. */
+  const hitList = () => hits.map((h) => ({ id: h.id, tip: h.tip, x: h.x, y: h.y, w: h.w, h: h.h }));
+
+  window.RC_ORIG_HUD = {
+    boot, show, hide, toggle, refresh: () => {}, isOpen: () => active, hits: hitList,
+    state: () => ({ page: staffPage, ready, active }),
+    get ready() { return ready; },
+  };
+
+  /* boot() hanya jalan bila RC_SWF sudah ada; jangan sekali coba lalu menyerah
+   * (gejala: HUD tidak pernah muncul karena script dimuat sebelum wasm siap). */
+  let tries = 0;
+  const autoBoot = () => {
+    boot().then((ok) => {
+      if (!ok && tries++ < 80) setTimeout(autoBoot, 250);
+    }).catch(() => { if (tries++ < 80) setTimeout(autoBoot, 250); });
+  };
+  setTimeout(autoBoot, 250);
 })();
