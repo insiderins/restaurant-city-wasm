@@ -22,8 +22,9 @@
     EgyptianRoof: 'outdoor_asset:274',
   };
 
-  const TRANSITION_MS = 450;
-  const AUTO_DISMISS_MS = 3500;
+  const PAN_DOWN_MS = 1650;
+  const TRANSITION_MS = 680;
+  const AUTO_DISMISS_MS = 4200;
 
   // Dedicated full-viewport canvas (#rc-intro-cv, z-index: 75)
   const cv = document.createElement('canvas');
@@ -845,17 +846,26 @@
     if (W !== window.innerWidth || H !== window.innerHeight || DPR !== curDpr) resize();
     if (!assetsReady && !assetsLoading && window.RC_SWF) ensureAssets();
 
-    const elapsedSec = Math.max(0, (now - openedAt) / 1000);
+    const elapsedMs = Math.max(0, now - openedAt);
+    const elapsedSec = elapsedMs / 1000;
     const sc = Math.min(1.18, Math.max(0.56, Math.min(W / 920, H / 600)));
-    const horizonY = Math.round(H * 0.74);
+    const baseHorizonY = Math.round(H * 0.74);
+
+    // Phase 1: Smooth vertical camera pan-down from sky + food clouds + logo down to the restaurant street
+    const panT = Math.min(1, elapsedMs / PAN_DOWN_MS);
+    const panEase = panT < 0.5 ? 4 * panT * panT * panT : 1 - Math.pow(-2 * panT + 2, 3) / 2;
+    // At t=0, horizon is pushed down near bottom edge (showing sky + logo + restaurant roofline peeking at bottom)
+    const skyDropOffset = (1 - panEase) * Math.round(H * 0.34);
+    const horizonY = baseHorizonY + skyDropOffset;
 
     let alpha = 1;
     let zoom = 1;
     if (dismissing) {
+      // Phase 2: Zoom-in through the restaurant front door into the interior
       const t = Math.min(1, (now - dismissStart) / TRANSITION_MS);
-      const ease = 1 - Math.pow(1 - t, 3);
-      zoom = 1 + 0.18 * ease;
-      alpha = 1 - ease;
+      const easeIn = t * t * (2.2 - 1.2 * t);
+      zoom = 1 + 1.65 * easeIn;
+      alpha = Math.max(0, 1 - Math.pow(t, 1.8));
       if (t >= 1) {
         finishDismiss();
         return;
@@ -869,7 +879,7 @@
     g.globalAlpha = alpha;
     if (zoom !== 1) {
       const pivotX = W / 2;
-      const pivotY = horizonY - 34 * sc;
+      const pivotY = horizonY - 38 * sc;
       g.translate(pivotX, pivotY);
       g.scale(zoom, zoom);
       g.translate(-pivotX, -pivotY);
@@ -879,7 +889,11 @@
     drawSkylineAndFerrisWheel(g, elapsedSec, horizonY, sc);
     drawStreetTrees(g, horizonY, sc);
     drawSidewalkAndRoad(g, horizonY, sc);
+    // Logo glides gently upward as camera pans down to street
+    g.save();
+    g.translate(0, (1 - panEase) * Math.round(H * 0.14));
     drawRestaurantCityLogo(g, sc);
+    g.restore();
     drawPlayerRestaurant(g, horizonY, sc, elapsedSec);
 
     // Subtle "Click anywhere to enter..." prompt at bottom

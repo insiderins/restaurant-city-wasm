@@ -265,7 +265,7 @@
       window.RC_PHOTO?.isOpen?.() ||
       window.RC_INBOX?.isOpen?.() ||
       window.RC_ING_SHOP?.isOpen?.() ||
-      window.RC_STAFF_DETAIL?.isOpen?.()
+      window.RC_STAFF_DETAIL?.isOpen?.() || window.RC_OUTSIDE_MODAL?.isOpen?.()
     );
   }
 

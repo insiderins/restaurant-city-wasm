@@ -54,12 +54,13 @@ export function defaultChallenges(){
     {id:'ch_delivery',title:'Complete 1 Delivery',target:1,progress:0,rewardCoins:400,rewardGp:10,claimed:false,kind:'delivery'},
   ];
 }
-export function newGame(){return {version:SAVE_VERSION,name:'My Restaurant',width:10,height:10,coins:1000,points:0,gpRaw:0,level:1,popularity:20,time:0,spawn:0.5,nextId:30,open:true,menu:['Tomato and Basil Soup'],recipes:{'Tomato and Basil Soup':2,'Garden Salad':2},ingredients:{Tomato:3,Salad:2,Egg:2},inventory:[],items:[{id:1,name:'Bench',x:2,y:4,rotation:0},{id:2,name:'WhiteTable1x1',x:3,y:4,rotation:0},{id:3,name:'Bench',x:4,y:4,rotation:0},{id:4,name:'Chair01',x:2,y:3,rotation:0},{id:5,name:'Chair01',x:3,y:3,rotation:0},{id:6,name:'Chair01',x:4,y:3,rotation:0},{id:7,name:'Chair01',x:3,y:5,rotation:1},{id:8,name:'Bench',x:3,y:1,rotation:0},{id:9,name:'WhiteTable1x1',x:4,y:1,rotation:0},{id:10,name:'Bench',x:1,y:6,rotation:0},{id:11,name:'Chair01',x:2,y:1,rotation:1},{id:12,name:'Chair01',x:4,y:2,rotation:0},{id:13,name:'Chair01',x:5,y:1,rotation:0},{id:14,name:'Bench',x:5,y:6,rotation:0},{id:15,name:'Bench',x:6,y:6,rotation:0},{id:16,name:'Chair01',x:5,y:5,rotation:0},{id:17,name:'Chair01',x:6,y:5,rotation:0},{id:18,name:'Stove01',x:7,y:2,rotation:0},{id:19,name:'Stove01',x:7,y:4,rotation:0}],staff:[{id:20,name:'Akira',role:'cook',energy:100,stamina:100,x:8,y:2,path:[],job:null},{id:21,name:'Agustina',role:'waiter',energy:100,stamina:100,x:5,y:3,path:[],job:null},{id:22,name:'Insider',role:'cook',energy:100,stamina:100,x:8,y:4,path:[],job:null}],customers:[],mess:[],delivery:null,served:0,missed:0,stats:{cooked:0,earned:0},floor:'FloorTile4',wall:'Wall13',skin:{...SKIN_DEFAULT},skinOwned:Object.keys(SKIN_DEFAULT).map(k=>k+':'+SKIN_DEFAULT[k]),perks:{owned:[],active:[]},challenges:defaultChallenges()};}
+export function newGame(){return {version:SAVE_VERSION,name:'My Restaurant',width:8,height:8,coins:1000,points:0,gpRaw:0,level:1,popularity:20,time:0,spawn:0.5,nextId:30,open:true,outsideAreaUnlocked:false,menu:['Tomato and Basil Soup'],recipes:{'Tomato and Basil Soup':2,'Garden Salad':2},ingredients:{Tomato:3,Salad:2,Egg:2},inventory:[],items:[{id:1,name:'Bench',x:1,y:3,rotation:0},{id:2,name:'WhiteTable1x1',x:2,y:3,rotation:0},{id:3,name:'Bench',x:3,y:3,rotation:0},{id:4,name:'Chair01',x:1,y:2,rotation:0},{id:5,name:'Chair01',x:2,y:2,rotation:0},{id:6,name:'Chair01',x:3,y:2,rotation:0},{id:7,name:'Chair01',x:2,y:4,rotation:1},{id:8,name:'WhiteTable1x1',x:2,y:6,rotation:0},{id:9,name:'Chair01',x:2,y:5,rotation:0},{id:10,name:'Chair01',x:3,y:6,rotation:1},{id:18,name:'Stove01',x:5,y:2,rotation:0},{id:19,name:'Stove01',x:5,y:4,rotation:0}],staff:[{id:20,name:'Akira',role:'cook',energy:100,stamina:100,x:6,y:2,path:[],job:null},{id:21,name:'Agustina',role:'waiter',energy:100,stamina:100,x:4,y:3,path:[],job:null},{id:22,name:'Insider',role:'cook',energy:100,stamina:100,x:6,y:4,path:[],job:null}],customers:[],mess:[],delivery:null,served:0,missed:0,stats:{cooked:0,earned:0},floor:'FloorTile4',wall:'Wall13',skin:{...SKIN_DEFAULT},skinOwned:Object.keys(SKIN_DEFAULT).map(k=>k+':'+SKIN_DEFAULT[k]),perks:{owned:[],active:[]},challenges:defaultChallenges()};}
 export class Simulation{
  constructor(state=newGame(),options={}){
   this.state=state;
-  if(!Number.isFinite(state.width)||state.width<1)state.width=10;
-  if(!Number.isFinite(state.height)||state.height<1)state.height=10;
+  if(!Number.isFinite(state.width)||state.width<1)state.width=8;
+  if(!Number.isFinite(state.height)||state.height<1)state.height=8;
+  if(typeof state.outsideAreaUnlocked!=='boolean')state.outsideAreaUnlocked=false;
   if(!Number.isFinite(state.coins))state.coins=0;
   if(!Number.isFinite(state.level)||state.level<1)state.level=1;
   if(!Number.isFinite(state.popularity))state.popularity=20;
@@ -131,7 +132,7 @@ export class Simulation{
  addGourmetPoints(t,pos=null){const raw=Math.floor((Number(t)||0)*GP_SCALE+1e-9);if(raw<=0)return 0;const s=this.state;s.gpRaw+=raw;s.points=Math.floor(s.gpRaw/GP_SCALE);const delta=raw/GP_SCALE;this.emit('gp',{delta,points:s.points,x:Number.isFinite(pos?.x)?pos.x:null,y:Number.isFinite(pos?.y)?pos.y:null});return delta;}
  levelThreshold(level){const row=this.levels[Math.max(1,Math.floor(Number(level)||1))-1];return row?Number(row[1])||0:0;}
  levelInfo(){const s=this.state;const total=this.levels.length;const gp=this.getGourmetPoints();const next=s.level<total?this.levels[s.level]:null;const need=next?Number(next[1])||0:null;const current=this.levelThreshold(s.level);return {level:s.level,maxLevel:total,points:gp,current,next:need,progress:need===null?1:clamp((gp-current)/Math.max(1,need-current),0,1),remaining:need===null?0:Math.max(0,need-gp)};}
- checkLevelUp(){const s=this.state;const levels=this.levels;if(!levels.length)return null;const next=levels[s.level];if(!next)return null;const need=Number(next[1])||0;const gp=this.getGourmetPoints();if(gp<need)return null;s.level+=1;s.points=gp;const coinReward=Number(next[6])||0;if(coinReward>0)s.coins+=coinReward;const roomSize=String(next[5]||'');const [roomX,roomY]=roomSize.split('x').map(Number);const payload={level:s.level,prevLevel:s.level-1,coinReward,roomSize,roomX:Number.isFinite(roomX)?roomX:null,roomY:Number.isFinite(roomY)?roomY:null,employees:Math.max(2,Number(next[3])||2),numDishes:Number(next[4])||1,points:gp,threshold:need};this.emit('level',payload);this.emit('levelup',payload);return payload;}
+ checkLevelUp(){const s=this.state;const levels=this.levels;if(!levels.length)return null;const next=levels[s.level];if(!next)return null;const need=Number(next[1])||0;const gp=this.getGourmetPoints();if(gp<need)return null;s.level+=1;s.points=gp;const coinReward=Number(next[6])||0;if(coinReward>0)s.coins+=coinReward;const roomSize=String(next[5]||'');const [roomX,roomY]=roomSize.split('x').map(Number);let expanded=false;if(Number.isFinite(roomX)&&roomX>s.width){s.width=roomX;expanded=true;}if(Number.isFinite(roomY)&&roomY>s.height){s.height=roomY;expanded=true;}if(expanded){this.invalidateGrid();this.emit('expand',{width:s.width,height:s.height,cost:0,level:s.level,auto:true});}const payload={level:s.level,prevLevel:s.level-1,coinReward,roomSize,roomX:Number.isFinite(roomX)?roomX:null,roomY:Number.isFinite(roomY)?roomY:null,expanded,employees:Math.max(2,Number(next[3])||2),numDishes:Number(next[4])||1,points:gp,threshold:need};this.emit('level',payload);this.emit('levelup',payload);return payload;}
  levelUp(){return this.checkLevelUp();}
  updateCustomer(c,dt){if(c.status==='leave'){if(this.move(c))c.remove=true;return;}if(c.status==='enter'){if(this.move(c)){c.status=c.resumeStatus||'waiting';delete c.resumeStatus;if(c.status==='waiting')this.emit('order',{id:c.id});}}else if(c.status==='eating'){c.timer-=dt;if(c.timer<=0)this.pay(c);}else{c.patience-=dt;if(c.patience<=0)this.leave(c,false);}}
  updateStaff(a,dt){
@@ -437,9 +438,25 @@ export class Simulation{
  }
  nextExpansion(){
   const s=this.state;
-  const w=Number(s.width)||10,h=Number(s.height)||10;
-  const tiers=[{w:12,h:12,level:2,cost:500},{w:14,h:14,level:4,cost:1500},{w:16,h:16,level:6,cost:3000},{w:18,h:18,level:8,cost:5000}];
+  const w=Number(s.width)||8,h=Number(s.height)||8;
+  const tiers=[{w:9,h:9,level:2,cost:500},{w:10,h:10,level:4,cost:1000},{w:12,h:12,level:6,cost:2000},{w:14,h:14,level:8,cost:3500},{w:16,h:16,level:10,cost:5000},{w:18,h:18,level:12,cost:8000}];
   return tiers.find(t=>w<t.w||h<t.h)||null;
+ }
+ outsideAreaInfo(){
+  const s=this.state;
+  return {unlocked:!!s.outsideAreaUnlocked,needLevel:5,cost:2000,level:Number(s.level)||1,coins:Number(s.coins)||0};
+ }
+ buyOutsideArea(){
+  const s=this.state;
+  if(s.outsideAreaUnlocked)return {ok:false,reason:'already_unlocked'};
+  const needLevel=5,cost=2000;
+  if((Number(s.level)||1)<needLevel)return {ok:false,reason:'level_too_low',needLevel};
+  if((Number(s.coins)||0)<cost)return {ok:false,reason:'koin kurang',need:cost,coins:s.coins};
+  s.coins-=cost;
+  s.outsideAreaUnlocked=true;
+  s.popularity=clamp((Number(s.popularity)||20)+2,0,50);
+  this.emit('outside_area',{unlocked:true,cost,coins:s.coins});
+  return {ok:true,unlocked:true,cost,coins:s.coins};
  }
  expandRestaurant(){
   const s=this.state;

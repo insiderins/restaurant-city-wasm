@@ -98,16 +98,41 @@
     };
   }
 
+  let lastDimW = 0;
+  let lastDimH = 0;
+  let skinApplying = false;
+
+  function roomDims() {
+    const st = sim() && sim().state;
+    const rw = Math.max(6, Math.min(20, Math.round(Number(st && st.width) || 8)));
+    const rh = Math.max(6, Math.min(20, Math.round(Number(st && st.height) || 8)));
+    return { rw, rh };
+  }
+
   function signature() {
+    const { rw, rh } = roomDims();
     const itSig = items().map((i) => `${i.id}:${i.name}:${i.x},${i.y}:${i.rotation || 0}`).join('|');
     const msSig = mess().map((m) => `${m.id}:${m.cls}:${m.x},${m.y}`).join('|');
-    return msSig ? `${itSig}||${msSig}` : itSig;
+    return `${rw}x${rh}::` + (msSig ? `${itSig}||${msSig}` : itSig);
   }
 
   function rebuild() {
     const R = w();
     if (!R.__rcSetScene || !R.__rcBox) return false;
     if (R.RC_MODE === 'outdoor') return false;
+    const { rw, rh } = roomDims();
+    let dimsChanged = false;
+    if ((rw !== lastDimW || rh !== lastDimH) && typeof R.RC_BUILD_SCENE_BASE === 'function') {
+      lastDimW = rw;
+      lastDimH = rh;
+      dimsChanged = true;
+      R.RC_BUILD_SCENE_BASE(rw, rh);
+      if (!skinApplying && R.RC_SKIN && typeof R.RC_SKIN.restore === 'function') {
+        skinApplying = true;
+        try { R.RC_SKIN.restore(); } catch (e) {}
+        skinApplying = false;
+      }
+    }
     const base = R.RC_SCENE_BASE || [];
     const lines = base.map((o) => ({
       cls: o.cls, x: o.x, y: o.y, s: o.s, flip: o.flip, frame: o.frame, depth: o.depth,
@@ -127,6 +152,9 @@
     lastText = text;
     lastSig = signature();
     mode = 'indoor';
+    if (dimsChanged && R.RCView && typeof R.RCView.fit === 'function') {
+      try { R.RCView.fit(); } catch (e) {}
+    }
     document.dispatchEvent(new CustomEvent('rc-room-items', {
       detail: { items: items().length, lines: lines.length },
     }));

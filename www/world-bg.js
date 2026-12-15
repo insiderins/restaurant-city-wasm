@@ -16,13 +16,32 @@
   let spritesReady = false;
   let sprites = {};
 
+  function getRoomDims() {
+    const st = window.RC_SIM?.sim?.state;
+    const w = Math.max(6, Math.min(20, Math.round(Number(st?.width) || 8)));
+    const h = Math.max(6, Math.min(20, Math.round(Number(st?.height) || 8)));
+    return { w, h };
+  }
+
+  function getSaleSignAnchor() {
+    // Placed on the front-left lawn near the bottom-left corner of the restaurant (not on the road)
+    const { h } = getRoomDims();
+    return { x: -h * 40 + 48, y: h * 20 + 96, scale: 1.05 };
+  }
+
+  function getGardenAnchor() {
+    // Placed snug to the top-right wall of the restaurant regardless of room size
+    const { w } = getRoomDims();
+    return { ox: (w - 1) * 40 - 20, oy: (w - 1) * 20 - 155, u: [105, 52.5], v: [100, -50], size: 2.2 };
+  }
+
   // World-space anchor coordinates (synced 1:1 with RCView / WebGL #c)
   const WORLD_ANCHORS = {
     vendor: { x: 132, y: -14, scale: 0.54 },
     billboard: { x: -440, y: 184, scale: 0.62 },
-    saleSign: { x: -425, y: 288, scale: 1.18 },
+    saleSign: { x: -358, y: 238, scale: 1.15 },
     trashBin: { x: 18, y: -54, scale: 0.54 },
-    garden: { ox: 260, oy: -55, u: [105, 52.5], v: [100, -50], size: 2.2 },
+    garden: { ox: 260, oy: -15, u: [105, 52.5], v: [100, -50], size: 2.2 },
     flowerBeds: [
       { id: 'flowerbed_ul', x: -295, y: 146, len: 92, wid: 26, seed: 11 },
       { id: 'flowerbed_br', x: 468, y: 248, len: 84, wid: 26, seed: 29 },
@@ -583,7 +602,7 @@
   }
 
   function drawGardenBed(ctx, toScreen, vs) {
-    const cfg = WORLD_ANCHORS.garden;
+    const cfg = getGardenAnchor();
     const { ox, oy, u, v, size } = cfg;
     const pt = (a, b) => toScreen(ox + a * u[0] + b * v[0], oy + a * u[1] + b * v[1]);
 
@@ -810,7 +829,30 @@
   }
 
   function drawSaleYardSign(ctx, toScreen, vs) {
-    const s = WORLD_ANCHORS.saleSign;
+    const unlocked = !!window.RC_SIM?.sim?.state?.outsideAreaUnlocked;
+    const s = getSaleSignAnchor();
+    if (unlocked) {
+      // Unlocked Outside Area: warm stone patio terrace on the front-left lawn
+      const { h } = getRoomDims();
+      const ox = -h * 40 - 115;
+      const oy = h * 20 + 25;
+      const pt = (a, b) => toScreen(ox + a * 36 - b * 36, oy + a * 18 + b * 18);
+      const patio = [pt(0, 0), pt(3.2, 0), pt(3.2, 2.4), pt(0, 2.4)];
+      isoPoly(ctx, patio, '#e8d5b8', '#9e8462', Math.max(1.2, 2 * vs));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(130, 102, 70, 0.32)';
+      ctx.lineWidth = Math.max(0.8, 1.1 * vs);
+      for (let i = 1; i < 4; i++) {
+        const [a1, b1] = pt(i * 0.8, 0), [a2, b2] = pt(i * 0.8, 2.4);
+        ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke();
+      }
+      for (let j = 1; j < 3; j++) {
+        const [a1, b1] = pt(0, j * 0.8), [a2, b2] = pt(3.2, j * 0.8);
+        ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
     const [sx, sy] = toScreen(s.x, s.y);
     const sc = s.scale * vs;
     const S = window.RC_SWF;
@@ -898,21 +940,18 @@
       h: bh,
     };
 
-    // Original OutsideAreaSign (ON SALE) yard sign hit box
-    const s = WORLD_ANCHORS.saleSign;
+    // Original OutsideAreaSign (ON SALE) yard sign hit box (disabled once unlocked)
+    const s = getSaleSignAnchor();
     const [sx, sy] = toScreen(s.x, s.y);
     const ssc = s.scale * vs;
     const sw = (sprites.outsideAreaSign ? sprites.outsideAreaSign.w : 52) * ssc;
     const sh = (sprites.outsideAreaSign ? sprites.outsideAreaSign.h : 84) * ssc;
-    const saleSignRect = {
-      x: sx - sw * 0.5,
-      y: sy - sh * 0.9,
-      w: sw,
-      h: sh,
-    };
+    const saleSignRect = window.RC_SIM?.sim?.state?.outsideAreaUnlocked
+      ? { x: -9999, y: -9999, w: 0, h: 0 }
+      : { x: sx - sw * 0.5, y: sy - sh * 0.9, w: sw, h: sh };
 
     // Garden bed polygon
-    const gcfg = WORLD_ANCHORS.garden;
+    const gcfg = getGardenAnchor();
     const gpt = (a, b2) => toScreen(
       gcfg.ox + a * gcfg.u[0] + b2 * gcfg.v[0],
       gcfg.oy + a * gcfg.u[1] + b2 * gcfg.v[1]
@@ -1001,7 +1040,9 @@
       if (!hit) return;
       if (hit === 'vendor') {
         window.RC_ING_SHOP?.open?.();
-      } else if (hit === 'billboard' || hit === 'sale_sign') {
+      } else if (hit === 'sale_sign') {
+        openOutsideAreaModal();
+      } else if (hit === 'billboard') {
         if (window.RC_FURN?.open) window.RC_FURN.open('cash');
         else window.RC_ING_SHOP?.open?.();
       } else if (hit === 'garden') {
@@ -1010,8 +1051,333 @@
     });
   }
 
+  // ---- SWF Canvas Modal for Outside Area ("ON SALE") ----
+  let oaModal = null;
+  let oaMsg = '';
+  let oaHits = [];
+
+  function closeOutsideAreaModal() {
+    if (!oaModal) return;
+    oaModal.style.display = 'none';
+    oaHits = [];
+    window.RC_SWF?.syncTutVisibility?.();
+  }
+
+  function renderOutsideAreaModal() {
+    if (!oaModal || oaModal.style.display === 'none') return;
+    const S = window.RC_SWF;
+    if (!S) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const vw = window.innerWidth, vh = window.innerHeight;
+    oaModal.width = Math.round(vw * dpr);
+    oaModal.height = Math.round(vh * dpr);
+    const ctx = oaModal.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, vw, vh);
+    oaHits = [];
+
+    // Dim backdrop
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.fillRect(0, 0, vw, vh);
+
+    const pw = Math.min(440, vw - 28);
+    const ph = 300;
+    const px = Math.round((vw - pw) / 2);
+    const py = Math.round((vh - ph) / 2);
+
+    // Playfish rounded card frame + golden header
+    ctx.save();
+    ctx.fillStyle = '#fff9eb';
+    ctx.strokeStyle = '#6c4923';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    const hg = ctx.createLinearGradient(px, py, px, py + 48);
+    hg.addColorStop(0, '#ffd454');
+    hg.addColorStop(1, '#e69b1e');
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.roundRect(px + 2, py + 2, pw - 4, 46, [13, 13, 0, 0]);
+    ctx.fill();
+    ctx.restore();
+
+    S.text(ctx, 'Outside Area - ON SALE!', px + pw / 2, py + 25, {
+      size: 20, color: '#ffffff', stroke: '#5a3208', strokeWidth: 3.5,
+    });
+
+    // Close button (X)
+    const cx = px + pw - 24, cy = py + 24;
+    ctx.save();
+    ctx.fillStyle = '#d9322c';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    S.text(ctx, 'X', cx, cy + 1, { size: 14, color: '#ffffff', stroke: '#5c0c08', strokeWidth: 2 });
+    oaHits.push({ x: cx - 18, y: cy - 18, w: 36, h: 36, fn: closeOutsideAreaModal });
+
+    // OutsideAreaSign sprite preview
+    if (sprites.outsideAreaSign && sprites.outsideAreaSign.cv) {
+      S.drawFit(ctx, sprites.outsideAreaSign, px + 74, py + 132, 76, 108);
+    }
+
+    const sim = window.RC_SIM?.sim;
+    const info = sim?.outsideAreaInfo ? sim.outsideAreaInfo() : { unlocked: false, needLevel: 5, cost: 2000, level: 1, coins: 0 };
+    const lvlOk = info.level >= info.needLevel;
+    const coinOk = info.coins >= info.cost;
+
+    S.text(ctx, 'Unlock Outdoor Patio Area!', px + 260, py + 90, {
+      size: 16, color: '#4a2b0f', stroke: '#ffffff', strokeWidth: 2,
+    });
+    S.text(ctx, 'Expands your front lawn & +2 Popularity', px + 260, py + 114, {
+      size: 12, color: '#6b4c2e', stroke: null, strokeWidth: 0,
+    });
+
+    S.text(ctx, `Required Level: ${info.needLevel} (You: Lv ${info.level})`, px + 260, py + 148, {
+      size: 14, color: lvlOk ? '#2a8c2a' : '#c92a2a', stroke: '#ffffff', strokeWidth: 2,
+    });
+    S.text(ctx, `Price: ${info.cost.toLocaleString()} Coins`, px + 260, py + 174, {
+      size: 15, color: coinOk ? '#2a8c2a' : '#c92a2a', stroke: '#ffffff', strokeWidth: 2,
+    });
+
+    if (oaMsg) {
+      S.text(ctx, oaMsg, px + pw / 2, py + 206, {
+        size: 13, color: '#c92a2a', stroke: '#ffffff', strokeWidth: 2,
+      });
+    }
+
+    // Buy button
+    const bw = 180, bh = 42;
+    const bx = px + pw / 2 - bw / 2, by = py + ph - 62;
+    const canBuy = !info.unlocked && lvlOk && coinOk;
+    ctx.save();
+    ctx.fillStyle = canBuy ? '#52b82a' : '#a8a8a8';
+    ctx.strokeStyle = canBuy ? '#286411' : '#666666';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    const btnLabel = info.unlocked ? 'Unlocked!' : (!lvlOk ? `Unlocks at Lv ${info.needLevel}` : `Buy (${info.cost})`);
+    S.text(ctx, btnLabel, bx + bw / 2, by + bh / 2 + 1, {
+      size: 15, color: '#ffffff', stroke: canBuy ? '#1d4c0b' : '#444444', strokeWidth: 2.5,
+    });
+    oaHits.push({
+      x: bx, y: by, w: bw, h: bh,
+      fn: () => {
+        if (!sim || typeof sim.buyOutsideArea !== 'function') return;
+        const res = sim.buyOutsideArea();
+        if (res.ok) {
+          oaMsg = '';
+          lastWorldKey = '';
+          closeOutsideAreaModal();
+          window.RC_SIM?.save?.();
+        } else if (res.reason === 'level_too_low') {
+          oaMsg = `Reach Level ${res.needLevel} to unlock Outside Area!`;
+          renderOutsideAreaModal();
+        } else {
+          oaMsg = `Need ${info.cost.toLocaleString()} Coins!`;
+          renderOutsideAreaModal();
+        }
+      },
+    });
+  }
+
+  function openOutsideAreaModal() {
+    window.RC_SWF?.closeOtherModals?.('RC_OUTSIDE_MODAL');
+    oaMsg = '';
+    if (!oaModal) {
+      oaModal = document.createElement('canvas');
+      oaModal.id = 'rc-outside-modal';
+      oaModal.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:68;display:none;cursor:pointer;';
+      oaModal.addEventListener('click', (e) => {
+        const r = oaModal.getBoundingClientRect();
+        const mx = e.clientX - r.left, my = e.clientY - r.top;
+        for (let i = oaHits.length - 1; i >= 0; i--) {
+          const h = oaHits[i];
+          if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) {
+            e.stopPropagation();
+            h.fn();
+            return;
+          }
+        }
+      });
+      document.body.appendChild(oaModal);
+    }
+    oaModal.style.display = 'block';
+    window.RC_SWF?.syncTutVisibility?.(true);
+    renderOutsideAreaModal();
+  }
+
+  window.RC_OUTSIDE_MODAL = {
+    open: openOutsideAreaModal,
+    close: closeOutsideAreaModal,
+    isOpen: () => !!(oaModal && oaModal.style.display !== 'none'),
+  };
+
+  // ---- Animated Street Pedestrians walking along the sidewalk ----
+  const PEDESTRIANS = [
+    { x: -560, dir: 1, speed: 34, lane: -34, seed: 101, role: 'customer', phase: 0.4, pauseUntil: 0 },
+    { x: -240, dir: -1, speed: 30, lane: -46, seed: 205, role: 'customer', phase: 1.7, pauseUntil: 0 },
+    { x: 60,   dir: 1, speed: 28, lane: -32, seed: 309, role: 'customer', phase: 3.1, pauseUntil: 0 },
+    { x: 290,  dir: -1, speed: 36, lane: -48, seed: 412, role: 'customer', phase: 4.5, pauseUntil: 0 },
+    { x: 520,  dir: -1, speed: 31, lane: -36, seed: 518, role: 'customer', phase: 2.2, pauseUntil: 0 },
+    { x: -410, dir: 1, speed: 26, lane: -222, seed: 624, role: 'customer', phase: 0.9, pauseUntil: 0 },
+  ];
+  let lastPedT = performance.now();
+
+  function updateAndDrawPedestrians(ctx, toScreen, vs, now) {
+    const dt = Math.min(0.1, Math.max(0, (now - lastPedT) / 1000));
+    lastPedT = now;
+    const av = window.RC_AVATAR;
+
+    // Update positions
+    for (const p of PEDESTRIANS) {
+      if (now < p.pauseUntil) continue;
+      p.x += p.dir * p.speed * dt;
+      p.phase += p.speed * dt * 0.14;
+      // Occasionally pause briefly near the ingredient vendor stall (x ~ 115..145)
+      if (p.lane > -100 && Math.abs(p.x - 128) < 2.2 && Math.random() < 0.03) {
+        p.pauseUntil = now + 2200 + Math.random() * 1800;
+      }
+      if (p.x > 740) { p.x = 740; p.dir = -1; }
+      if (p.x < -760) { p.x = -760; p.dir = 1; }
+    }
+
+    // Sort back-to-front by world y
+    const sorted = PEDESTRIANS.slice().sort((a, b) => (-0.5 * a.x + a.lane) - (-0.5 * b.x + b.lane));
+    for (const p of sorted) {
+      const wy = -0.5 * p.x + p.lane;
+      const [sx, sy] = toScreen(p.x, wy);
+      if (sx < -60 || sx > W + 60 || sy < -80 || sy > H + 80) continue;
+
+      const walking = now >= p.pauseUntil;
+      const bob = walking ? Math.abs(Math.sin(p.phase)) * 3.5 * vs : 0;
+      const lean = walking ? Math.sin(p.phase) * 0.045 : 0;
+
+      // Ground shadow
+      ctx.save();
+      ctx.fillStyle = 'rgba(40, 32, 24, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + 2 * vs, 13 * vs, 5.5 * vs, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Isometric avatar sprite (dir 7 = NE up-right along sidewalk, dir 3 = SW down-left)
+      const faceDir = p.dir > 0 ? 7 : 3;
+      const spr = av && typeof av.sprite === 'function' ? av.sprite(p.role, p.seed, faceDir) : null;
+      if (spr) {
+        const size = 56 * vs;
+        ctx.translate(sx, sy - bob);
+        ctx.rotate(lean);
+        ctx.drawImage(spr, -size / 2, -size * 0.86, size, size);
+      } else {
+        // Fallback capsule while avatar atlas warms up
+        ctx.fillStyle = '#4f86c6';
+        ctx.beginPath();
+        ctx.roundRect(sx - 7 * vs, sy - 26 * vs - bob, 14 * vs, 24 * vs, 6 * vs);
+        ctx.fill();
+        ctx.fillStyle = '#f5cfa0';
+        ctx.beginPath();
+        ctx.arc(sx, sy - 32 * vs - bob, 7.5 * vs, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Offscreen cache for static world background so animating pedestrians costs near-zero CPU
+  const staticCv = document.createElement('canvas');
+  const sg = staticCv.getContext('2d');
   let lastWorldKey = '';
-  function drawWorld() {
+  let lastPedDraw = 0;
+
+  function renderStaticWorld(toScreen, vs) {
+    staticCv.width = cv.width;
+    staticCv.height = cv.height;
+    sg.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    // Bright original RC grass lawn
+    sg.fillStyle = '#8ad146';
+    sg.fillRect(0, 0, W, H);
+    if (window.RC_MODE === 'outdoor') return;
+
+    // Far sidewalk on opposite side of road (matching original RC street)
+    const farSw = [
+      toScreen(-2400, 956),
+      toScreen(1600, -1044),
+      toScreen(1600, -992),
+      toScreen(-2400, 1008),
+    ];
+    isoPoly(sg, farSw, '#dfadaf');
+
+    // Isometric road along top-left (slope -0.5, snug to sidewalk & restaurant)
+    const roadPts = [
+      toScreen(-2400, 1008),
+      toScreen(1600, -992),
+      toScreen(1600, -882),
+      toScreen(-2400, 1118),
+    ];
+    isoPoly(sg, roadPts, '#95989e');
+
+    // Road center lane dashes (midpoint y = -0.5*x - 137)
+    const [r1x, r1y] = toScreen(-2400, 1063);
+    const [r2x, r2y] = toScreen(1600, -937);
+    sg.save();
+    sg.strokeStyle = 'rgba(255,255,255,0.55)';
+    sg.lineWidth = Math.max(2, 4 * vs);
+    sg.setLineDash([22 * vs, 20 * vs]);
+    sg.beginPath();
+    sg.moveTo(r1x, r1y);
+    sg.lineTo(r2x, r2y);
+    sg.stroke();
+    sg.restore();
+
+    // Road storm drains along curb
+    for (const d of WORLD_ANCHORS.drains) {
+      drawStormDrain(sg, toScreen, vs, d.x, d.y);
+    }
+
+    // Warm pink-tan isometric brick sidewalk strip & crisp curb edging
+    drawSidewalkAndCurb(sg, toScreen, vs);
+
+    // Perimeter flower bed accents anchored in world isometric coordinates
+    for (const fb of WORLD_ANCHORS.flowerBeds) {
+      drawFlowerBed(sg, toScreen, vs, fb);
+    }
+
+    // Top-right white-fenced garden bed with authentic GardenPlot sprites
+    drawGardenBed(sg, toScreen, vs);
+
+    // Outdoor brushed-metal street trash bin on upper sidewalk
+    drawOutdoorTrashBin(sg, toScreen, vs);
+
+    // Upper-middle sidewalk Ingredient Vendor Stall (IngredientsStand + IngredientSeller)
+    drawVendorStall(sg, toScreen, vs);
+
+    // Left sidewalk TV Billboard (RestaurantBillBoard + BillBoardGeneric01 + Huggable text)
+    drawTvBillboard(sg, toScreen, vs);
+
+    // Front-left lawn ON SALE yard sign (or unlocked patio)
+    drawSaleYardSign(sg, toScreen, vs);
+
+    // Real SWF trees & bushes framing bottom-left & bottom-right lawn
+    for (const tr of WORLD_ANCHORS.trees) {
+      const [tx, ty] = toScreen(tr.x, tr.y);
+      const spr = sprites[tr.key] || null;
+      const fallback = tr.key === 'greenBush' ? null : 'tree';
+      drawSwfProp(sg, spr, tx, ty, tr.scale * vs, fallback);
+    }
+  }
+
+  function drawWorld(now) {
     requestAnimationFrame(drawWorld);
     if (document.hidden || window.RC_INTRO?.isOpen?.()) return;
     if (window.RC_STREET_VIEW?.isOpen?.()) {
@@ -1028,81 +1394,36 @@
     const v = window.RCView?.view;
     const gs = window.RC_GARDEN?.state;
     const gSig = gs && Array.isArray(gs.plots) ? gs.plots.map(p => (p?.state || p?.stage || 0)).join(',') : '';
-    const extSign = window.RC_SIM?.sim?.state?.exterior?.sign || '';
-    const wKey = `${W}|${H}|${DPR}|${spritesReady?1:0}|${window.RC_MODE||''}|${v?v.x.toFixed(2):0}|${v?v.y.toFixed(2):0}|${v?v.s.toFixed(4):1}|${gSig}|${extSign}`;
-    if (wKey === lastWorldKey) return;
-    lastWorldKey = wKey;
-    g.setTransform(DPR, 0, 0, DPR, 0, 0);
-
-    // Bright original RC grass lawn
-    g.fillStyle = '#8ad146';
-    g.fillRect(0, 0, W, H);
-    if (window.RC_MODE === 'outdoor') return;
-
+    const st = window.RC_SIM?.sim?.state;
+    const extSign = st?.exterior?.sign || '';
+    const dimsSig = `${st?.width || 8}x${st?.height || 8}|${st?.outsideAreaUnlocked ? 1 : 0}`;
+    const wKey = `${W}|${H}|${DPR}|${spritesReady?1:0}|${window.RC_MODE||''}|${v?v.x.toFixed(2):0}|${v?v.y.toFixed(2):0}|${v?v.s.toFixed(4):1}|${gSig}|${extSign}|${dimsSig}`;
     const { toScreen, vs } = getViewTransform();
 
-    // Isometric road along top-left (slope -0.5, snug to sidewalk & restaurant)
-    const roadPts = [
-      toScreen(-2400, 1008),
-      toScreen(1600, -992),
-      toScreen(1600, -882),
-      toScreen(-2400, 1118),
-    ];
-    isoPoly(g, roadPts, '#95989e');
-
-    // Road center lane dashes (midpoint y = -0.5*x - 137)
-    const [r1x, r1y] = toScreen(-2400, 1063);
-    const [r2x, r2y] = toScreen(1600, -937);
-    g.save();
-    g.strokeStyle = 'rgba(255,255,255,0.55)';
-    g.lineWidth = Math.max(2, 4 * vs);
-    g.setLineDash([22 * vs, 20 * vs]);
-    g.beginPath();
-    g.moveTo(r1x, r1y);
-    g.lineTo(r2x, r2y);
-    g.stroke();
-    g.restore();
-
-    // Road storm drains along curb
-    for (const d of WORLD_ANCHORS.drains) {
-      drawStormDrain(g, toScreen, vs, d.x, d.y);
+    const staticDirty = wKey !== lastWorldKey;
+    if (staticDirty) {
+      lastWorldKey = wKey;
+      renderStaticWorld(toScreen, vs);
     }
 
-    // Warm pink-tan isometric brick sidewalk strip & crisp curb edging
-    drawSidewalkAndCurb(g, toScreen, vs);
+    // Throttle pedestrian composite to ~24fps when camera is stationary
+    const ts = now || performance.now();
+    if (!staticDirty && (ts - lastPedDraw) < 42) return;
+    lastPedDraw = ts;
 
-    // Perimeter flower bed accents anchored in world isometric coordinates
-    for (const fb of WORLD_ANCHORS.flowerBeds) {
-      drawFlowerBed(g, toScreen, vs, fb);
-    }
-
-    // Top-right white-fenced garden bed with authentic GardenPlot sprites
-    drawGardenBed(g, toScreen, vs);
-
-    // Outdoor brushed-metal street trash bin on upper sidewalk
-    drawOutdoorTrashBin(g, toScreen, vs);
-
-    // Upper-middle sidewalk Ingredient Vendor Stall (IngredientsStand + IngredientSeller)
-    drawVendorStall(g, toScreen, vs);
-
-    // Left sidewalk TV Billboard (RestaurantBillBoard + BillBoardGeneric01 + Huggable text)
-    drawTvBillboard(g, toScreen, vs);
-
-    // Front-left grass red ON SALE yard sign
-    drawSaleYardSign(g, toScreen, vs);
-
-    // Real SWF trees & bushes framing bottom-left & bottom-right lawn
-    for (const tr of WORLD_ANCHORS.trees) {
-      const [tx, ty] = toScreen(tr.x, tr.y);
-      const spr = sprites[tr.key] || null;
-      const fallback = tr.key === 'greenBush' ? null : 'tree';
-      drawSwfProp(g, spr, tx, ty, tr.scale * vs, fallback);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(staticCv, 0, 0);
+    if (window.RC_MODE !== 'outdoor') {
+      g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      updateAndDrawPedestrians(g, toScreen, vs, ts);
     }
   }
 
   window.RC_WORLD_BG = {
     hitTest,
     getScreenPoints,
+    openOutsideAreaModal,
+    closeOutsideAreaModal,
   };
 
   attachCanvasClicks();
