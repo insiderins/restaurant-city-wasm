@@ -12,8 +12,8 @@
 const TW = 10, TH = 10;
 const scene = [];
 const T = (gx, gy) => ({ x: (gx - gy) * 40, y: (gx + gy) * 20 });
-function push(cls, x, y, depth, flip = 1, frame = null) {
-  scene.push({ cls, x, y, s: 1, flip, depth, frame });
+function push(cls, x, y, depth, flip = 1, frame = null, s = 1) {
+  scene.push({ cls, x, y, s, flip, depth, frame });
 }
 
 /* bounds world asli dari __rcBox: [w, h] */
@@ -48,8 +48,8 @@ for (let gy = 0; gy < TH; gy++) {
 }
 
 /* Dinding belakang: Wall15 (Wood panel Wall — papan kayu vertikal coklat hangat, 40x136.9) */
-const WALL_DY = -116.9;
-const WALL_H = 137;
+const WALL_DY = -102;
+const WALL_H = 122;
 for (let gy = 0; gy < TH; gy++) {
   const t = T(0, gy);
   push('Wall15', t.x, t.y + WALL_DY, gy * 100 - 50, 1, 0);
@@ -60,23 +60,23 @@ for (let gx = 0; gx < TW; gx++) {
 }
 
 /* Dekor menempel di dinding (jendela, pintu, penghargaan) */
-function wallDecor(cls, side, i, up = 26) {
+function wallDecor(cls, side, i, up = 24, s = 1) {
   const t = side === 'left' ? T(0, i) : T(i, 0);
-  const w = WB[cls][0], h = WB[cls][1];
+  const w = WB[cls][0] * s, h = WB[cls][1] * s;
   const baseY = t.y + WALL_DY + WALL_H - 1 - up;
   const x = side === 'left'
     ? t.x + 20 - w / 2
     : t.x + 60 + w / 2;
-  push(cls, x, baseY - h, i * 100 - 49, side === 'left' ? 1 : -1, 0);
+  push(cls, x, baseY - h, i * 100 - 49, side === 'left' ? 1 : -1, 0, s);
 }
 
-/* Dinding kiri: 1 pintu putih (Door7) di gy=4 diapit 2 jendela kecil (WindowInside11) */
-wallDecor('WindowInside11', 'left', 2, 34);
-wallDecor('Door7', 'left', 4, -8);
-wallDecor('WindowInside11', 'left', 7, 34);
+/* Dinding kiri: 1 pintu putih (Door7) di gy=4 skala proporsional diapit 2 jendela kecil (WindowInside11) */
+wallDecor('WindowInside11', 'left', 2, 28, 0.94);
+wallDecor('Door7', 'left', 4, -7, 0.78);
+wallDecor('WindowInside11', 'left', 7, 28, 0.94);
 
 /* Dinding kanan: 1 bingkai penghargaan emas (AwardRatingGold) */
-wallDecor('AwardRatingGold', 'right', 2, 46);
+wallDecor('AwardRatingGold', 'right', 2, 36, 0.94);
 
 /* Dekor lantai menempel rapi di dinding kanan (pohon topiary, menu holder, kotak surat merah) */
 function place(cls, gx, gy, dx = 0, dy = 0, bias = 25) {

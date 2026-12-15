@@ -264,6 +264,15 @@
         if (stove) s.faceDir = isoDir(stove.x - s.rx, stove.y - s.ry, s.faceDir);
         s.mode = 'work';
       } else {
+        // Standby di samping kompor: tetap menghadap kompor terdekat
+        let nearStove = null, bestD = 2.5;
+        for (const it of itemsById.values()) {
+          if (/^Stove|Oven|Grill/i.test(it.name || '')) {
+            const d = Math.hypot(it.x - s.rx, it.y - s.ry);
+            if (d < bestD) { bestD = d; nearStove = it; }
+          }
+        }
+        if (nearStove) s.faceDir = isoDir(nearStove.x - s.rx, nearStove.y - s.ry, s.faceDir);
         s.mode = 'idle';
       }
     }
@@ -383,11 +392,11 @@
       const p = project(art.x, art.y);
       if (!p) return;
       const k = Math.max(0.35, Math.min(2.2, p.k));
-      const w = 72 * k, h = 72 * k;
+      const w = 98 * k, h = 98 * k;
       const po = pose(st, k, h);
       const fx = p.x, fy = p.y - po.bobY;
 
-      shadow(p.x, p.y, k, po.shadow);
+      shadow(p.x, p.y, k * 1.15, po.shadow);
 
       let drew = false;
       if (av && av.composer) {

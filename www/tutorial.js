@@ -409,8 +409,7 @@
     root.hidden = false;
     // Tutorial asli menyembunyikan sebagian HUD & mengosongkan staf saat mulai.
     document.body.classList.add('rc-tut-on');
-    const s = simState();
-    if (s && !done('Tutorial3')) s.staff.length = 0;
+    // Biarkan staf awal tetap standby di restoran agar chef langsung siap di kompor.
     try {
       await new T1().run();
     } catch (e) {
