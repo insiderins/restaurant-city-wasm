@@ -36,14 +36,14 @@ export const FURNITURE_PRICE={chair:60,table:90,stove:150,decor:40,anim:70};
  * furniture-panel.js), jadi ini model turunan yang dinyatakan terbuka:
  * dibeli sekali per kelas lalu seterusnya gratis. */
 export const SKIN_PRICE={wall:120,floor:80,window:150};
-const SKIN_DEFAULT={wall:'Wall15',floor:'FloorTile4',window:'WindowInside11'};
+const SKIN_DEFAULT={wall:'Wall13',floor:'FloorTile4',window:'WindowInside11'};
 export function furniturePrice(name){
   const n=String(name||''), k=kind(n), m=n.match(/(\d+)x(\d+)/i);
   const tiles=m?Math.max(1,Math.min(16,Number(m[1])||1))*Math.max(1,Math.min(16,Number(m[2])||1)):1;
   return Math.round((FURNITURE_PRICE[k]||FURNITURE_PRICE.decor)*tiles);
 }
 export function footprint(item){const match=item.name?.match(/(\d+)x(\d+)/i);const w=match?Math.min(16,Number(match[1])):1;const h=match?Math.min(16,Number(match[2])):1;const cells=[];for(let x=0;x<Math.max(1,w);x++)for(let y=0;y<Math.max(1,h);y++){let dx=x,dy=y;for(let r=0;r<((item.rotation||0)%4+4)%4;r++)[dx,dy]=[-dy,dx];cells.push({x:item.x+dx,y:item.y+dy});}return cells;}
-export function newGame(){return {version:SAVE_VERSION,name:'My Restaurant',width:10,height:10,coins:1000,points:0,gpRaw:0,level:1,popularity:20,time:0,spawn:0.5,nextId:30,open:true,menu:['Tomato and Basil Soup'],recipes:{'Tomato and Basil Soup':2,'Garden Salad':2},ingredients:{Tomato:3,Salad:2,Egg:2},inventory:[],items:[{id:1,name:'Bench',x:2,y:4,rotation:0},{id:2,name:'WhiteTable1x1',x:3,y:4,rotation:0},{id:3,name:'Bench',x:4,y:4,rotation:0},{id:4,name:'Chair01',x:2,y:3,rotation:0},{id:5,name:'Chair01',x:3,y:3,rotation:0},{id:6,name:'Chair01',x:4,y:3,rotation:0},{id:7,name:'Chair01',x:3,y:5,rotation:1},{id:8,name:'Bench',x:3,y:1,rotation:0},{id:9,name:'WhiteTable1x1',x:4,y:1,rotation:0},{id:10,name:'Bench',x:1,y:6,rotation:0},{id:11,name:'Chair01',x:2,y:1,rotation:1},{id:12,name:'Chair01',x:4,y:2,rotation:0},{id:13,name:'Chair01',x:5,y:1,rotation:0},{id:14,name:'Bench',x:5,y:6,rotation:0},{id:15,name:'Bench',x:6,y:6,rotation:0},{id:16,name:'Chair01',x:5,y:5,rotation:0},{id:17,name:'Chair01',x:6,y:5,rotation:0},{id:18,name:'Stove01',x:8,y:2,rotation:0},{id:19,name:'Stove01',x:8,y:4,rotation:0}],staff:[{id:20,name:'Akira',role:'cook',energy:100,stamina:100,x:7,y:2,path:[],job:null},{id:21,name:'Agustina',role:'waiter',energy:100,stamina:100,x:5,y:3,path:[],job:null},{id:22,name:'Insider',role:'cook',energy:100,stamina:100,x:7,y:4,path:[],job:null}],customers:[],served:0,missed:0,stats:{cooked:0,earned:0},floor:'FloorTile4',wall:'Wall15',skin:{...SKIN_DEFAULT},skinOwned:Object.keys(SKIN_DEFAULT).map(k=>k+':'+SKIN_DEFAULT[k])};}
+export function newGame(){return {version:SAVE_VERSION,name:'My Restaurant',width:10,height:10,coins:1000,points:0,gpRaw:0,level:1,popularity:20,time:0,spawn:0.5,nextId:30,open:true,menu:['Tomato and Basil Soup'],recipes:{'Tomato and Basil Soup':2,'Garden Salad':2},ingredients:{Tomato:3,Salad:2,Egg:2},inventory:[],items:[{id:1,name:'Bench',x:2,y:4,rotation:0},{id:2,name:'WhiteTable1x1',x:3,y:4,rotation:0},{id:3,name:'Bench',x:4,y:4,rotation:0},{id:4,name:'Chair01',x:2,y:3,rotation:0},{id:5,name:'Chair01',x:3,y:3,rotation:0},{id:6,name:'Chair01',x:4,y:3,rotation:0},{id:7,name:'Chair01',x:3,y:5,rotation:1},{id:8,name:'Bench',x:3,y:1,rotation:0},{id:9,name:'WhiteTable1x1',x:4,y:1,rotation:0},{id:10,name:'Bench',x:1,y:6,rotation:0},{id:11,name:'Chair01',x:2,y:1,rotation:1},{id:12,name:'Chair01',x:4,y:2,rotation:0},{id:13,name:'Chair01',x:5,y:1,rotation:0},{id:14,name:'Bench',x:5,y:6,rotation:0},{id:15,name:'Bench',x:6,y:6,rotation:0},{id:16,name:'Chair01',x:5,y:5,rotation:0},{id:17,name:'Chair01',x:6,y:5,rotation:0},{id:18,name:'Stove01',x:7,y:2,rotation:0},{id:19,name:'Stove01',x:7,y:4,rotation:0}],staff:[{id:20,name:'Akira',role:'cook',energy:100,stamina:100,x:8,y:2,path:[],job:null},{id:21,name:'Agustina',role:'waiter',energy:100,stamina:100,x:5,y:3,path:[],job:null},{id:22,name:'Insider',role:'cook',energy:100,stamina:100,x:8,y:4,path:[],job:null}],customers:[],served:0,missed:0,stats:{cooked:0,earned:0},floor:'FloorTile4',wall:'Wall13',skin:{...SKIN_DEFAULT},skinOwned:Object.keys(SKIN_DEFAULT).map(k=>k+':'+SKIN_DEFAULT[k])};}
 export class Simulation{
  constructor(state=newGame(),options={}){
   this.state=state;
@@ -92,6 +92,7 @@ export class Simulation{
  occupied(x,y,except=null){const ids=this.occupancyGrid().get(key(x,y));return !!ids&&(except===null||ids.size>1||!ids.has(except));}
  walkable(x,y){return this.inside(x,y)&&!this.occupied(x,y);}
  neighbors(p){const result=new Map();for(const cell of p.name?footprint(p):[p])for(const [x,y] of directions){const v={x:cell.x+x,y:cell.y+y};if(this.walkable(v.x,v.y))result.set(key(v.x,v.y),v);}return [...result.values()];}
+ stoveStandGoals(stove){const rot=(((stove.rotation||0)%4)+4)%4;const flip=(rot===1||rot===2)?-1:1;const mat={x:stove.x+(flip===1?1:0),y:stove.y+(flip===-1?1:0)};if(this.walkable(mat.x,mat.y))return [mat];return this.neighbors(stove);}
  path(start,goal){const w=this.state.width,h=this.state.height,n=w*h;if(!this.inside(start.x,start.y)||!this.inside(goal.x,goal.y))return null;const first=start.y*w+start.x,last=goal.y*w+goal.x;if(first===last)return [];if(this.occupied(goal.x,goal.y))return null;const blocked=new Uint8Array(n);for(const item of this.state.items)for(const p of footprint(item))if(this.inside(p.x,p.y))blocked[p.y*w+p.x]=1;const prev=new Int32Array(n);prev.fill(-1);const queue=new Int32Array(n);let head=0,tail=1;queue[0]=first;prev[first]=first;while(head<tail){const a=queue[head++];if(a===last){const out=[];let k=last;while(k!==first){out.push({x:k%w,y:Math.floor(k/w)});k=prev[k];}return out.reverse();}const x=a%w,y=Math.floor(a/w);for(const [dx,dy] of directions){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const b=ny*w+nx;if(blocked[b]||prev[b]!==-1)continue;prev[b]=a;queue[tail++]=b;}}return null;}
  route(actor,target,adjacent=false){const goals=adjacent?this.neighbors(target):[target];let best=null;for(const goal of goals){const p=this.path(actor,goal);if(p!==null&&(best===null||p.length<best.length))best=p;}if(best===null)return false;actor.path=best;return true;}
  move(actor){if(!actor.path?.length)return true;const next=actor.path.shift();actor.x=next.x;actor.y=next.y;return actor.path.length===0;}
@@ -158,7 +159,7 @@ export class Simulation{
    if(a.role==='cook'){
     if(a.path&&a.path.length){this.move(a);return;}
     const stoves=s.items.filter(it=>kind(it.name)==='stove');
-    const atStove=stoves.some(st=>footprint(st).some(p=>distance(a,p)===1));
+    const atStove=stoves.some(st=>this.stoveStandGoals(st).some(g=>g.x===a.x&&g.y===a.y));
     if(!atStove&&stoves.length){
      const taken=new Set();
      for(const v of s.staff){
@@ -168,7 +169,7 @@ export class Simulation{
      }
      let bestPath=null;
      for(const st of stoves){
-      for(const g of this.neighbors(st)){
+      for(const g of this.stoveStandGoals(st)){
        if(taken.has(key(g.x,g.y)))continue;
        const p=this.path(a,g);
        if(p!==null&&(bestPath===null||p.length<bestPath.length))bestPath=p;
@@ -184,7 +185,7 @@ export class Simulation{
    let best=null,bestPath=null;
    for(const stove of s.items){
     if(kind(stove.name)!=='stove'||reserved.has(stove.id))continue;
-    for(const goal of this.neighbors(stove)){
+    for(const goal of this.stoveStandGoals(stove)){
      const p=this.path(a,goal);
      if(p!==null&&(bestPath===null||p.length<bestPath.length)){best=stove;bestPath=p;}
     }

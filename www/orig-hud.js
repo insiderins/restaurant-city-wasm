@@ -44,6 +44,12 @@
   let staffPage = 0;
   let sp = {};
 
+  // Top-left system toggle state
+  let musicOn = true;
+  let qualityIdx = 2; // 2=High, 1=Med, 0=Low
+  const QUALITY_LABELS = ['LOW', 'MED', 'HIGH'];
+  let saveFlashUntil = 0;
+
   // Interactive zoom slider state
   let zoomTrack = null; // { x, y, top, bottom }
   let zoomDragging = false;
@@ -107,12 +113,14 @@
     if (!window.RC_SWF) return false;
     await window.RC_SWF.ensureLibs(['game_asset']);
     const S = window.RC_SWF;
-    const [popIcon, zoomPanel, zoomLever, btnGift, btnFull] = await Promise.all([
+    const [popIcon, zoomPanel, zoomLever, btnGift, btnFull, btnAwardsImg, btnFolderImg] = await Promise.all([
       S.loadImg('assets/ui/PopularityUiIcon.png'),
       S.loadImg('assets/ui/ZoomPanel.png'),
       S.loadImg('assets/ui/ZoomLever.png'),
       S.loadImg('assets/ui/ButtonIngredientGift.png'),
       S.loadImg('assets/ui/ButtonFullscreen.png'),
+      S.loadImg('assets/ui/ButtonAwards.png'),
+      S.loadImg('assets/ui/ButtonFolder.png'),
     ]);
     sp = {
       cashIcon: S.sprite('CashIcon', 0, 1.0),
@@ -126,21 +134,24 @@
       empUnlock: S.sprite('EmployeeContainerUnlock', 0, 0.95),
       empEmpty: S.sprite('EmptyEmployeeContainerButton2', 0, 0.95),
       lock: S.sprite('LockAsset3', 0, 0.9),
-      clock: S.sprite('Clock', 0, 0.8),
-      roleChef: S.sprite('game_asset_fla.ButtonChef_552', 0, 0.9),
-      roleWaiter: S.sprite('game_asset_fla.ButtonWaitor_549', 0, 0.9),
-      roleCleaner: S.sprite('game_asset_fla.ButtonCleaner_558', 0, 0.9),
-      roleRest: S.sprite('ButtonNoJob', 0, 0.9),
+      clock: S.sprite('Clock', 0, 0.85),
+      roleChef: S.sprite('game_asset_fla.ButtonChef_552', 0, 0.95),
+      roleWaiter: S.sprite('game_asset_fla.ButtonWaitor_549', 0, 0.95),
+      roleCleaner: S.sprite('game_asset_fla.ButtonCleaner_558', 0, 0.95),
+      roleRest: S.sprite('ButtonNoJob', 0, 0.95),
       btnStreet: S.sprite('game_asset:492', 0, 0.95),
       btnDecor: S.sprite('game_asset:605', 0, 0.95),
       btnAvatar: S.sprite('game_asset:481', 0, 0.95),
       btnMenu: S.sprite('game_asset:2508', 0, 0.95),
       btnMarket: S.sprite('game_asset:518', 0, 0.95),
       btnMsg: S.sprite('UnReadMail', 0, 0.95),
+      btnFolder: S.sprite('ButtonFolder', 0, 0.95) || btnFolderImg,
       btnHire: S.sprite('SearchIcon', 0, 0.95),
       btnPhoto: S.sprite('game_asset:588', 0, 0.95),
       btnGift,
+      btnRibbon: S.sprite('ButtonAwards', 0, 0.95) || btnAwardsImg,
       btnMusic: S.sprite('game_asset:479', 0, 0.85),
+      btnSave: S.sprite('SaveIcon', 0, 0.85),
       btnFull,
     };
     ready = true;
@@ -192,6 +203,72 @@
     }
   }
 
+  function drawSysBtn(ctx, cx, cy, size, opts) {
+    const { bg = '#ffffff', border = '#5a5046', hovered = false } = opts || {};
+    const s = hovered ? size * 1.08 : size;
+    const half = s / 2;
+    ctx.save();
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(cx - half, cy - half, s, s, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSlash(ctx, cx, cy, size) {
+    const r = size * 0.36;
+    ctx.save();
+    ctx.strokeStyle = '#d9322c';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - r, cy - r);
+    ctx.lineTo(cx + r, cy + r);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSaleBadge(ctx, S, cx, cy, sc) {
+    // Crisp pink-red "Sale!" Huggable badge on Ingredient Market icon (like original RC)
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.04);
+    S.text(ctx, 'Sale!', 0, 0, {
+      size: Math.max(10, Math.round(14 * sc)),
+      color: '#f02b5b',
+      stroke: '#3a0a16',
+      strokeWidth: Math.max(2.6, 3.4 * sc),
+    });
+    ctx.restore();
+  }
+
+  function drawDockSwirl(ctx, x, y, sc, flip) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (flip) ctx.scale(-1, 1);
+    ctx.strokeStyle = 'rgba(205, 205, 205, 0.85)';
+    ctx.lineWidth = 2.5 * sc;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(6 * sc, -14 * sc, 24 * sc, -14 * sc, 24 * sc, 0);
+    ctx.bezierCurveTo(24 * sc, 10 * sc, 12 * sc, 12 * sc, 10 * sc, 4 * sc);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function getUnreadMailCount() {
+    if (window.RC_INBOX && typeof window.RC_INBOX.unreadCount === 'function') {
+      return window.RC_INBOX.unreadCount();
+    }
+    const el = document.getElementById('rc-mail-n');
+    const n = el ? parseInt(el.textContent || '0', 10) : 0;
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
   function render() {
     requestAnimationFrame(render);
     if (!active || !ready) return;
@@ -219,40 +296,150 @@
     const sim = window.RC_SIM?.sim;
     const st = sim?.state || { coins: 1015, cash: 0, points: 1, level: 1, popularity: 20.1, staff: [] };
 
-    // 1. Top-left: Coins (CashIcon) + Fish Cash (141) + System buttons
-    if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 34, 24, 0.9, 0.9);
-    S.text(g, String(Math.floor(st.coins ?? 0)), 62, 24, { size: 16, align: 'left' });
+    // 1. Top-left 5 system buttons (Sound, Music, Quality, Fullscreen, Save) tucked on far-left margin
+    const sysX = 18;
+    const sysSize = 21;
+    const sysGap = 25;
+    const sysY0 = 18;
 
-    if (sp.pfCash) S.drawCenter(g, sp.pfCash, 154, 24, 0.95, 0.95);
-    S.text(g, String(st.cash ?? 0), 174, 24, { size: 16, align: 'left' });
-    addHit(134, 8, 70, 34, 'cash', 'Cash Shop', () => {
-      if (window.RC_CASH && typeof window.RC_CASH.open === 'function') {
-        const res = window.RC_CASH.open({
-          fallback: () => {
-            if (window.RC_FURN?.open) window.RC_FURN.open('cash');
-          }
-        });
-        Promise.resolve(res).then((ok) => {
-          if (ok === false && window.RC_FURN?.open) window.RC_FURN.open('cash');
-        }).catch(() => {
-          if (window.RC_FURN?.open) window.RC_FURN.open('cash');
-        });
-      } else if (window.RC_FURN?.open) {
-        window.RC_FURN.open('cash');
+    // 1a. Sound (SFX / master mute)
+    {
+      const y = sysY0;
+      const muted = window.RC_AUDIO && window.RC_AUDIO.enabled === false;
+      drawSysBtn(g, sysX, y, sysSize, { hovered: hoverId === 'sys_sound' });
+      g.save();
+      g.fillStyle = '#4a3d33';
+      g.beginPath();
+      g.moveTo(sysX - 6, y - 3);
+      g.lineTo(sysX - 2, y - 3);
+      g.lineTo(sysX + 2, y - 6);
+      g.lineTo(sysX + 2, y + 6);
+      g.lineTo(sysX - 2, y + 3);
+      g.lineTo(sysX - 6, y + 3);
+      g.closePath();
+      g.fill();
+      if (!muted) {
+        g.strokeStyle = '#4a3d33';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.arc(sysX + 2, y, 4.2, -0.7, 0.7);
+        g.stroke();
       }
-    });
-
-    if (sp.btnMusic) {
-      S.drawCenter(g, sp.btnMusic, 22, 62, 0.72, 0.72);
-      addHit(8, 48, 28, 28, 'sys_music', 'Music', () => callAction('RC_AUDIO', ['toggleMute']));
+      g.restore();
+      if (muted) drawSlash(g, sysX, y, sysSize);
+      addHit(sysX - 12, y - 12, 24, 24, 'sys_sound', 'Sound', () => callAction('RC_AUDIO', ['toggleMute']));
     }
-    if (sp.btnFull) {
-      S.drawCenter(g, sp.btnFull, 22, 92, 0.85, 0.85);
-      addHit(8, 78, 28, 28, 'sys_full', 'Fullscreen', () => {
+
+    // 1b. Music
+    {
+      const y = sysY0 + sysGap;
+      drawSysBtn(g, sysX, y, sysSize, { hovered: hoverId === 'sys_music' });
+      g.save();
+      g.strokeStyle = '#4a3d33';
+      g.fillStyle = '#4a3d33';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(sysX - 2, y + 4);
+      g.lineTo(sysX - 2, y - 5);
+      g.lineTo(sysX + 5, y - 6.5);
+      g.lineTo(sysX + 5, y + 2.5);
+      g.stroke();
+      g.beginPath();
+      g.arc(sysX - 4, y + 4.5, 2.2, 0, Math.PI * 2);
+      g.arc(sysX + 3, y + 3, 2.2, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+      if (!musicOn) drawSlash(g, sysX, y, sysSize);
+      addHit(sysX - 12, y - 12, 24, 24, 'sys_music', 'Music', () => {
+        musicOn = !musicOn;
+        if (window.RC_AUDIO) {
+          if (!musicOn && typeof window.RC_AUDIO.stopMusic === 'function') window.RC_AUDIO.stopMusic();
+          else if (musicOn && typeof window.RC_AUDIO.music === 'function') window.RC_AUDIO.music();
+        }
+      });
+    }
+
+    // 1c. Quality (diamond icon)
+    {
+      const y = sysY0 + sysGap * 2;
+      const qBg = qualityIdx === 2 ? '#ffffff' : qualityIdx === 1 ? '#fff4d6' : '#e6e6e6';
+      drawSysBtn(g, sysX, y, sysSize, { bg: qBg, hovered: hoverId === 'sys_quality' });
+      g.save();
+      g.strokeStyle = '#4a3d33';
+      g.fillStyle = qualityIdx === 2 ? '#4a3d33' : qualityIdx === 1 ? '#c77c1a' : '#888888';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(sysX, y - 6.5);
+      g.lineTo(sysX + 6.5, y);
+      g.lineTo(sysX, y + 6.5);
+      g.lineTo(sysX - 6.5, y);
+      g.closePath();
+      g.stroke();
+      g.beginPath();
+      g.arc(sysX, y, 2.3, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+      addHit(sysX - 12, y - 12, 24, 24, 'sys_quality', `Quality: ${QUALITY_LABELS[qualityIdx]}`, () => {
+        qualityIdx = (qualityIdx + 2) % 3;
+        window.RC_QUALITY = QUALITY_LABELS[qualityIdx].toLowerCase();
+      });
+    }
+
+    // 1d. Fullscreen (red square)
+    {
+      const y = sysY0 + sysGap * 3;
+      const hs = hoverId === 'sys_full' ? 0.92 : 0.84;
+      if (sp.btnFull) {
+        S.drawCenter(g, sp.btnFull, sysX, y, hs, hs);
+      } else {
+        drawSysBtn(g, sysX, y, sysSize, { bg: '#d93c35', border: '#6b1c18', hovered: hoverId === 'sys_full' });
+      }
+      addHit(sysX - 12, y - 12, 24, 24, 'sys_full', 'Fullscreen', () => {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
         else document.exitFullscreen?.();
       });
     }
+
+    // 1e. Save (red square + SaveIcon SWF sprite)
+    {
+      const y = sysY0 + sysGap * 4;
+      drawSysBtn(g, sysX, y, sysSize, { bg: '#d93c35', border: '#6b1c18', hovered: hoverId === 'sys_save' });
+      if (sp.btnSave) {
+        S.drawFit(g, sp.btnSave, sysX, y, 16, 16);
+      } else {
+        g.save();
+        g.fillStyle = '#ffffff';
+        g.fillRect(sysX - 5, y - 6, 10, 4);
+        g.fillRect(sysX - 5, y + 1, 10, 5);
+        g.restore();
+      }
+      if (performance.now() < saveFlashUntil) {
+        S.text(g, 'Saved!', sysX + 18, y + 1, { size: 12, align: 'left', color: '#ffe36e' });
+      }
+      addHit(sysX - 12, y - 12, 24, 24, 'sys_save', 'Save', () => {
+        try { window.RC_SIM?.save?.(); } catch (e) {}
+        try { localStorage.setItem('rc.savedAt', String(Date.now())); } catch (e) {}
+        saveFlashUntil = performance.now() + 1600;
+      });
+    }
+
+    // 1f. Top-left wallet: Coins (CashIcon) + Fish Cash (game_asset:141) cleanly to the right of system stack
+    if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 60, 24, 0.9, 0.9);
+    S.text(g, String(Math.floor(st.coins ?? 0)), 86, 24, { size: 16, align: 'left' });
+
+    if (sp.pfCash) S.drawCenter(g, sp.pfCash, 174, 24, 0.95, 0.95);
+    S.text(g, String(st.cash ?? 0), 194, 24, { size: 16, align: 'left' });
+    addHit(154, 8, 72, 34, 'cash', 'Cash Shop', () => {
+      const openFurnCash = () => { if (window.RC_FURN?.open) window.RC_FURN.open('cash'); };
+      if (window.RC_CASH && typeof window.RC_CASH.open === 'function') {
+        const res = window.RC_CASH.open(openFurnCash);
+        Promise.resolve(res).then((ok) => {
+          if (ok === false && !document.querySelector('dialog[open]')) openFurnCash();
+        }).catch(openFurnCash);
+      } else {
+        openFurnCash();
+      }
+    });
 
     // 2. Top-center: Clean Level & XP Bar (grounded in sim.levelInfo())
     const cx = W / 2;
@@ -261,11 +448,11 @@
     const rawPct = li ? li.progress : (((st.points || 0) % 100) / 100);
     const pct = Math.min(1, Math.max(0, Number.isFinite(rawPct) ? rawPct : 0));
     g.save();
-    g.fillStyle = '#3b2410';
+    g.fillStyle = '#2d241c';
     g.beginPath();
     g.roundRect(barLeft - 2, barTop - 2, barLen + 4, barHt + 4, 10);
     g.fill();
-    g.fillStyle = '#f8f6f0';
+    g.fillStyle = '#473a2f';
     g.beginPath();
     g.roundRect(barLeft, barTop, barLen, barHt, 8);
     g.fill();
@@ -293,7 +480,24 @@
     S.text(g, `${pop} / 50`, W - 46, 24, { size: 15 });
     addHit(W - 125, 6, 118, 36, 'pop', 'Popularity', () => callAction('RC_INFO', ['toggle', 'open']));
 
-    // 4. Right-middle: Interactive Zoom Panel (click +/- or drag lever)
+    // 4. Left-edge Gift & Ribbon buttons (cleanly tucked at far-left edge below system stack, clear of wall & dock)
+    const leftEdgeX = 28;
+    const giftY = Math.max(166, Math.min(H - 270, Math.round(H * 0.30)));
+    if (sp.btnGift) {
+      const gs = hoverId === 'gift' ? 0.96 : 0.86;
+      S.drawFit(g, sp.btnGift, leftEdgeX, giftY, 44 * gs, 44 * gs);
+      addHit(leftEdgeX - 22, giftY - 22, 44, 44, 'gift', 'Gift', () => callAction('RC_GIFT', ['toggle', 'open']));
+    }
+    const ribbonY = giftY + 56;
+    if (sp.btnRibbon) {
+      const rs = hoverId === 'ribbon' ? 0.96 : 0.86;
+      S.drawFit(g, sp.btnRibbon, leftEdgeX, ribbonY, 44 * rs, 44 * rs);
+      addHit(leftEdgeX - 22, ribbonY - 22, 44, 44, 'ribbon', 'Awards', () => {
+        if (window.RC_INBOX?.open) window.RC_INBOX.open('ribbon');
+      });
+    }
+
+    // 5. Right-middle: Interactive Zoom Panel (click +/- or drag lever)
     const zx = W - 26, zy = H * 0.48;
     const { min: zMin, max: zMax } = zoomBounds();
     zoomTrack = { x: zx, y: zy, top: zy - 22, bottom: zy + 22 };
@@ -315,7 +519,7 @@
     // Hide bottom dock when Decorate shop is open
     if (window.RC_FURN?.isOpen?.()) return;
 
-    // 5. Bottom-center: EmployeeBar2 (760x178)
+    // 6. Bottom-center: EmployeeBar2 (760x178)
     const scale = Math.min(1.02, Math.max(0.62, (W - 24) / 760));
     const barW = 760 * scale;
     const barH = 176 * scale;
@@ -332,17 +536,25 @@
     g.stroke();
     g.restore();
 
-    // Top-rim Action Buttons (left group: Street, Decorate, Outfit, Menu, Market; right group: Messages, Hire, Photo, Gift)
+    // Subtle ornamental swirls on left/right corners of dock (like original RC)
+    drawDockSwirl(g, bx + 14 * scale, by + 34 * scale, scale, false);
+    drawDockSwirl(g, bx + barW - 14 * scale, by + 34 * scale, scale, true);
+
+    // Top-rim Action Buttons (left: Street, Decorate, Outfit, Menu, Market+Sale!; right: Messages+badge, Folder, Photo)
     const dockBtns = [
       { id: 'street', spr: sp.btnStreet, x: 46, tip: 'Street', fn: () => callAction('RC_STREET_VIEW', ['open', 'toggle']) },
       { id: 'decor', spr: sp.btnDecor, x: 102, tip: 'Decorate', fn: () => callAction('RC_FURN', ['toggle', 'open']) },
       { id: 'avatar', spr: sp.btnAvatar, x: 156, tip: 'Outfit', fn: () => callAction('RC_WARDROBE', ['toggle', 'open']) },
       { id: 'menu', spr: sp.btnMenu, x: 210, tip: 'Menu', fn: () => callAction('RC_MENU', ['toggle', 'open']) },
-      { id: 'market', spr: sp.btnMarket, x: 266, tip: 'Market', fn: () => callAction('RC_SHOP', ['toggle', 'open']) },
-      { id: 'msg', spr: sp.btnMsg, x: 526, tip: 'Messages', fn: () => callAction('RC_INBOX', ['toggle', 'open']) },
-      { id: 'hire', spr: sp.btnHire, x: 582, tip: 'Hire', fn: () => callAction('RC_STAFF_PANEL', ['toggle', 'open']) },
-      { id: 'photo', spr: sp.btnPhoto, x: 638, tip: 'Photo', fn: () => callAction('RC_PHOTO', ['toggle', 'open']) },
-      { id: 'gift', spr: sp.btnGift, x: 696, tip: 'Gift', fn: () => callAction('RC_GIFT', ['toggle', 'open']) },
+      { id: 'market', spr: sp.btnMarket, x: 266, tip: 'Ingredient Market', sale: true, fn: () => callAction('RC_SHOP', ['toggle', 'open']) },
+      { id: 'msg', spr: sp.btnMsg, x: 564, tip: 'Inbox', mailBadge: true, fn: () => {
+        if (window.RC_INBOX?.isOpen?.()) window.RC_INBOX.close();
+        else if (window.RC_INBOX?.open) window.RC_INBOX.open('mail');
+      } },
+      { id: 'folder', spr: sp.btnFolder || sp.btnHire, x: 626, tip: 'Album', fn: () => {
+        if (window.RC_INBOX?.open) window.RC_INBOX.open('album');
+      } },
+      { id: 'photo', spr: sp.btnPhoto, x: 690, tip: 'Photo', fn: () => callAction('RC_PHOTO', ['toggle', 'open']) },
     ];
     for (const b of dockBtns) {
       if (!b.spr) continue;
@@ -350,6 +562,20 @@
       const sy = by - 6 * scale;
       const hs = hoverId === b.id ? scale * 0.92 : scale * 0.82;
       S.drawCenter(g, b.spr, sx, sy, hs, hs);
+      if (b.sale) {
+        drawSaleBadge(g, S, sx, sy + 18 * scale, scale);
+      }
+      if (b.mailBadge) {
+        const unread = getUnreadMailCount();
+        if (unread > 0) {
+          S.text(g, String(unread), sx + 18 * scale, sy + 11 * scale, {
+            size: Math.max(10, Math.round(13 * scale)),
+            color: '#ffffff',
+            stroke: '#2b1e10',
+            strokeWidth: Math.max(2.4, 3.2 * scale),
+          });
+        }
+      }
       addHit(sx - 24 * scale, sy - 24 * scale, 48 * scale, 48 * scale, b.id, b.tip, b.fn);
     }
 
@@ -369,26 +595,6 @@
       });
     }
 
-    // Red "ON SALE" mini sign above top-left of dock (like original RC)
-    {
-      const ox = bx + 20 * scale, oy = by - 36 * scale;
-      g.save();
-      g.translate(ox, oy);
-      g.rotate(-0.08);
-      g.fillStyle = '#8b3a2b';
-      g.fillRect(-3 * scale, 16 * scale, 6 * scale, 22 * scale);
-      g.fillStyle = '#d9362b';
-      g.strokeStyle = '#7d1b14';
-      g.lineWidth = 2 * scale;
-      g.beginPath();
-      g.roundRect(-24 * scale, -14 * scale, 48 * scale, 32 * scale, 4 * scale);
-      g.fill();
-      g.stroke();
-      g.restore();
-      S.text(g, 'ON', ox, oy - 4 * scale, { size: Math.round(11 * scale), color: '#ffffff' });
-      S.text(g, 'SALE', ox, oy + 8 * scale, { size: Math.round(11 * scale), color: '#ffe36e' });
-    }
-
     // 7 Employee / Locked Slots
     const slotXs = [95, 190, 285, 380, 475, 570, 665];
     const staff = st.staff || [];
@@ -403,74 +609,135 @@
       const reqLvl = UNLOCK_LEVELS[slotIdx] || 14;
 
       if (emp) {
-        // Clean employee card frame with role-colored tint & watermark (like original RC)
+        // Role-tinted employee card frame (matching original RC)
         const rKey = (emp.role || 'waiter').toLowerCase();
         const isCook = rKey === 'cook' || rKey === 'chef';
         const isClean = rKey === 'cleaner' || rKey === 'janitor';
         const isRest = rKey === 'rest' || rKey === 'idle' || rKey === 'none';
-        const tint = isCook ? '#d8eef8' : isClean ? '#f5e2a8' : isRest ? '#ece6f4' : '#e2f0df';
+        const tint = isCook ? '#d4edf7' : isClean ? '#f0db95' : isRest ? '#eae4f2' : '#d8efd4';
+
         g.save();
         g.fillStyle = tint;
-        g.strokeStyle = '#6c6c6c';
-        g.lineWidth = 1.5;
+        g.strokeStyle = hoverId === `emp_${slotIdx}` ? '#3a2b1c' : '#5e5e5e';
+        g.lineWidth = hoverId === `emp_${slotIdx}` ? 2.2 : 1.5;
         g.beginPath();
-        g.roundRect(sx - cardW / 2, cardTop, cardW, cardH, 6 * scale);
+        g.roundRect(sx - cardW / 2, cardTop, cardW, cardH, 4 * scale);
         g.fill();
         g.stroke();
 
-        // White square portrait frame at top
-        const pfSize = 44 * scale;
-        g.fillStyle = '#ffffff';
-        g.strokeStyle = '#7c8a92';
-        g.fillRect(sx - pfSize / 2, cardTop + 6 * scale, pfSize, pfSize);
-        g.strokeRect(sx - pfSize / 2, cardTop + 6 * scale, pfSize, pfSize);
-        g.restore();
-
-        drawAvatarThumb(g, emp, slotIdx, sx, cardTop + 28 * scale, 38 * scale, true);
-
-        // Clock icon + timer cleanly below portrait (sim.mjs stores energy 0..100)
-        if (sp.clock) S.drawCenter(g, sp.clock, sx - 26 * scale, cardTop + 56 * scale, scale * 0.52, scale * 0.52);
-        const energyPct = Math.max(0, Math.min(100, Number(emp.energy ?? emp.stamina ?? 100)));
-        const timerSec = Math.round((energyPct / 100) * 14400);
-        S.text(g, S.formatTime(timerSec), sx + 6 * scale, cardTop + 62 * scale, { size: Math.round(11 * scale) });
-
-        // Soft role icon watermark behind standing avatar
+        // Large prominent role watermark behind standing avatar (clipped to card)
+        g.save();
+        g.beginPath();
+        g.roundRect(sx - cardW / 2 + 1, cardTop + 1, cardW - 2, cardH - 2, 3 * scale);
+        g.clip();
         const rSpr = isCook ? sp.roleChef : isClean ? sp.roleCleaner : isRest ? sp.roleRest : sp.roleWaiter;
         if (rSpr) {
-          g.save();
-          g.globalAlpha = 0.42;
-          S.drawFit(g, rSpr, sx, cardTop + 102 * scale, 52 * scale, 52 * scale);
-          g.restore();
+          g.globalAlpha = 0.78;
+          S.drawFit(g, rSpr, sx, cardTop + 98 * scale, 78 * scale, 68 * scale);
         }
-        // Full avatar standing at bottom of card
-        drawAvatarThumb(g, emp, slotIdx, sx, cardTop + 102 * scale, 52 * scale, false);
-        S.text(g, emp.name || 'Chef', sx, cardTop + 132 * scale, { size: Math.round(11 * scale), maxWidth: cardW - 8 });
+        g.restore();
 
-        addHit(sx - cardW / 2, cardTop, cardW, cardH, `emp_${slotIdx}`, emp.name || 'Staff', () => {
+        // Crisp white square polaroid portrait frame at top (overlapping top edge slightly like original RC)
+        const pfSize = 50 * scale;
+        const pfTop = cardTop - 5 * scale;
+        g.fillStyle = '#ffffff';
+        g.strokeStyle = '#686868';
+        g.lineWidth = 1.6;
+        g.fillRect(sx - pfSize / 2, pfTop, pfSize, pfSize);
+        g.strokeRect(sx - pfSize / 2, pfTop, pfSize, pfSize);
+        // Subtle inner portrait backdrop
+        const pad = 4 * scale;
+        g.fillStyle = '#dfe5e8';
+        g.fillRect(sx - pfSize / 2 + pad, pfTop + pad, pfSize - pad * 2, pfSize - pad * 2);
+        g.restore();
+
+        // Head portrait inside white frame
+        drawAvatarThumb(g, emp, slotIdx, sx, pfTop + pfSize / 2 + 1 * scale, 40 * scale, true);
+
+        // Green clock overlapping bottom-left corner of portrait frame
+        if (sp.clock) {
+          S.drawCenter(g, sp.clock, sx - 27 * scale, pfTop + pfSize - 6 * scale, scale * 0.62, scale * 0.62);
+        }
+
+        // Bold timer right below portrait frame (sim.mjs stores energy 0..100)
+        const energyPct = Math.max(0, Math.min(100, Number(emp.energy ?? emp.stamina ?? 100)));
+        const timerSec = Math.round((energyPct / 100) * 14400);
+        S.text(g, S.formatTime(timerSec), sx + 2 * scale, cardTop + 57 * scale, {
+          size: Math.max(10, Math.round(12.5 * scale)),
+          color: '#ffffff',
+          stroke: '#261a0e',
+          strokeWidth: Math.max(2.6, 3.2 * scale),
+        });
+
+        // Standing full-body avatar in lower half
+        drawAvatarThumb(g, emp, slotIdx, sx, cardTop + 101 * scale, 52 * scale, false);
+
+        // Clean staff name at bottom
+        S.text(g, emp.name || 'Chef', sx, cardTop + 132 * scale, {
+          size: Math.max(9, Math.round(10.5 * scale)),
+          color: '#ffffff',
+          stroke: '#261a0e',
+          strokeWidth: Math.max(2.2, 2.6 * scale),
+          maxWidth: cardW - 6,
+        });
+
+        addHit(sx - cardW / 2, cardTop - 5 * scale, cardW, cardH + 5 * scale, `emp_${slotIdx}`, emp.name || 'Staff', () => {
           if (window.RC_STAFF_DETAIL?.open) window.RC_STAFF_DETAIL.open(slotIdx);
           else callAction('RC_STAFF_PANEL', ['toggle', 'open']);
         });
       } else if (curLevel >= reqLvl) {
+        // Empty unlocked employee slot: crisp card + "Hire Friends" Huggable text + magnifying glass icon
         g.save();
-        g.fillStyle = '#ececec';
-        g.strokeStyle = '#7a7a7a';
+        g.fillStyle = hoverId === `emp_empty_${slotIdx}` ? '#f7f7f7' : '#ededed';
+        g.strokeStyle = hoverId === `emp_empty_${slotIdx}` ? '#4a4a4a' : '#858585';
         g.lineWidth = 1.5;
         g.beginPath();
-        g.roundRect(sx - cardW / 2, cardTop, cardW, cardH, 6 * scale);
+        g.roundRect(sx - cardW / 2, cardTop, cardW, cardH, 4 * scale);
         g.fill();
         g.stroke();
         g.restore();
-        if (sp.empEmpty) S.drawFit(g, sp.empEmpty, sx, cardTop + cardH / 2, cardW - 10, cardH - 10);
-        addHit(sx - cardW / 2, cardTop, cardW, cardH, `emp_empty_${slotIdx}`, 'Hire Staff', () => {
+
+        // Two-line "Hire / Friends" Huggable text above magnifying-glass icon
+        S.text(g, 'Hire', sx, cardTop + 21 * scale, {
+          size: Math.max(10, Math.round(13.5 * scale)),
+          color: '#ffffff',
+          stroke: '#5a5a5a',
+          strokeWidth: Math.max(2.4, 3.0 * scale),
+        });
+        S.text(g, 'Friends', sx, cardTop + 39 * scale, {
+          size: Math.max(10, Math.round(13.5 * scale)),
+          color: '#ffffff',
+          stroke: '#5a5a5a',
+          strokeWidth: Math.max(2.4, 3.0 * scale),
+        });
+
+        // Magnifying glass icon cleanly below text
+        if (sp.btnHire) {
+          S.drawFit(g, sp.btnHire, sx, cardTop + 95 * scale, 64 * scale, 68 * scale);
+        } else if (sp.empEmpty) {
+          S.drawFit(g, sp.empEmpty, sx, cardTop + 95 * scale, cardW - 14, 72 * scale);
+        }
+
+        addHit(sx - cardW / 2, cardTop, cardW, cardH, `emp_empty_${slotIdx}`, 'Hire Friends', () => {
           callAction('RC_STAFF_PANEL', ['toggle', 'open']);
         });
       } else {
         if (sp.empUnlock) {
           g.drawImage(sp.empUnlock.cv, sx - cardW / 2, cardTop, cardW, cardH);
         }
-        if (sp.lock) S.drawCenter(g, sp.lock, sx, cardTop + 52 * scale, scale * 0.85, scale * 0.85);
-        S.text(g, 'Unlocks', sx, cardTop + 104 * scale, { size: Math.round(12 * scale) });
-        S.text(g, `at level ${reqLvl}`, sx, cardTop + 120 * scale, { size: Math.round(12 * scale) });
+        if (sp.lock) S.drawCenter(g, sp.lock, sx, cardTop + 50 * scale, scale * 0.85, scale * 0.85);
+        S.text(g, 'Unlocks', sx, cardTop + 102 * scale, {
+          size: Math.max(10, Math.round(12 * scale)),
+          color: '#ffffff',
+          stroke: '#3a3a3a',
+          strokeWidth: Math.max(2.4, 2.8 * scale),
+        });
+        S.text(g, `at level ${reqLvl}`, sx, cardTop + 119 * scale, {
+          size: Math.max(10, Math.round(12 * scale)),
+          color: '#ffffff',
+          stroke: '#3a3a3a',
+          strokeWidth: Math.max(2.4, 2.8 * scale),
+        });
       }
     }
   }
@@ -589,7 +856,7 @@
 
   window.RC_ORIG_HUD = {
     boot, show, hide, toggle, refresh: () => {}, isOpen: () => active, hits: hitList,
-    state: () => ({ page: staffPage, ready, active }),
+    state: () => ({ page: staffPage, ready, active, musicOn, quality: QUALITY_LABELS[qualityIdx] }),
     get ready() { return ready; },
   };
 

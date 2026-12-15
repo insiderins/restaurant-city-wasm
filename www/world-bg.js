@@ -164,6 +164,7 @@
     // Bright original RC grass lawn
     g.fillStyle = '#8ad146';
     g.fillRect(0, 0, W, H);
+    if (window.RC_MODE === 'outdoor') return;
 
     // RCView.view.* is in device pixels (matching WebGL canvas #c), whereas this
     // 2D context is scaled to CSS pixels via setTransform(DPR,...). Divide by devScale
@@ -172,10 +173,11 @@
     let vx, vy, vs;
     if (rcView && rcView.view) {
       const sz = rcView.size?.();
-      const devScale = (sz && sz.w > 0 ? sz.w / Math.max(1, W) : DPR) || 1;
-      vx = rcView.view.x / devScale;
-      vy = rcView.view.y / devScale;
-      vs = rcView.view.s / devScale;
+      const devScaleX = (sz && sz.w > 0 ? sz.w / Math.max(1, W) : DPR) || 1;
+      const devScaleY = (sz && sz.h > 0 ? sz.h / Math.max(1, H) : devScaleX) || devScaleX;
+      vx = rcView.view.x / devScaleX;
+      vy = rcView.view.y / devScaleY;
+      vs = rcView.view.s / devScaleX;
     } else {
       vx = W * 0.5;
       vy = H * 0.18;
@@ -183,18 +185,18 @@
     }
     const toScreen = (wx, wy) => [vx + wx * vs, vy + wy * vs];
 
-    // Isometric road along top-left
+    // Isometric road along top-left (slope -0.5, extended edge-to-edge for 0.6x-1.6x zoom)
     const roadPts = [
-      toScreen(-980, 240),
-      toScreen(120, -310),
-      toScreen(230, -255),
-      toScreen(-870, 295),
+      toScreen(-2400, 950),
+      toScreen(1600, -1050),
+      toScreen(1600, -940),
+      toScreen(-2400, 1060),
     ];
     isoPoly(g, roadPts, '#95989e');
 
-    // Road center lane dashes
-    const [r1x, r1y] = toScreen(-900, 260);
-    const [r2x, r2y] = toScreen(160, -270);
+    // Road center lane dashes (midpoint y = -0.5*x - 195)
+    const [r1x, r1y] = toScreen(-2400, 1005);
+    const [r2x, r2y] = toScreen(1600, -995);
     g.save();
     g.strokeStyle = 'rgba(255,255,255,0.55)';
     g.lineWidth = Math.max(2, 4 * vs);
@@ -205,20 +207,20 @@
     g.stroke();
     g.restore();
 
-    // Pink brick-tiled isometric sidewalk strip
+    // Pink brick-tiled isometric sidewalk strip (outer y=-0.5x-140, inner y=-0.5x-60)
     const swPts = [
-      toScreen(-870, 295),
-      toScreen(230, -255),
-      toScreen(310, -215),
-      toScreen(-790, 335),
+      toScreen(-2400, 1060),
+      toScreen(1600, -940),
+      toScreen(1600, -860),
+      toScreen(-2400, 1140),
     ];
     isoPoly(g, swPts, '#dba9ac', '#b98387', 1.8 * vs);
 
-    // Sidewalk tile seams (i <= 4 stays strictly within sidewalk x <= 230)
+    // Sidewalk tile seams strictly within the sidewalk strip
     g.save();
     g.strokeStyle = 'rgba(165, 110, 115, 0.35)';
     g.lineWidth = 1.2 * vs;
-    for (let i = -18; i <= 4; i++) {
+    for (let i = -48; i <= 31; i++) {
       const [ax, ay] = toScreen(i * 48, -i * 24 - 140);
       const [bx, by] = toScreen(i * 48 + 80, -i * 24 - 100);
       g.beginPath();
@@ -233,12 +235,13 @@
 
     if (spritesReady && window.RC_SWF) {
       const S = window.RC_SWF;
-      // Billboard cleanly placed on the far-left sidewalk (zero overlap with restaurant wall)
+      // Billboard cleanly placed on the far-left sidewalk with -0.5 isometric skew
+      // (generous clearance from left restaurant wall at x = -360 across 0.6x-1.6x zoom)
       if (sprites.billboard) {
-        const [bx, by] = toScreen(-535, 195);
+        const [bx, by] = toScreen(-570, 188);
         g.save();
         g.translate(bx, by);
-        g.transform(1, -0.45, 0, 1, 0, 0);
+        g.transform(1, -0.5, 0, 1, 0, 0);
         S.draw(g, sprites.billboard, 0, 0, vs * 0.72, vs * 0.78);
         g.restore();
       }

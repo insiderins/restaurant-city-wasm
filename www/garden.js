@@ -22,7 +22,7 @@
   const KEY = 'rc.garden.v1';
   const GROW_MS = 9000;       // durasi satu tahap tumbuh
   const WATER_BOOST = 5000;   // tambahan umur efektif setelah disiram
-  const FX_MS = 1400;         // durasi sprite efek (siram/panen)
+  const FX_MS = 2200;         // durasi sprite efek (siram/panen)
   const TW = 14;              // grid 14x14
 
   const CROPS = ['Sunflowers', 'Blueflowers', 'WhiteFlowers', 'BloomingBush', 'BambooPlant'];
@@ -112,9 +112,11 @@
     unionAdd(o.box);
     if (act) {
       const hw = Math.min(38, Math.max(18, ((o.box[2] - o.box[0]) / 2) * 0.6));
-      const b = foot
-        ? [cx - hw - 6, cy - 30, cx + hw + 6, cy + 8]
-        : [o.box[0], o.box[1], o.box[2], o.box[3]];
+      const b = act.hitBox
+        ? [cx + act.hitBox[0], cy + act.hitBox[1], cx + act.hitBox[2], cy + act.hitBox[3]]
+        : foot
+          ? [cx - hw - 6, cy - 30, cx + hw + 6, cy + 8]
+          : [o.box[0], o.box[1], o.box[2], o.box[3]];
       hits.push({ x0: b[0], y0: b[1], x1: b[2], y1: b[3], act, label: act.label, plot: act.plot, depth: d });
     }
     return o.box;
@@ -194,7 +196,7 @@
 
     /* 4) taman kuadran kiri-atas */
     const G = [
-      ['WaterFountain', 2, 2, 1, 0, { label: 'Air mancur — klik untuk cipratan' }],
+      ['WaterFountain', 2, 2, 1, 1, { label: 'Air mancur — klik untuk cipratan', hitBox: [-48, -56, 48, 12], depthBias: 5 }],
       ['Bench', 1, 3, 1, 1, { label: 'Bangku — klik untuk duduk' }],
       ['Bench', 3, 3, 1, -1, { label: 'Bangku — klik untuk duduk' }],
       ['GardenPond', 4, 1, 1, 1, { label: 'Kolam ikan — klik untuk riak air' }],
@@ -210,7 +212,7 @@
     ];
     for (const [cls, gx, gy, s, flip, act] of G) {
       const t = T(gx, gy);
-      add(cls, t.x + 40, t.y + 40, s, flip, null, 'base', (gx + gy) * 100 + 30, act, true);
+      add(cls, t.x + 40, t.y + 40, s, flip, null, 'base', (gx + gy) * 100 + 30 + (act && act.depthBias || 0), act, true);
     }
 
     /* 5) gerbang/tanda di tepi jalan */
@@ -555,7 +557,8 @@
     setTabsReady(true);
     /* panaskan ukuran kelas yang dipakai supaya klik pertama tidak nge-lag */
     ['Ground02', 'Ground85', 'FloorTile46', 'FloorTile44', 'GardenPlot', 'Seed',
-      'WaterFountain', 'Bench', 'GardenPond', 'Sign01', 'Sunflowers'].forEach(c => bounds(c));
+      'WaterFountain', 'Bench', 'GardenPond', 'Sign01', 'Sunflowers',
+      'OutsideBubbleGeyser', 'WateringAnim', 'HarvestAnim'].forEach(c => bounds(c));
     bounds('GardenPlot', 5);
     return true;
   }

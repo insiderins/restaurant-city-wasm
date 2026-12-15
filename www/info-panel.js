@@ -72,7 +72,7 @@
     h += '<div class="sec">Staf — ' + staff.length + ' / ' + s.staffLimit() + '</div>';
     if (!staff.length) h += '<div class="empty">Belum ada staf</div>';
     staff.forEach(function (a) {
-      var role = a.role === 'cook' ? 'Koki' : a.role === 'waiter' ? 'Pelayan' : 'Istirahat';
+      var role = a.role === 'cook' ? 'Koki' : a.role === 'waiter' ? 'Pelayan' : a.role === 'cleaner' ? 'Kebersihan' : 'Istirahat';
       h += row(a.name, role + ' · energi ' + Math.round(a.energy) + '%', '#' + a.id);
     });
 
@@ -99,6 +99,7 @@
       var e = ui.body.querySelector('[data-k="' + k + '"]');
       if (e) e.textContent = v;
     };
+    if (ui.meta) ui.meta.textContent = num(li.points) + ' GP';
     set('level', li.level);
     set('gp', li.points);
     set('need', li.next === null ? 'level maksimal' : li.remaining + ' GP lagi ke level ' + (li.level + 1));
@@ -119,7 +120,7 @@
     if (!s) return '';
     var st = s.state;
     return [s.menuList().length, (st.staff || []).length, s.menuSlots(), s.staffLimit(),
-      (st.items || []).length, Object.keys(st.ingredients || {}).length].join('|');
+      (st.items || []).length, (st.inventory || []).length, Object.keys(st.ingredients || {}).length, (st.staff || []).map(function (a) { return a.role + ':' + Math.round(a.energy || 0); }).join(',')].join('|');
   }
 
   function render() {

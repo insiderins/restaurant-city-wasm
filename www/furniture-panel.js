@@ -74,6 +74,32 @@
     if (!catalog) {
       const r = await fetch('assets/restaurant-catalog.json');
       catalog = await r.json();
+      try {
+        const cr = await fetch('assets/cash-catalog.json');
+        if (cr.ok) {
+          const cc = await cr.json();
+          const cashById = new Map();
+          const cashByCls = new Map();
+          for (const grp of (cc.groups || [])) {
+            for (const it of (grp.items || [])) {
+              const cashVal = Number(it.cash || it.cashCost || 0);
+              if (cashVal > 0) {
+                if (it.id != null) cashById.set(String(it.id), cashVal);
+                if (it.className) cashByCls.set(it.className, cashVal);
+              }
+            }
+          }
+          for (const grp of Object.values(catalog)) {
+            if (!grp || !Array.isArray(grp.items)) continue;
+            for (const it of grp.items) {
+              if (!(it.cashCost > 0)) {
+                const v = cashById.get(String(it.id)) || cashByCls.get(it.cls) || 0;
+                if (v > 0) it.cashCost = v;
+              }
+            }
+          }
+        }
+      } catch (_) { /* cash-catalog.json optional */ }
     }
     if (!sp) {
       await window.RC_SWF.ensureLibs(['game_asset', 'indoor_asset', 'outdoor_asset']);
@@ -131,8 +157,25 @@
         count: counts.get(i.cls) || counts.get(i.name) || 1,
       }));
     }
-    if (tab === 'cash') return grp.filter((i) => i.cashCost > 0);
-    if (tab === 'new') return grp.filter((i) => i.new || i.cashCost > 0).slice(0, 24);
+    if (tab === 'cash') {
+      const catCash = grp.filter((i) => i.cashCost > 0);
+      if (catCash.length) return catCash;
+      const seen = new Set();
+      const allCash = [];
+      for (const c of CATS) {
+        for (const it of (catalog[c.key]?.items || [])) {
+          if (it.cashCost > 0 && !seen.has(it.cls)) {
+            seen.add(it.cls);
+            allCash.push(it);
+          }
+        }
+      }
+      return allCash;
+    }
+    if (tab === 'new') {
+      const fresh = grp.filter((i) => i.new || i.cashCost > 0);
+      return (fresh.length ? fresh : grp.slice(-12)).slice(0, 24);
+    }
     const priced = grp.filter((i) => i.cost > 0 || i.cashCost > 0);
     return priced.length ? priced : grp;
   }
@@ -165,7 +208,7 @@
     }
 
     // Shop / New / Cash tab: purchase into inventory, then start placement mode
-    if (it.cashCost > 0 && !(it.cost > 0)) {
+    if (it.cashCost > 0 && (tab === 'cash' || !(it.cost > 0))) {
       if ((st.cash || 0) < it.cashCost) return;
       const res = sim.buyFurniture?.(it.cls, 0);
       if (res && res.ok) {
@@ -211,7 +254,7 @@
       const active = tab === t.key;
       const spr = sp.tabs[t.key][active ? 2 : 0] || sp.tabs[t.key][0];
       if (spr) S.drawFit(g, spr, px(tabXs[idx]), py(active ? 10 : 14), 56 * scale, 52 * scale);
-      hit(tabXs[idx] - 28, -14, 56, 48, () => { tab = t.key; page = 0; });
+      hit(tabXs[idx] - 28, -16, 56, 52, () => { tab = t.key; page = 0; });
     });
 
     // Green OK Checkmark sitting cleanly above top-right of dock
@@ -256,12 +299,17 @@
 
     const items = currentItems();
     const pages = Math.max(1, Math.ceil(items.length / PAGE));
-    page = Math.min(page, pages - 1);
+    page = Math.max(0, Math.min(page, pages - 1));
 
+    g.save();
+    g.globalAlpha = pages > 1 ? 1 : 0.35;
     if (sp.arrowL) S.drawFit(g, sp.arrowL, px(32), py(154), 38 * scale, 46 * scale);
-    hit(12, 130, 40, 50, () => { page = (page - 1 + pages) % pages; });
     if (sp.arrowR) S.drawFit(g, sp.arrowR, px(728), py(154), 38 * scale, 46 * scale);
-    hit(708, 130, 40, 50, () => { page = (page + 1) % pages; });
+    g.restore();
+    if (pages > 1) {
+      hit(12, 130, 40, 50, () => { page = (page - 1 + pages) % pages; });
+      hit(708, 130, 40, 50, () => { page = (page + 1) % pages; });
+    }
 
     // 2x6 grid of ItemButtons
     const slice = items.slice(page * PAGE, (page + 1) * PAGE);
@@ -325,10 +373,25 @@
     if (e.key === 'Escape' && isOpenFlag && !window.RC_PLACE?.state?.active) close();
   });
 
-  async function open(initialCat) {
-    if (initialCat) cat = initialCat;
+  const TAB_KEYS = new Set(TABS.map((t) => t.key));
+
+  async function open(initialTab) {
+    if (typeof initialTab === 'string' && initialTab) {
+      const lower = initialTab.toLowerCase();
+      if (TAB_KEYS.has(lower)) {
+        tab = lower;
+        page = 0;
+      } else {
+        const matchedCat = CATS.find((c) => c.key === initialTab || c.key.toLowerCase() === lower);
+        if (matchedCat) {
+          cat = matchedCat.key;
+          page = 0;
+        }
+      }
+    }
     isOpenFlag = true;
     cv.style.display = 'block';
+    cv.style.pointerEvents = 'auto';
     await ensureAssets();
     if (isOpenFlag && !rafId) rafId = requestAnimationFrame(render);
   }
@@ -339,5 +402,5 @@
     cv.style.display = 'none';
   }
 
-  window.RC_FURN = { open, close, toggle: () => isOpenFlag ? close() : open(), isOpen: () => isOpenFlag };
+  window.RC_FURN = { open, close, toggle: () => isOpenFlag ? close() : open(), isOpen: () => isOpenFlag, state: () => ({ open: isOpenFlag, tab, cat, page }) };
 })();

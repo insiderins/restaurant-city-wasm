@@ -4,7 +4,7 @@
  * T + [(0,20),(40,0),(80,20),(40,40)] dan titik tengahnya T + (40,20).
  *
  * Layout 1:1 mengikuti restoran asli Restaurant City:
- * - Dinding panel kayu vertikal (Wall15)
+ * - Dinding panel kayu vertikal polos (Wall13)
  * - Lantai ubin keramik putih (FloorTile4) + border ubin mozaik (FloorTile15) + ubin dapur (FloorTile2)
  * - Pintu masuk putih (indoor_asset:960, daun pintu bersih dari Door7 tanpa mc_mask hijau #96ff00) di dinding kiri diapit 2 jendela biru (WindowInside11)
  * - Penghargaan emas (AwardRatingGold), 3 pohon topiary (ElegantPine), MenuHolder, dan LetterBox di dinding kanan
@@ -48,23 +48,25 @@ for (let gy = 0; gy < TH; gy++) {
   }
 }
 
-/* Dinding belakang: Wall15 (Wood panel Wall — papan kayu vertikal coklat hangat, 40x136.9) */
-const WALL_DY = -102;
-const WALL_H = 122;
+/* Dinding belakang: Wall13 (papan kayu vertikal coklat/tan polos tanpa kotak inset, 40x136.9).
+ * Tepi bawah sprite berada di y_local = 136.9 (kiri) dan 116.9 (kanan); agar 100% rata dengan
+ * tepi lantai T(0,gy) + [(0,20),(40,0)] tanpa segitiga coklat menjorok ke rumput: WALL_DY = -117. */
+const WALL_DY = -117;
+const WALL_H = 137;
 for (let gy = 0; gy < TH; gy++) {
   const t = T(0, gy);
-  push('Wall15', t.x, t.y + WALL_DY, gy * 100 - 50, 1, 0);
+  push('Wall13', t.x, t.y + WALL_DY, gy * 100 - 50, 1, 0);
 }
 for (let gx = 0; gx < TW; gx++) {
   const t = T(gx, 0);
-  push('Wall15', t.x + 80, t.y + WALL_DY, gx * 100 - 50, -1, 0);
+  push('Wall13', t.x + 80, t.y + WALL_DY, gx * 100 - 50, -1, 0);
 }
 
 /* Dekor menempel di dinding (jendela, pintu, penghargaan) */
 function wallDecor(cls, side, i, up = 24, s = 1) {
   const t = side === 'left' ? T(0, i) : T(i, 0);
   const w = WB[cls][0] * s, h = WB[cls][1] * s;
-  const baseY = t.y + WALL_DY + WALL_H - 1 - up;
+  const baseY = t.y + WALL_DY + WALL_H - up;
   const x = side === 'left'
     ? t.x + 20 - w / 2
     : t.x + 60 + w / 2;
@@ -73,12 +75,12 @@ function wallDecor(cls, side, i, up = 24, s = 1) {
 
 /* Dinding kiri: 1 pintu putih (indoor_asset:960 — daun pintu Door7 tanpa mc_mask hijau #96ff00)
  * di gy=4 skala proporsional diapit 2 jendela kecil (WindowInside11) */
-wallDecor('WindowInside11', 'left', 2, 28, 0.94);
-wallDecor('indoor_asset:960', 'left', 4, -1, 0.88);
-wallDecor('WindowInside11', 'left', 7, 28, 0.94);
+wallDecor('WindowInside11', 'left', 2, 32, 0.94);
+wallDecor('indoor_asset:960', 'left', 4, 0, 0.88);
+wallDecor('WindowInside11', 'left', 7, 32, 0.94);
 
 /* Dinding kanan: 1 bingkai penghargaan emas (AwardRatingGold) */
-wallDecor('AwardRatingGold', 'right', 2, 36, 0.94);
+wallDecor('AwardRatingGold', 'right', 2, 42, 0.94);
 
 /* Dekor lantai menempel rapi di dinding kanan (pohon topiary, menu holder, kotak surat merah) */
 function place(cls, gx, gy, dx = 0, dy = 0, bias = 25) {

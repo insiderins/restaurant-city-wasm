@@ -30,8 +30,12 @@
     out.height = Math.round(H * dpr);
     var g = out.getContext('2d');
     g.scale(dpr, dpr);
-    g.fillStyle = '#0e0c09';
+    g.fillStyle = '#73be38';
     g.fillRect(0, 0, W, H);
+    var bg = canvasOf('rc-world-bg');
+    if (bg) {
+      try { g.drawImage(bg, 0, 0, W, H); } catch (e) { /* latar opsional */ }
+    }
     var scene = canvasOf('c');
     if (scene) {
       try { g.drawImage(scene, 0, 0, W, H); } catch (e) { /* buffer sudah hilang */ }
@@ -44,8 +48,8 @@
     blank = true;
     try {
       for (var i = 0; i < 5; i++) {
-        var px = g.getImageData(Math.round(W * (0.15 + i * 0.18)) , Math.round(H * 0.45), 1, 1).data;
-        if (!(px[0] === 14 && px[1] === 12 && px[2] === 9)) { blank = false; break; }
+        var px = g.getImageData(Math.round(out.width * (0.15 + i * 0.18)), Math.round(out.height * 0.45), 1, 1).data;
+        if (!(px[0] === 115 && px[1] === 190 && px[2] === 56)) { blank = false; break; }
       }
     } catch (e) { blank = false; }
     lastUrl = out.toDataURL('image/png');

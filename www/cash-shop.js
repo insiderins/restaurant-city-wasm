@@ -128,6 +128,7 @@
       ? ui.shop.packs.filter(function (p) { return p.id === ui.packId; })[0] || null : null;
   }
   function validAmount() {
+    if (!ui.shop) return '';
     var value = Number(ui.amount);
     if (!/^\d{1,6}(\.\d{1,2})?$/.test(String(ui.amount)) || !Number.isFinite(value)) return '';
     if (value < Number(ui.shop.min) || value > Number(ui.shop.max)) return '';
@@ -296,7 +297,7 @@
     ui.body.replaceChildren(el('h3', '', t('packs_title')), user, grid, custom,
       ui.summary, ui.status, actions, el('p', 'rcc-ref', t('ticket_note')));
     var first = (shop.packs || []).filter(function (p) { return p.id === ui.packId; })[0]
-      || shop.packs[1] || shop.packs[0];
+      || (shop.packs || [])[1] || (shop.packs || [])[0];
     if (first) pick(first); else refresh();
   }
 

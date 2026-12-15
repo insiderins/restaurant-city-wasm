@@ -485,7 +485,7 @@
         // Chef memasak: uap masakan + percikan hangat naik di atas kompor
         if (st.mode === 'work' && (a.role === 'cook' || a.role === 'chef')) {
           const spPos = st.stove ? project(artCenter(st.stove.x, st.stove.y).x, artCenter(st.stove.x, st.stove.y).y) : null;
-          const sx0 = spPos ? (fx + spPos.x) * 0.5 : fx + st.dir * 10 * k;
+          const sx0 = spPos ? spPos.x : fx + st.dir * 10 * k;
           const sy0 = spPos ? spPos.y - 22 * k : fy - 24 * k;
           ctx.save();
           for (let pi = 0; pi < 3; pi++) {

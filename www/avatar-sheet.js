@@ -61,12 +61,12 @@ const OUTFITS = [
   // Tiga outfit bergaun: mesh `dress` menutupi torso+c kaki, dan UV-nya jatuh di
   // kuadran Pants (u 0,35..0,99 / v 0,42..0,53), jadi hanya kelas Pants yang
   // coverage-nya 100% terhadap UV itu yang dipakai (terukur: Pants19/26/34).
-  { brow: 'EyeBrow02', eyes: 'Eyes4',   mouth: 'Mouth3',  shirt: null,       pants: 'Pants19', dress: true },
+  { brow: 'EyeBrow02', eyes: 'Eyes4',   mouth: 'Mouth3',  shirt: 'Shirt',    pants: 'Pants19', dress: true },
   { brow: 'EyeBrow03', eyes: 'Eyes2',   mouth: 'Mouth1',  shirt: 'Shirt6',   pants: 'Pants4' },
   { brow: 'EyeBrow09', eyes: 'Eyes1',   mouth: 'Mouth8',  shirt: 'Shirt12',  pants: 'Pants7' },
-  { brow: 'EyeBrow04', eyes: 'Eyes6',   mouth: 'Mouth2',  shirt: null,       pants: 'Pants26', dress: true },
+  { brow: 'EyeBrow04', eyes: 'Eyes6',   mouth: 'Mouth2',  shirt: 'Shirt3',   pants: 'Pants26', dress: true },
   { brow: 'EyeBrow05', eyes: 'Eyes3',   mouth: 'Mouth5',  shirt: 'Shirt4',   pants: 'Pants12' },
-  { brow: 'EyeBrow08', eyes: 'Eyes7',   mouth: 'Mouth6',  shirt: null,       pants: 'Pants34', dress: true },
+  { brow: 'EyeBrow08', eyes: 'Eyes7',   mouth: 'Mouth6',  shirt: 'Shirt6',   pants: 'Pants34', dress: true },
 ];
 // Topi: mesh -> kelas tekstur topi pada atlas yang sama (bounds-nya sudah di
 // kuadran kanan-atas ruang 256, UV mesh-nya juga di sana — terbukti u>=0,46).
@@ -157,7 +157,8 @@ function variant(preset, seed, look = null, role = null) {
     if (i >= 0 && !meshes.includes(hair)) meshes[i] = hair;
   }
   // seed 0 memakai outfit 0 supaya cook/waiter tetap seperti semula.
-  let outfit = OUTFITS[(seed ? (h >>> 16) : 0) % OUTFITS.length];
+  // Campur bit tinggi+rendah agar ID berurutan (20,21,22) tidak jatuh ke outfit yang sama.
+  let outfit = OUTFITS[(seed ? ((h ^ (h >>> 16)) >>> 0) : 0) % OUTFITS.length];
   const isCustomer = role === 'customer' || (role == null && preset === DEFAULT_AVATAR);
   if (seed && isCustomer) {
     // Hanya pelanggan acak yang memakai topi acak; chef tetap memakai topi chef putih (hat06) & staf lain tanpa topi acak
@@ -179,13 +180,17 @@ function variant(preset, seed, look = null, role = null) {
     if (Number.isInteger(look.outfit) && OUTFITS[look.outfit]) outfit = OUTFITS[look.outfit];
     if (Number.isFinite(look.yaw)) yaw = look.yaw;
   }
-  if (outfit.dress) {   // gaun menggantikan baju + celana
-    meshes = meshes.filter(m => m !== 'shirt01' && m !== 'pants01');
+  // Mesh `dress` hanya menutup area rok (z=[690,1319]), bukan torso (shirt01) maupun kaki (pants01).
+  // Membuang shirt01/pants01 membuat torso & kaki menghilang dan menyisakan pita rok mengambang.
+  // Pertahankan shirt01 + pants01, dan jangan pasang rok pada chef (cook/chef).
+  const isCook = role === 'cook' || role === 'chef';
+  if (outfit.dress && !isCook) {
     if (!meshes.includes('dress')) meshes.push('dress');
   } else {
     meshes = meshes.filter(m => m !== 'dress');
-    if (preset.meshes.includes('shirt01') && !meshes.includes('shirt01')) meshes.push('shirt01');
   }
+  if (preset.meshes.includes('shirt01') && !meshes.includes('shirt01')) meshes.push('shirt01');
+  if (preset.meshes.includes('pants01') && !meshes.includes('pants01')) meshes.push('pants01');
   return { meshes, yaw, outfit, hatMesh: hatOf(meshes), skin: (look && look.skin) || null };
 }
 
@@ -247,9 +252,10 @@ requestAnimationFrame(function reset() { spent = 0; requestAnimationFrame(reset)
 const FRAMES = { walk: 8, waiterWalk: 8, waiterWork: 4, work: 6, eat: 6, sit: 2, clean: 6, idle: 2 };
 const AMP = 0.72;
 function poseFor(mode, i, frames = 0) {
-  const n = frames || FRAMES[mode] || 4, p = (i % n) / n, s = Math.sin(p * Math.PI * 2);
-  if (mode === 'walk') return { legL: AMP * s, legR: -AMP * s, armL: -0.85 * AMP * s, armR: 0.85 * AMP * s };
-  if (mode === 'waiterWalk') return { legL: AMP * s, legR: -AMP * s, armL: -0.5 * AMP * s, armR: 1.18 + 0.08 * s };
+  const n = frames || FRAMES[mode] || 4, p = (i % n) / n;
+  const s = Math.sin(p * Math.PI * 2), c = Math.cos(p * Math.PI * 2);
+  if (mode === 'walk') return { legL: AMP * (s + 0.08 * c), legR: AMP * (-s + 0.08 * c), armL: -0.85 * AMP * (s - 0.12 * c), armR: 0.85 * AMP * (s + 0.12 * c) };
+  if (mode === 'waiterWalk') return { legL: AMP * (s + 0.08 * c), legR: AMP * (-s + 0.08 * c), armL: -0.5 * AMP * (s - 0.12 * c), armR: 1.18 + 0.08 * s };
   if (mode === 'waiterWork') return { legL: 0, legR: 0, armL: 0.15, armR: 1.18 + 0.12 * s };
   if (mode === 'work') return { legL: 0.08 * s, legR: -0.08 * s, armL: 0.55 + 0.28 * s, armR: 1.05 + 0.38 * Math.sin(p * Math.PI * 4) };
   if (mode === 'clean') return { legL: 0.22 * s, legR: -0.22 * s, armL: 0.45 + 0.25 * s, armR: 0.85 - 0.35 * s };
@@ -290,7 +296,7 @@ function circDist8(a, b) {
 function posed(role, seed = 0, mode = 'walk', phase = 0, dir = 0) {
   if (!composer) return sprite(role, seed);
   const r = animRec(mode);
-  const n = (r && r.rec && r.rec.frames) || FRAMES[mode];
+  const n = Math.max(FRAMES[mode] || 0, (r && r.rec && r.rec.frames) || 0);
   if (!n) return sprite(role, seed);
   const ph = Number.isFinite(phase) ? phase : 0;
   const i = Math.floor((((ph % 1) + 1) % 1) * n) % n;

@@ -59,14 +59,18 @@
     // ChairNN di indoor_asset punya 4 frame arah (0=SE, 1=SW/flipped, 2=NW, 3=NE/flipped);
     // memakai frame langsung menghindari flip ganda dan menampilkan sandaran belakang.
     const isFourDirChair = /^Chair\d+$/i.test(it.name);
-    const frame = isFourDirChair ? rot : (/^Stove/i.test(it.name) ? 0 : null);
+    const isStove = /^Stove/i.test(it.name);
+    const frame = isFourDirChair ? rot : (isStove ? 0 : null);
     const flip = isFourDirChair ? 1 : ((rot === 1 || rot === 2) ? -1 : 1);
     const [x0, , x1, y1] = boundsOf(it.name, frame === null ? 0 : frame);
-    const cx = (x0 + x1) / 2;
+    // Stove01/Stove02 terdiri dari badan kompor (sub0, 80x58) + alas topi chef (sub1, +40,+20).
+    // Anchor ke sub0 (cx = x0 + 40, dasar sub0 = y1 - 20) agar badan kompor pas di tile (x,y)
+    // dan alas topi chef pas di tile tetangga (+1,0 saat flip=1; 0,+1 saat flip=-1).
+    const cx = isStove ? (x0 + 40) : (x0 + x1) / 2;
     const t = { x: (ax - ay) * 40, y: (ax + ay) * 20 };
     const x = t.x + 40 - flip * cx;
-    const y = t.y + 32 - y1;
-    const depth = maxDiag * 100 + 30 + ax * 0.01;
+    const y = isStove ? (t.y + 60 - y1) : (t.y + 32 - y1);
+    const depth = (maxDiag + (isStove ? 1 : 0)) * 100 + 30 + ax * 0.01;
     return {
       cls: it.name, x, y, s: 1, flip, frame, depth,
       text: `${it.name};${num(x)};${num(y)};1;${flip}` + (frame === null ? '' : ';' + frame),

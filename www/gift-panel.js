@@ -94,7 +94,7 @@
     sent++;
     window.RC_AUDIO && window.RC_AUDIO.play && window.RC_AUDIO.play('SfxCash');
     K.toast('Hadiah terkirim ke ' + to + ' (-' + COST + ' GP)');
-    S.save && S.save();
+    window.RC_SIM && window.RC_SIM.save && window.RC_SIM.save();
     refresh();
     return true;
   }
