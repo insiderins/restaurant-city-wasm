@@ -370,5 +370,5 @@
     cv.style.display = 'none';
   }
 
-  window.RC_MENU = { open, close, toggle: () => isOpenFlag ? close() : open(), isOpen: () => isOpenFlag };
+  window.RC_MENU = { open, close, toggle: () => isOpenFlag ? close() : open(), isOpen: () => isOpenFlag, render };
 })();
