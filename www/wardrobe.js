@@ -328,5 +328,10 @@
     cv.style.display = 'none';
   }
 
-  window.RC_WARDROBE = { open, close, toggle: () => isOpenFlag ? close() : open(0), isOpen: () => isOpenFlag };
+  // hits + finish diekspos untuk checker headless: tombol digambar di kanvas,
+  // jadi tak ada elemen DOM yang bisa diklik Playwright.
+  window.RC_WARDROBE = {
+    open, close, toggle: () => isOpenFlag ? close() : open(0), isOpen: () => isOpenFlag,
+    hits: () => hits.slice(), finish,
+  };
 })();
