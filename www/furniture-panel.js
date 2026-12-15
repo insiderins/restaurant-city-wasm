@@ -293,9 +293,11 @@
     hit(702, 196, 44, 44, () => {
       const sim = window.RC_SIM?.sim;
       if (!sim || !sim.state?.items?.length) return;
+      window.RC_PLACE?.cancel?.('clear');
       const ids = sim.state.items.map((x) => x.id);
       for (const id of ids) sim.storeItem?.(id);
       window.RC_SIM?.save?.();
+      document.dispatchEvent(new CustomEvent('rc-room-refresh'));
     });
 
     const items = currentItems();
@@ -345,17 +347,31 @@
     }
   }
 
-  // Pass through pointer events outside dock to let player place items in room
-  window.addEventListener('mousemove', (e) => {
-    if (!isOpenFlag) return;
+  function isPointOnDock(clientX, clientY) {
+    if (!isOpenFlag) return false;
     const r = cv.getBoundingClientRect();
-    const mx = e.clientX - r.left, my = e.clientY - r.top;
-    const over = hits.some((h) => mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h);
+    const mx = clientX - r.left, my = clientY - r.top;
+    if (hits.some((h) => mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h)) return true;
     const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
     const pw = 760 * scale;
     const bx = (W - pw) / 2;
-    const inDock = my >= H - 264 * scale && mx >= bx && mx <= bx + pw;
-    cv.style.pointerEvents = (over || inDock) ? 'auto' : 'none';
+    return my >= H - 264 * scale && mx >= bx && mx <= bx + pw;
+  }
+
+  function syncPointerEvents(clientX, clientY) {
+    if (!isOpenFlag) { cv.style.pointerEvents = 'none'; return; }
+    cv.style.pointerEvents = isPointOnDock(clientX, clientY) ? 'auto' : 'none';
+  }
+
+  // Pass through pointer events outside dock (supports both mouse and touchscreen/tablet)
+  window.addEventListener('pointermove', (e) => {
+    if (!isOpenFlag) return;
+    syncPointerEvents(e.clientX, e.clientY);
+  }, true);
+
+  window.addEventListener('pointerdown', (e) => {
+    if (!isOpenFlag) return;
+    syncPointerEvents(e.clientX, e.clientY);
   }, true);
 
   cv.addEventListener('click', (e) => {
@@ -364,6 +380,7 @@
     for (let i = hits.length - 1; i >= 0; i--) {
       const h = hits[i];
       if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) {
+        e.stopPropagation();
         h.fn();
         return;
       }
@@ -393,16 +410,24 @@
     window.RC_SWF?.closeOtherModals?.('RC_FURN');
     isOpenFlag = true;
     cv.style.display = 'block';
-    cv.style.pointerEvents = 'auto';
+    cv.style.pointerEvents = 'none';
     await ensureAssets();
     if (isOpenFlag && !rafId) rafId = requestAnimationFrame(render);
   }
 
   function close() {
     isOpenFlag = false;
+    window.RC_PLACE?.cancel?.('close');
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     cv.style.display = 'none';
+    cv.style.pointerEvents = 'none';
   }
 
-  window.RC_FURN = { open, close, toggle: () => isOpenFlag ? close() : open(), isOpen: () => isOpenFlag, state: () => ({ open: isOpenFlag, tab, cat, page }) };
+  window.RC_FURN = {
+    open, close,
+    toggle: () => isOpenFlag ? close() : open(),
+    isOpen: () => isOpenFlag,
+    isPointOnDock,
+    state: () => ({ open: isOpenFlag, tab, cat, page }),
+  };
 })();
