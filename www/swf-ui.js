@@ -285,6 +285,39 @@
     return `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
   }
 
+  const MODAL_KEYS = [
+    'RC_FURN', 'RC_MENU', 'RC_ING_SHOP', 'RC_CASH', 'RC_INFO', 'RC_PERKS',
+    'RC_INBOX', 'RC_PHOTO', 'RC_STREET_VIEW', 'RC_STAFF_DETAIL', 'RC_STAFF_PANEL',
+    'RC_EXTERIOR', 'RC_DAILY', 'RC_FOODKING', 'RC_TRADE', 'RC_GIFT', 'RC_SELL_PANEL',
+    'RC_WARDROBE',
+  ];
+
+  function anyModalOpen(exceptKey) {
+    for (const k of MODAL_KEYS) {
+      if (k === exceptKey) continue;
+      const m = window[k];
+      if (m && typeof m.isOpen === 'function' && m.isOpen()) return true;
+    }
+    return false;
+  }
+
+  function syncTutVisibility(forceHide) {
+    const tut = document.getElementById('rc-tut');
+    if (!tut) return;
+    tut.style.visibility = (forceHide || anyModalOpen()) ? 'hidden' : '';
+  }
+
+  function closeOtherModals(exceptKey) {
+    for (const k of MODAL_KEYS) {
+      if (k === exceptKey) continue;
+      const m = window[k];
+      if (m && typeof m.isOpen === 'function' && m.isOpen() && typeof m.close === 'function') {
+        try { m.close(); } catch {}
+      }
+    }
+    syncTutVisibility(Boolean(exceptKey));
+  }
+
   window.RC_SWF = {
     ensureLibs,
     getLib,
@@ -297,5 +330,8 @@
     sceneLayout,
     text,
     formatTime,
+    anyModalOpen,
+    closeOtherModals,
+    syncTutVisibility,
   };
 })();

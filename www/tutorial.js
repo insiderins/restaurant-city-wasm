@@ -18,7 +18,7 @@
  */
 (() => {
   const QS = new URLSearchParams(location.search);
-  const DISABLED = QS.get('notut') === '1';
+  const DISABLED = QS.get('notut') === '1' || QS.get('tut') === 'done';
   const STORE_KEY = 'rc.firsttime.v1';
 
   // Bit first-time yang dikenal dari bundle asli (GameSettings.TYPE_FIRST_TIME_ACCESS*).

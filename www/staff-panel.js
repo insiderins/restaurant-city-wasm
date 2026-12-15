@@ -19,6 +19,7 @@
   const HIRE_NAMES = ['Budi', 'Sari', 'Dimas', 'Putri', 'Raka', 'Maya', 'Kenji', 'Chloe'];
 
   let openFlag = false;
+    setTimeout(() => window.RC_SWF?.syncTutVisibility?.(), 0);
   let rafId = 0;
   let sp = null;
   let loading = false;
@@ -251,6 +252,7 @@
   });
 
   async function open() {
+    window.RC_SWF?.closeOtherModals?.('RC_STAFF_PANEL');
     openFlag = true;
     cv.style.display = 'block';
     await ensureAssets();

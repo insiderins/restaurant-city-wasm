@@ -34,6 +34,7 @@
 
   let W = 1, H = 1, DPR = 1;
   let isOpenFlag = false;
+    setTimeout(() => window.RC_SWF?.syncTutVisibility?.(), 0);
   let rafId = 0;
   let tab = 'shop';
   let cat = 'Table';
@@ -389,6 +390,7 @@
         }
       }
     }
+    window.RC_SWF?.closeOtherModals?.('RC_FURN');
     isOpenFlag = true;
     cv.style.display = 'block';
     cv.style.pointerEvents = 'auto';

@@ -1823,7 +1823,7 @@
   document.addEventListener('rc-intro-dismissed', () => {
     try {
       const tutDone = localStorage.getItem('rc.tut.done') === '1' || new URLSearchParams(location.search).get('tut') === 'done';
-      if (!tutDone) return;
+      if (!tutDone || window.RC_TUTORIAL?.state?.()?.busy) return;
       const today = new Date().toISOString().slice(0, 10);
       if (localStorage.getItem('rc.daily.lastRunDate') === today) return;
       localStorage.setItem('rc.daily.lastRunDate', today);
