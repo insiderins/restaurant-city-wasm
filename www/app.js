@@ -102,6 +102,77 @@ function addPackNs(ns, enc) {
   return wasm.exports.rc_add_pack_ns(upload(n), n.length, p, enc.length);
 }
 
+// Bersihkan layer SWF tersembunyi (cx alpha=0 seperti mc_contentReverse),
+// mask clipDepth yang belum di-clip WebGL2 (FishTank/GiantTV), dan FX api
+// kompor idle yang melayang di sudut (actors.js menggambar api saat chef memasak).
+const INDOOR_STOVE_FX_DEPTHS = {
+  '1683': new Set([23]),           // Stove01 detached flame
+  '1763': new Set([21]),           // Stove02 detached flame
+  '1699': new Set([44]),           // Stove03 detached icon
+  '1713': new Set([28]),           // Stove04 detached burner ring
+  '2385': new Set([42, 44, 46]),   // Stove13 detached flames
+  '837':  new Set([276]),          // ClawMachine detached claw overlay
+  '1428': new Set([44]),           // GiantTV detached skewed screen overlay
+  '2001': new Set([189]),          // PinballMachine detached top FX emblem
+};
+function sanitizeLibraryJson(ns, txt) {
+  if (ns !== 'indoor_asset') return txt;
+  try {
+    const lib = JSON.parse(txt);
+    const chars = lib && lib.characters;
+    if (!chars) return txt;
+    for (const [id, ch] of Object.entries(chars)) {
+      if (!ch || ch.type !== 'sprite' || !Array.isArray(ch.frames)) continue;
+      const hidden = new Set(INDOOR_STOVE_FX_DEPTHS[id] || []);
+      const clipRanges = [];
+      const isClipped = (d) => clipRanges.some(([a, b]) => d > a && d <= b);
+      for (let fi = 0; fi < ch.frames.length; fi++) {
+        const frame = ch.frames[fi];
+        if (!Array.isArray(frame) || !frame.length) continue;
+        const out = [];
+        for (const op of frame) {
+          const d = op.depth;
+          if (op.op === 'remove') {
+            if (hidden.has(d)) { hidden.delete(d); continue; }
+            for (let i = clipRanges.length - 1; i >= 0; i--) {
+              if (clipRanges[i][0] === d) clipRanges.splice(i, 1);
+            }
+            if (isClipped(d)) continue;
+            out.push(op);
+            continue;
+          }
+          const isAlphaZero = Array.isArray(op.cx) && op.cx[3] === 0 && (op.cx[7] || 0) === 0;
+          if (isAlphaZero) {
+            hidden.add(d);
+            continue;
+          }
+          if (op.clipDepth && op.clipDepth > d) {
+            clipRanges.push([d, op.clipDepth]);
+            hidden.add(d);
+            continue;
+          }
+          if (hidden.has(d)) {
+            if (op.op === 'replace' || op.op === 'place') {
+              if (!INDOOR_STOVE_FX_DEPTHS[id]?.has(d)) {
+                hidden.delete(d);
+                if (!isClipped(d)) out.push(op);
+              }
+            }
+            continue;
+          }
+          if (isClipped(d)) continue;
+          out.push(op);
+        }
+        ch.frames[fi] = out;
+      }
+    }
+    return JSON.stringify(lib);
+  } catch (e) {
+    console.warn('sanitizeLibraryJson gagal:', e);
+    return txt;
+  }
+}
+
 function addLibNs(ns, enc) {
   const p = upload(enc);
   if (!wasm.exports.rc_add_library_ns) return wasm.exports.rc_add_library(p, enc.length);
@@ -185,7 +256,7 @@ async function boot() {
   stats.sprites = 0;
   for (const name of LIBS) {
     const lib = await (await fetch(`assets/${name}/library.json`)).text();
-    stats.sprites += addLibNs(name, new TextEncoder().encode(lib));
+    stats.sprites += addLibNs(name, new TextEncoder().encode(sanitizeLibraryJson(name, lib)));
     await loadTextures(name);
   }
   stats.classes = wasm.exports.rc_class_count();
@@ -570,7 +641,7 @@ gulir zoom · seret pan`;
   // tanpa mengubah PACKS default, lalu resolusi teksturnya.
   window.__rcAddLib = async (name) => {
     const lib = await (await fetch(`assets/${name}/library.json`)).text();
-    const e = new TextEncoder().encode(lib);
+    const e = new TextEncoder().encode(sanitizeLibraryJson(name, lib));
     return addLibNs(name, e);
   };
   window.__rcAddPack = async (name) => {

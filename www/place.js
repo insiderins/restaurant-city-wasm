@@ -53,7 +53,7 @@
 
     const rot = ((St.rot % 4) + 4) % 4;
     const isFourDirChair = /^Chair\d+$/i.test(St.name);
-    const isStove = /^Stove/i.test(St.name);
+    const isStove = /Stove/i.test(St.name);
     const frame = isFourDirChair ? rot : 0;
     const flip = isFourDirChair ? 1 : ((rot === 1 || rot === 2) ? -1 : 1);
     const spr = S.sprite(St.name, frame, 1.0);

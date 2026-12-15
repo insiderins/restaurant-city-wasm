@@ -60,7 +60,7 @@
     // ChairNN di indoor_asset punya 4 frame arah (0=SE, 1=SW/flipped, 2=NW, 3=NE/flipped);
     // memakai frame langsung menghindari flip ganda dan menampilkan sandaran belakang.
     const isFourDirChair = /^Chair\d+$/i.test(it.name);
-    const isStove = /^Stove/i.test(it.name);
+    const isStove = /Stove/i.test(it.name);
     const frame = isFourDirChair ? rot : (isStove ? 0 : null);
     const flip = isFourDirChair ? 1 : ((rot === 1 || rot === 2) ? -1 : 1);
     const [x0, , x1, y1] = boundsOf(it.name, frame === null ? 0 : frame);
