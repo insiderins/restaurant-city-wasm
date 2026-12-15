@@ -7,7 +7,7 @@
  * API global:
  *   window.RC_SIM.sim              instance Simulation (state hidup)
  *   window.RC_SIM.snapshot()       {time, running, coins, level, open, staff:[...], customers:[...]}
- *                                  tiap actor: {id,name,role,x,y,energy,status,chair,table,path:[{x,y}]}
+ *                                  tiap actor: {id,name,role,x,y,energy,stamina,status,chair,table,path:[{x,y}]}
  *   window.RC_SIM.events(clear?)   event terakhir (order/cooked/served/paid/level/hire/fire)
  *   window.RC_SIM.save()           tulis state ke localStorage key restaurant-city-remake.v1
  *   window.RC_SIM.reset()          buang save, mulai dari newGame()
@@ -53,12 +53,15 @@
     catch (e) { console.warn('[sim] gagal simpan:', e.message); return false; }
   };
 
-  const actor = a => ({
-    id: a.id, name: a.name, role: a.role || null,
-    x: a.x, y: a.y, energy: a.energy ?? null,
-    status: a.status || null, chair: a.chair ?? null, table: a.table ?? null,
-    path: a.path ? a.path.map(p => ({ x: p.x, y: p.y })) : [],
-  });
+  const actor = a => {
+    const energy = Number.isFinite(a.energy) ? a.energy : (Number.isFinite(a.stamina) ? a.stamina : null);
+    return {
+      id: a.id, name: a.name, role: a.role || null,
+      x: a.x, y: a.y, energy, stamina: energy,
+      status: a.status || null, chair: a.chair ?? null, table: a.table ?? null,
+      path: a.path ? a.path.map(p => ({ x: p.x, y: p.y })) : [],
+    };
+  };
 
   const snapshot = () => ({
     time: sim.state.time,
@@ -104,8 +107,10 @@
   const paint = force => {
     const node = attachHud();
     const s = sim.state;
+    const coins = Number.isFinite(s.coins) ? Math.round(s.coins) : 0;
+    const pop = Number.isFinite(s.popularity) ? s.popularity.toFixed(1) : '0.0';
     const text =
-      `resto · koin ${Math.round(s.coins)} · level ${s.level} · pop ${s.popularity.toFixed(1)} · ` +
+      `resto · koin ${coins} · level ${s.level} · pop ${pop} · ` +
       `disajikan ${s.served} · lewat ${s.missed} · tamu ${s.customers.length}`;
     if (text !== hudText || force) { node.textContent = text; hudText = text; }
   };
@@ -143,9 +148,16 @@
   const api = {
     get sim() { return sim; },
     snapshot, events, save, attach, syncLooks,
-    tickStep(dt) { sim.tick(Math.max(0, Math.min(dt, 0.25))); paint(); },
+    tickStep(dt) {
+      const d = Number(dt);
+      if (Number.isFinite(d) && d > 0) sim.tick(Math.min(d, 0.25));
+      paint();
+    },
     reset() {
       localStorage.removeItem(SAVE_KEY);
+      if (window.RC_AVATAR && typeof window.RC_AVATAR.clearLooks === 'function') {
+        window.RC_AVATAR.clearLooks();
+      }
       sim = load();
       paint(true);
       syncLooks();
@@ -159,7 +171,10 @@
     const mod = await import('./sim.mjs');
     Simulation = mod.Simulation;
     sim = load();
-    syncLooks();
+    if (!syncLooks()) {
+      addEventListener('load', () => syncLooks(), { once: true });
+      setTimeout(() => syncLooks(), 500);
+    }
     /* harga dipakai panel (furnitur/skin) supaya tidak ada dua tabel harga */
     api.prices = { furniture: mod.FURNITURE_PRICE, skin: mod.SKIN_PRICE };
     window.RC_SIM = api;

@@ -26,6 +26,12 @@ const ROLES = Object.freeze({
   customer: DEFAULT_AVATAR,
 });
 
+function presetOf(role) {
+  if (role === 'cook' || role === 'chef') return ROLES.cook;
+  if (role === 'waiter' || role === 'cleaner' || role === 'janitor' || role === 'rest') return ROLES.waiter;
+  return ROLES[role] || DEFAULT_AVATAR;
+}
+
 // Warna per mesh, fallback per material (hair/shirt/pants semuanya material "texture").
 const BASE_COLORS = {
   shirt01: '#39a9d6', armleft: '#39a9d6', armright: '#39a9d6',
@@ -142,7 +148,7 @@ function hash(s) {
 }
 
 // seed -> variasi rambut + yaw, deterministik supaya cache stabil.
-function variant(preset, seed, look = null) {
+function variant(preset, seed, look = null, role = null) {
   const h = hash(String(seed));
   let meshes = preset.meshes.slice();
   if (seed) {   // seed 0 = preset apa adanya; seed lain variasi rambut (pelanggan acak)
@@ -152,8 +158,9 @@ function variant(preset, seed, look = null) {
   }
   // seed 0 memakai outfit 0 supaya cook/waiter tetap seperti semula.
   let outfit = OUTFITS[(seed ? (h >>> 16) : 0) % OUTFITS.length];
-  if (seed && preset === DEFAULT_AVATAR) {
-    // Hanya pelanggan acak yang memakai topi acak; chef tetap memakai topi chef putih (hat06) & waiter tanpa topi acak
+  const isCustomer = role === 'customer' || (role == null && preset === DEFAULT_AVATAR);
+  if (seed && isCustomer) {
+    // Hanya pelanggan acak yang memakai topi acak; chef tetap memakai topi chef putih (hat06) & staf lain tanpa topi acak
     const hat = HAT_ROTATION[(h >>> 12) % HAT_ROTATION.length];
     const i = meshes.findIndex(m => m.startsWith('hat'));
     if (i >= 0) meshes[i] = hat; else meshes.push(hat);
@@ -184,11 +191,12 @@ function variant(preset, seed, look = null) {
 
 function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false, opts = null) {
   if (!composer) return null;
-  const preset = ROLES[role] || DEFAULT_AVATAR;
+  const preset = presetOf(role);
   const look = LOOKS.get(String(seed)) || null;
-  const { meshes, yaw: seedYaw, outfit, hatMesh, skin: lookSkin } = variant(preset, seed, look);
+  const { meshes, yaw: seedYaw, outfit, hatMesh, skin: lookSkin } = variant(preset, seed, look, role);
   // Arah 8-dir asli (cacheDirections): yaw per 45°, bukan mirror bitmap.
-  const yaw = opts && Number.isInteger(opts.dir) ? (opts.dir % 8) * (Math.PI / 4) - Math.PI / 2 : seedYaw;
+  const normDir = opts && Number.isInteger(opts.dir) ? (((opts.dir % 8) + 8) % 8) : null;
+  const yaw = normDir !== null ? normDir * (Math.PI / 4) - Math.PI / 2 : seedYaw;
   // Objek pegangan animasi asli (tray/bucket/brush/repair) ikut dirender.
   const held = (opts && opts.held) || [];
   const have = composer.mesh.meshes;
@@ -197,7 +205,7 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
   const atlas = ensureAtlas(skinKey, outfit, hatMesh);
   const key = role + '|' + seed + '|' + (atlas ? 'T:' + skinKey + '|' + outfitKey(outfit, hatMesh) : 'C')
     + '|' + (colors ? JSON.stringify(colors) : '') + '|' + poseKey
-    + (opts && Number.isInteger(opts.dir) ? '|d' + opts.dir : '')
+    + (normDir !== null ? '|d' + normDir : '')
     + (held.length ? '|h' + held.join('+') : '')
     + (look ? '|L' + JSON.stringify(look) : '');
   const hit = cache.get(key);
@@ -236,12 +244,13 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
 let spent = 0;
 requestAnimationFrame(function reset() { spent = 0; requestAnimationFrame(reset); });
 
-const FRAMES = { walk: 8, waiterWalk: 8, work: 6, eat: 6, sit: 2, clean: 6, idle: 2 };
+const FRAMES = { walk: 8, waiterWalk: 8, waiterWork: 4, work: 6, eat: 6, sit: 2, clean: 6, idle: 2 };
 const AMP = 0.72;
 function poseFor(mode, i, frames = 0) {
   const n = frames || FRAMES[mode] || 4, p = (i % n) / n, s = Math.sin(p * Math.PI * 2);
   if (mode === 'walk') return { legL: AMP * s, legR: -AMP * s, armL: -0.85 * AMP * s, armR: 0.85 * AMP * s };
   if (mode === 'waiterWalk') return { legL: AMP * s, legR: -AMP * s, armL: -0.5 * AMP * s, armR: 1.18 + 0.08 * s };
+  if (mode === 'waiterWork') return { legL: 0, legR: 0, armL: 0.15, armR: 1.18 + 0.12 * s };
   if (mode === 'work') return { legL: 0.08 * s, legR: -0.08 * s, armL: 0.55 + 0.28 * s, armR: 1.05 + 0.38 * Math.sin(p * Math.PI * 4) };
   if (mode === 'clean') return { legL: 0.22 * s, legR: -0.22 * s, armL: 0.45 + 0.25 * s, armR: 0.85 - 0.35 * s };
   if (mode === 'sit') return { legL: 1.28, legR: 1.28, armL: 0.22, armR: 0.22 };
@@ -272,6 +281,10 @@ export function directions(mode) {
   const dirs = r && r.rec && r.rec.cacheDirections;
   return (dirs && dirs.length) || 8;
 }
+function circDist8(a, b) {
+  const df = Math.abs(a - b) % 8;
+  return Math.min(df, 8 - df);
+}
 // phase 0..1 = posisi dalam siklus; kembali ke sprite statis bila frame belum siap.
 // `dir` 0..7 = arah hadap; dipakai yaw 45° (frame arah asli, bukan mirror).
 function posed(role, seed = 0, mode = 'walk', phase = 0, dir = 0) {
@@ -279,14 +292,14 @@ function posed(role, seed = 0, mode = 'walk', phase = 0, dir = 0) {
   const r = animRec(mode);
   const n = (r && r.rec && r.rec.frames) || FRAMES[mode];
   if (!n) return sprite(role, seed);
-  const i = Math.floor((((phase % 1) + 1) % 1) * n) % n;
+  const ph = Number.isFinite(phase) ? phase : 0;
+  const i = Math.floor((((ph % 1) + 1) % 1) * n) % n;
   const held = (r && r.rec && r.rec.objects) || [];
-  const dirs = directions(mode);
-  // Arah di snap ke cache asli terdekat (mis. SIT hanya punya arah 1,3,5,7).
+  // Arah di snap ke cache asli terdekat secara melingkar mod-8 (mis. SIT hanya punya 1,3,5,7).
   let d = ((dir | 0) % 8 + 8) % 8;
   if (r && r.rec && r.rec.cacheDirections && r.rec.cacheDirections.length) {
     const list = r.rec.cacheDirections;
-    if (!list.includes(d)) d = list.reduce((best, x) => (Math.abs(x - d) < Math.abs(best - d) ? x : best), list[0]);
+    if (!list.includes(d)) d = list.reduce((best, x) => (circDist8(x, d) < circDist8(best, d) ? x : best), list[0]);
   }
   const pose = poseFor(mode, i, n);
   return sprite(role, seed, undefined, pose, mode + i, true, { dir: d, held })
@@ -299,7 +312,10 @@ function posed(role, seed = 0, mode = 'walk', phase = 0, dir = 0) {
 // berupa frame mesh ter-cache per arah (bukan pose bone), jadi pose bone di sini
 // tetap prosedural lewat poseFor(); animasi asli hanya menyumbang jumlah frame,
 // durasi, dan arah cache. Lihat catatan keterbatasan di avatar-anim.js.
-const ROLE_ANIM = Object.freeze({ cook: 'COOKING', waiter: 'WAITOR_WALK', customer: 'WALK' });
+const ROLE_ANIM = Object.freeze({
+  cook: 'COOKING', chef: 'COOKING', waiter: 'WAITOR_WALK',
+  cleaner: 'CLEAN', janitor: 'CLEAN', rest: 'IDLE', customer: 'WALK',
+});
 let ANIM = null;
 function animApi() {
   if (ANIM) return ANIM;
@@ -343,7 +359,8 @@ export function spriteFrame(role, seed = 0, frame = 0, name = null, lazy = false
   const nm = name || animOf(role);
   const n = frames(role, seed, nm);
   const f = ((frame | 0) % n + n) % n;
-  const phase = a ? a.phase(nm, a.get(nm).start + f) : f / n;
+  const rec = a ? a.get(nm) : null;
+  const phase = rec ? a.phase(nm, rec.start + f) : f / n;
   const key = nm + ':' + f;
   const pose = poseFor('walk', Math.floor(phase * FRAMES.walk));
   return sprite(role, seed, undefined, pose, key, lazy) || sprite(role, seed);
@@ -397,7 +414,7 @@ window.RC_AVATAR = {
   lookOf: (seed) => LOOKS.get(String(seed)) || null,
   lookCount: () => LOOKS.size,
   clearLooks() { LOOKS.clear(); },
-  outfitOf: (role, seed = 0) => variant(ROLES[role] || DEFAULT_AVATAR, seed, LOOKS.get(String(seed))),
+  outfitOf: (role, seed = 0) => variant(presetOf(role), seed, LOOKS.get(String(seed)), role),
   outfitAt: (i) => OUTFITS[i] || null,
   get composer() { return composer; },
 };

@@ -16,6 +16,7 @@
 
   let W = 1, H = 1, DPR = 1;
   let isOpenFlag = false;
+  let rafId = 0;
   let course = 0;
   let dishPage = 0;
   let ingPage = 0;
@@ -113,15 +114,37 @@
       || S.sprite(raw, 0, 1.0);
   }
 
-  function render() {
-    if (!isOpenFlag) return;
-    requestAnimationFrame(render);
-    if (!sp) return;
+  function toggleMenuDish(name) {
+    const sim = window.RC_SIM?.sim;
+    if (!sim || !sim.state) return;
+    const st = sim.state;
+    const menu = Array.isArray(st.menu) ? st.menu : (st.menu = []);
+    const isSelected = menu.includes(name);
+    if (isSelected) {
+      if (sim.setMenu(name, false)) window.RC_SIM?.save?.();
+      return;
+    }
+    if (sim.setMenu(name, true)) {
+      window.RC_SIM?.save?.();
+      return;
+    }
+    // When only 1 slot exists at level 1, clicking another unlocked dish swaps it in
+    const slots = typeof sim.menuSlots === 'function' ? sim.menuSlots() : 1;
+    if (slots === 1 && Number(st.recipes?.[name]) > 0) {
+      st.menu = [name];
+      sim.emit?.('menu', { name, on: true });
+      window.RC_SIM?.save?.();
+    }
+  }
+
+  function draw() {
+    if (!isOpenFlag || !sp) return;
     g.clearRect(0, 0, W, H);
     hits = [];
 
     const S = window.RC_SWF;
-    const st = window.RC_SIM?.sim?.state || { coins: 1030, cash: 0, points: 2, level: 1, menu: [], recipes: {}, ingredients: {} };
+    const sim = window.RC_SIM?.sim;
+    const st = sim?.state || { coins: 1030, cash: 0, points: 2, level: 1, menu: [], recipes: {}, ingredients: {} };
 
     // Background MenuBg + subtle restaurant chair silhouettes (matching 8e4bf117.jpeg)
     g.fillStyle = '#ebe1c8';
@@ -186,8 +209,9 @@
       hits.push({ x: tx - 56, y: 48, w: 112, h: 36, fn: () => { course = i; dishPage = 0; } });
     }
 
-    const menuList = st.menu || [];
-    S.text(g, `${Math.max(1, menuList.length)}/1 dishes selected`, cx, 102, { size: 15, color: '#ffcf5c' });
+    const menuList = typeof sim?.menuList === 'function' ? sim.menuList() : (st.menu || []);
+    const slots = typeof sim?.menuSlots === 'function' ? sim.menuSlots() : 1;
+    S.text(g, `${menuList.length}/${slots} dishes selected`, cx, 102, { size: 15, color: '#ffcf5c' });
 
     // 4 Horizontal Dish Cards
     const recs = recipesForCourse();
@@ -201,12 +225,12 @@
 
     dSlice.forEach(({ r, idx, name }, i) => {
       const dx = cardStart + i * cardSpan;
-      const recState = st.recipes?.[name];
-      const unlocked = !!recState?.unlocked || (dishPage === 0 && i < 2);
-      const selected = menuList.includes(name) || (dishPage === 0 && i === 0 && !menuList.length);
-      const lvl = recState?.level || (unlocked ? 2 : 0);
+      const recVal = st.recipes?.[name];
+      const lvl = typeof recVal === 'number' ? recVal : (recVal?.level || 0);
+      const unlocked = lvl > 0;
+      const selected = menuList.includes(name);
 
-      if (selected) S.text(g, 'Standard', dx, dishY - 108, { size: 13 });
+      if (selected) S.text(g, 'Active', dx, dishY - 108, { size: 13 });
       S.text(g, name, dx, dishY - 88, { size: 13 });
 
       // Selection golden ring behind selected dish
@@ -242,7 +266,8 @@
 
       const btn = unlocked ? sp.btnLevelUp : sp.btnLearn;
       if (btn) S.drawCenter(g, btn, dx, dishY + 34, 0.9, 0.9);
-      S.text(g, unlocked ? 'Level up' : 'LEARN', dx + (unlocked ? 6 : 0), dishY + 34, { size: 13 });
+      const btnLabel = !unlocked ? 'LEARN' : (lvl >= 10 ? 'MAX' : 'Level up');
+      S.text(g, btnLabel, dx + (unlocked && lvl < 10 ? 6 : 0), dishY + 34, { size: 13 });
 
       const ings = r[1] || [];
       const ingStart = dx - ((ings.length - 1) * 30) / 2;
@@ -251,11 +276,23 @@
         if (ispr) S.drawFit(g, ispr, ingStart + k * 30, dishY + 70, 26, 26);
       });
 
+      // Top dish hitbox: select / deselect active dish
       hits.push({
-        x: dx - 60, y: dishY - 80, w: 120, h: 120,
+        x: dx - 60, y: dishY - 80, w: 120, h: 94,
         fn: () => {
-          if (unlocked && window.RC_SIM?.sim?.setMenu) window.RC_SIM.sim.setMenu([name]);
-          else if (!unlocked && window.RC_SIM?.sim?.unlockRecipe) window.RC_SIM.sim.unlockRecipe(name);
+          if (unlocked) toggleMenuDish(name);
+        }
+      });
+
+      // Level up / LEARN button hitbox: unlock or upgrade recipe with ingredients
+      hits.push({
+        x: dx - 52, y: dishY + 16, w: 104, h: 36,
+        fn: () => {
+          if (lvl < 10 && sim?.unlockRecipe) {
+            if (sim.unlockRecipe(name, ings)) {
+              window.RC_SIM?.save?.();
+            }
+          }
         }
       });
     });
@@ -296,9 +333,10 @@
     hits.push({ x: px(8), y: py(-34), w: 52 * scale, h: 48 * scale, fn: () => close() });
 
     if (sp.market) S.drawCenter(g, sp.market, px(92), py(-10), scale * 0.82, scale * 0.82);
-    hits.push({ x: px(66), y: py(-34), w: 52 * scale, h: 48 * scale, fn: () => { close(); window.RC_SHOP?.open?.(); } });
+    hits.push({ x: px(66), y: py(-34), w: 52 * scale, h: 48 * scale, fn: () => { close(); (window.RC_ING_SHOP || window.RC_SHOP)?.open?.(); } });
 
     if (sp.shout) S.drawCenter(g, sp.shout, px(722), py(-10), scale * 0.88, scale * 0.88);
+    hits.push({ x: px(696), y: py(-34), w: 52 * scale, h: 48 * scale, fn: () => { close(); window.RC_TRADE?.open?.(); } });
 
     const allIngs = window.RRC?.ING || [];
     const iPages = Math.max(1, Math.ceil(allIngs.length / ING_PAGE));
@@ -325,7 +363,7 @@
 
       // Compact crate + quantity badge at top-right corner
       if (sp.crate) S.drawCenter(g, sp.crate, px(ix + 18), py(iy - 26), scale * 0.58, scale * 0.58);
-      const qty = st.ingredients?.[ingName] ?? 1;
+      const qty = st.ingredients?.[ingName] ?? 0;
       S.text(g, String(qty), px(ix + 32), py(iy - 26), { size: Math.round(11 * scale) });
 
       // 5-star rarity cleanly below slot
@@ -346,6 +384,17 @@
     }
   }
 
+  function frame() {
+    rafId = 0;
+    if (!isOpenFlag) return;
+    draw();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function render() {
+    draw();
+  }
+
   cv.addEventListener('click', (e) => {
     const r = cv.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top;
@@ -358,15 +407,20 @@
     }
   });
 
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpenFlag) close();
+  });
+
   async function open() {
     isOpenFlag = true;
     cv.style.display = 'block';
     await ensureSprites();
-    requestAnimationFrame(render);
+    if (isOpenFlag && !rafId) rafId = requestAnimationFrame(frame);
   }
 
   function close() {
     isOpenFlag = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     cv.style.display = 'none';
   }
 

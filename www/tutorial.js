@@ -28,16 +28,19 @@
   ];
   const ONBOARDING = ['Tutorial1', 'Tutorial2', 'Tutorial3', 'Tutorial4', 'Tutorial5'];
 
-  const store = { done: [], bits: {}, avatar: 0 };
+  const store = { done: [], bits: {}, avatar: 0, onboardingDone: false };
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (raw && typeof raw === 'object') {
       if (Array.isArray(raw.done)) store.done = raw.done.filter(x => typeof x === 'string');
       if (raw.bits && typeof raw.bits === 'object') store.bits = Object.assign({}, raw.bits);
       if (Number.isFinite(raw.avatar)) store.avatar = raw.avatar | 0;
+      if (typeof raw.onboardingDone === 'boolean') store.onboardingDone = raw.onboardingDone;
     }
   } catch { /* localStorage rusak: mulai bersih */ }
-  if (QS.get('tut') === 'reset') { store.done = []; store.bits = {}; store.avatar = 0; }
+  if (QS.get('tut') === 'reset') {
+    store.done = []; store.bits = {}; store.avatar = 0; store.onboardingDone = false;
+  }
 
   function save() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch {}
@@ -53,6 +56,7 @@
   let root, dimEl, spotEl, boxEl, arrowEl, skipEl, panelEl;
   let boxResolve = null;
   let panelResolve = null;
+  let skipped = false;
 
   function ensureRoot() {
     if (root) return root;
@@ -91,7 +95,6 @@
   function helpBox(title, text, opts = {}) {
     ensureRoot();
     root.hidden = false;
-    root.classList.toggle('no-dim', opts.noDim === true);
     boxEl.dataset.title = title || '';
     boxEl.querySelector('.rc-tut-text').innerHTML = text;
     boxEl.querySelector('.rc-tut-ok').textContent = opts.ok || 'OK';
@@ -148,6 +151,7 @@
       root.hidden = true;
       root.classList.remove('no-dim');
     }
+    document.body.classList.remove('rc-tut-on');
   }
 
   // ------------------------------------------------------------ base class --
@@ -195,18 +199,25 @@
   class T1 extends TutorialScript {
     constructor() { super('Tutorial1'); this.step = 0; }
     async run() {
-      await this.displayHelpTextBox('', 'Welcome to <b>Restaurant City</b>!<br>Let\'s get your restaurant ready.<br>Click <b>OK</b> to start.', { ok: 'OK' });
-      this.remove();
-      markDone('Tutorial1');
+      if (!done('Tutorial1')) {
+        const ok = await this.displayHelpTextBox('', 'Welcome to <b>Restaurant City</b>!<br>Let\'s get your restaurant ready.<br>Click <b>OK</b> to start.', { ok: 'OK' });
+        this.remove();
+        if (skipped || !ok) return;
+        markDone('Tutorial1');
+      }
+      if (skipped) return;
       await T2View();
     }
   }
 
   /** Tutorial2 — WorldCustomiseAvatar: pilih tampilan chef, lalu world masuk. */
   async function T2View() {
+    if (skipped) return;
     if (done('Tutorial2')) return T3Hire();
     if (window.RC_WARDROBE && typeof window.RC_WARDROBE.open === 'function') {
+      if (root) root.hidden = true;
       await new Promise((res) => window.RC_WARDROBE.open(0, { onboarding: true, onDone: res }));
+      if (skipped) return;
       window.RC_COOK_SEED = playerAvatarSeed();
       markDone('Tutorial2');
       return T3Hire();
@@ -246,6 +257,7 @@
       panelResolve = res;
       el.querySelector('[data-go]').addEventListener('click', () => closePanel());
     });
+    if (skipped) return;
     window.RC_COOK_SEED = playerAvatarSeed();
     markDone('Tutorial2');
     return T3Hire();
@@ -253,6 +265,7 @@
 
   /** Tutorial3 — WorldHire: karyawan pertama (cook + waiter). */
   function T3Hire() {
+    if (skipped) return Promise.resolve();
     if (done('Tutorial3')) return T4Serve();
     return new Promise(resolve => {
       const el = panel('');
@@ -294,6 +307,7 @@
               el.querySelector('h3').textContent = 'Koin tidak cukup';
               return;
             }
+            window.RC_SIM?.save?.();
             render();
           });
         }
@@ -301,29 +315,33 @@
         if (next && staff >= 2) next.addEventListener('click', () => closePanel());
       };
       render();
-      panelResolve = () => { markDone('Tutorial3'); resolve(); };
-    }).then(T4Serve);
+      panelResolve = () => { if (!skipped) markDone('Tutorial3'); resolve(); };
+    }).then(() => (skipped ? undefined : T4Serve()));
   }
 
   /** Tutorial4 — karyawan sudah ada, lanjut ke layanan pertama. */
   async function T4Serve() {
+    if (skipped) return;
     if (done('Tutorial4')) return T5Mail();
     const s = new TutorialScript('Tutorial4');
-    await helpBox('', 'Great! Your team is ready.<br>Customers will come in and your <b>cook</b> prepares the dish, ' +
+    const ok = await helpBox('', 'Great! Your team is ready.<br>Customers will come in and your <b>cook</b> prepares the dish, ' +
       'the <b>waiter</b> serves it.<br>Keep them happy to earn coins and Gourmet Points.', { ok: 'Lanjut' });
     s.remove();
+    if (skipped || !ok) return;
     markDone('Tutorial4');
     return T5Mail();
   }
 
   /** Tutorial5 — kotak surat / hadiah pertama (GameStartMessageMail). */
   async function T5Mail() {
+    if (skipped) return;
     if (done('Tutorial5')) return finish();
     const gifted = addCoins(200);
     const s = new TutorialScript('Tutorial5');
-    await helpBox('Mail', 'You\'ve got <b>mail</b>! Your welcome gift has arrived: <b>200 coins</b>.<br>' +
+    const ok = await helpBox('Mail', 'You\'ve got <b>mail</b>! Your welcome gift has arrived: <b>200 coins</b>.<br>' +
       'Check the mailbox regularly for gifts from friends.', { ok: 'Ambil hadiah' });
     s.remove();
+    if (skipped || !ok) return;
     if (gifted && window.RC_UI && window.RC_UI.refresh) window.RC_UI.refresh();
     setBit('GIFT_INVITE_FOOD');
     markDone('Tutorial5');
@@ -405,6 +423,7 @@
     if (store.onboardingDone && ONBOARDING.every(done)) return false;
     if (ONBOARDING.every(done)) { store.onboardingDone = true; save(); return false; }
     busy = true;
+    skipped = false;
     ensureRoot();
     root.hidden = false;
     // Tutorial asli menyembunyikan sebagian HUD & mengosongkan staf saat mulai.
@@ -415,24 +434,28 @@
     } catch (e) {
       console.warn('tutorial berhenti:', e && e.message);
       hideRoot();
+    } finally {
+      busy = false;
+      document.body.classList.remove('rc-tut-on');
     }
-    busy = false;
-    document.body.classList.remove('rc-tut-on');
     return true;
   }
 
   function skip() {
-    if (!busy) { hideRoot(); return; }
+    skipped = true;
+    if (window.RC_WARDROBE && typeof window.RC_WARDROBE.isOpen === 'function' && window.RC_WARDROBE.isOpen()) {
+      window.RC_WARDROBE.close();
+    }
     ONBOARDING.forEach(markDone);
     busy = false;
-    hideRoot();
-    document.body.classList.remove('rc-tut-on');
     store.onboardingDone = true;
     save();
+    hideRoot();
   }
 
   function reset() {
-    store.done = []; store.bits = {}; store.avatar = 0;
+    store.done = []; store.bits = {}; store.avatar = 0; store.onboardingDone = false;
+    skipped = false;
     save();
     return state();
   }

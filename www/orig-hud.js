@@ -8,7 +8,7 @@
   const css = document.createElement('style');
   css.id = 'rc-orig-hud-css';
   css.textContent = `
-    #rc-orig-hud-cv{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:auto;display:none}
+    #rc-orig-hud-cv{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;display:none}
     #rc-orig-hud-cv.on{display:block}
     body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-hud,
     body.${BODY_CLASS}:not(.rc-chrome-dev) #rc-status,
@@ -44,6 +44,13 @@
   let staffPage = 0;
   let sp = {};
 
+  // Interactive zoom slider state
+  let zoomTrack = null; // { x, y, top, bottom }
+  let zoomDragging = false;
+  let zoomDragStartY = 0;
+  let zoomDragMoved = false;
+  let suppressNextClick = false;
+
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
     W = window.innerWidth;
@@ -54,6 +61,34 @@
   }
   window.addEventListener('resize', resize);
   resize();
+
+  function devScale() {
+    const sz = window.RCView?.size?.();
+    return (sz && sz.w > 0 ? sz.w / Math.max(1, W) : DPR) || 1;
+  }
+
+  function zoomBounds() {
+    const k = devScale();
+    return { min: 0.45 * k, max: 2.5 * k };
+  }
+
+  function applyZoom(newS) {
+    const rc = window.RCView;
+    const v = rc?.view;
+    if (!v) return;
+    const { min, max } = zoomBounds();
+    const clamped = Math.max(min, Math.min(max, newS));
+    const oldS = v.s || 1;
+    const sz = rc.size?.();
+    if (sz && sz.w > 0 && sz.h > 0 && oldS > 0) {
+      const cx = sz.w / 2;
+      const cy = sz.h / 2;
+      v.x = cx - (cx - v.x) * (clamped / oldS);
+      v.y = cy - (cy - v.y) * (clamped / oldS);
+    }
+    v.s = clamped;
+    rc.mark?.();
+  }
 
   function callAction(ns, fns, arg) {
     const obj = window[ns];
@@ -92,6 +127,10 @@
       empEmpty: S.sprite('EmptyEmployeeContainerButton2', 0, 0.95),
       lock: S.sprite('LockAsset3', 0, 0.9),
       clock: S.sprite('Clock', 0, 0.8),
+      roleChef: S.sprite('game_asset_fla.ButtonChef_552', 0, 0.9),
+      roleWaiter: S.sprite('game_asset_fla.ButtonWaitor_549', 0, 0.9),
+      roleCleaner: S.sprite('game_asset_fla.ButtonCleaner_558', 0, 0.9),
+      roleRest: S.sprite('ButtonNoJob', 0, 0.9),
       btnStreet: S.sprite('game_asset:492', 0, 0.95),
       btnDecor: S.sprite('game_asset:605', 0, 0.95),
       btnAvatar: S.sprite('game_asset:481', 0, 0.95),
@@ -124,6 +163,12 @@
 
   function hide() {
     active = false;
+    hits = [];
+    hoverId = null;
+    zoomTrack = null;
+    zoomDragging = false;
+    cv.style.pointerEvents = 'none';
+    cv.style.cursor = 'default';
     document.body.classList.remove(BODY_CLASS);
     cv.classList.remove('on');
   }
@@ -137,7 +182,8 @@
   function drawAvatarThumb(ctx, staff, idx, cx, cy, size, headOnly) {
     const av = window.RC_AVATAR;
     if (!av || typeof av.sprite !== 'function') return;
-    const f = av.sprite(staff.role || 'waiter', idx + 1);
+    const seed = staff.id ?? (idx + 1);
+    const f = av.sprite(staff.role || 'waiter', seed);
     if (!f) return;
     if (headOnly) {
       ctx.drawImage(f, 22, 6, 84, 68, cx - size / 2, cy - size / 2, size, size);
@@ -149,10 +195,20 @@
   function render() {
     requestAnimationFrame(render);
     if (!active || !ready) return;
+
+    const curDpr = Math.min(2, window.devicePixelRatio || 1);
+    if (W !== window.innerWidth || H !== window.innerHeight || DPR !== curDpr) resize();
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+
     if (window.RC_STREET_VIEW?.isOpen?.() ||
         window.RC_MENU?.isOpen?.() ||
         window.RC_WARDROBE?.isOpen?.()) {
+      hits = [];
+      hoverId = null;
+      zoomTrack = null;
+      zoomDragging = false;
       cv.style.pointerEvents = 'none';
+      cv.style.cursor = 'default';
       g.clearRect(0, 0, W, H);
       return;
     }
@@ -160,7 +216,8 @@
     hits = [];
 
     const S = window.RC_SWF;
-    const st = window.RC_SIM?.sim?.state || { coins: 1015, cash: 0, points: 1, level: 1, popularity: 20.1, staff: [] };
+    const sim = window.RC_SIM?.sim;
+    const st = sim?.state || { coins: 1015, cash: 0, points: 1, level: 1, popularity: 20.1, staff: [] };
 
     // 1. Top-left: Coins (CashIcon) + Fish Cash (141) + System buttons
     if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 34, 24, 0.9, 0.9);
@@ -168,7 +225,22 @@
 
     if (sp.pfCash) S.drawCenter(g, sp.pfCash, 154, 24, 0.95, 0.95);
     S.text(g, String(st.cash ?? 0), 174, 24, { size: 16, align: 'left' });
-    addHit(134, 8, 70, 34, 'cash', 'Cash Shop', () => callAction('RC_CASH', ['open', 'toggle']));
+    addHit(134, 8, 70, 34, 'cash', 'Cash Shop', () => {
+      if (window.RC_CASH && typeof window.RC_CASH.open === 'function') {
+        const res = window.RC_CASH.open({
+          fallback: () => {
+            if (window.RC_FURN?.open) window.RC_FURN.open('cash');
+          }
+        });
+        Promise.resolve(res).then((ok) => {
+          if (ok === false && window.RC_FURN?.open) window.RC_FURN.open('cash');
+        }).catch(() => {
+          if (window.RC_FURN?.open) window.RC_FURN.open('cash');
+        });
+      } else if (window.RC_FURN?.open) {
+        window.RC_FURN.open('cash');
+      }
+    });
 
     if (sp.btnMusic) {
       S.drawCenter(g, sp.btnMusic, 22, 62, 0.72, 0.72);
@@ -182,10 +254,12 @@
       });
     }
 
-    // 2. Top-center: Clean Level & XP Bar
+    // 2. Top-center: Clean Level & XP Bar (grounded in sim.levelInfo())
     const cx = W / 2;
     const barLeft = cx - 84, barTop = 15, barLen = 168, barHt = 18;
-    const pct = Math.min(1, Math.max(0.08, ((st.points || 0) % 100) / 100));
+    const li = typeof sim?.levelInfo === 'function' ? sim.levelInfo() : null;
+    const rawPct = li ? li.progress : (((st.points || 0) % 100) / 100);
+    const pct = Math.min(1, Math.max(0, Number.isFinite(rawPct) ? rawPct : 0));
     g.save();
     g.fillStyle = '#3b2410';
     g.beginPath();
@@ -195,40 +269,47 @@
     g.beginPath();
     g.roundRect(barLeft, barTop, barLen, barHt, 8);
     g.fill();
-    g.fillStyle = '#f2b830';
-    g.beginPath();
-    g.roundRect(barLeft, barTop, barLen * pct, barHt, 8);
-    g.fill();
+    if (pct > 0) {
+      const fillW = Math.max(barHt * 0.7, barLen * pct);
+      g.fillStyle = '#f2b830';
+      g.beginPath();
+      g.roundRect(barLeft, barTop, Math.min(barLen, fillW), barHt, 8);
+      g.fill();
+    }
     g.restore();
 
     if (sp.levelIcon) S.drawCenter(g, sp.levelIcon, barLeft - 6, barTop + barHt / 2, 1.0, 1.0);
-    S.text(g, String(Math.floor(st.points ?? 0)), cx, barTop + barHt / 2 + 1, { size: 14 });
-    S.text(g, String(st.level ?? 1), barLeft + barLen + 14, barTop + barHt / 2 + 1, { size: 17 });
+    const xpLabel = li && li.next != null
+      ? `${li.points} / ${li.next}`
+      : String(Math.floor(li ? li.points : (st.points ?? 0)));
+    S.text(g, xpLabel, cx, barTop + barHt / 2 + 1, { size: 13, maxWidth: barLen - 16 });
+    S.text(g, String(li ? li.level : (st.level ?? 1)), barLeft + barLen + 14, barTop + barHt / 2 + 1, { size: 17 });
     addHit(barLeft - 24, 6, barLen + 56, 36, 'level', 'Restaurant Info', () => callAction('RC_INFO', ['toggle', 'open']));
 
-    // 3. Top-right: Popularity
-    const pop = Number(st.popularity ?? 20.1).toFixed(1);
+    // 3. Top-right: Popularity (clamped 0..50)
+    const popNum = Number(st.popularity);
+    const pop = (Number.isFinite(popNum) ? Math.max(0, Math.min(50, popNum)) : 20.0).toFixed(1);
     if (sp.popIcon) S.drawCenter(g, sp.popIcon, W - 102, 24, 0.72, 0.72);
     S.text(g, `${pop} / 50`, W - 46, 24, { size: 15 });
     addHit(W - 125, 6, 118, 36, 'pop', 'Popularity', () => callAction('RC_INFO', ['toggle', 'open']));
 
-    // 4. Right-middle: Zoom Panel
+    // 4. Right-middle: Interactive Zoom Panel (click +/- or drag lever)
     const zx = W - 26, zy = H * 0.48;
+    const { min: zMin, max: zMax } = zoomBounds();
+    zoomTrack = { x: zx, y: zy, top: zy - 22, bottom: zy + 22 };
     if (sp.zoomPanel) S.drawCenter(g, sp.zoomPanel, zx, zy, 1.0, 1.0);
     if (sp.zoomLever) {
-      const zval = window.RCView?.view?.s || 1;
-      const t = Math.max(0, Math.min(1, (1.6 - zval) / 1.0));
-      S.drawCenter(g, sp.zoomLever, zx, zy - 22 + t * 44, 0.95, 0.95);
+      const zval = window.RCView?.view?.s || devScale();
+      const t = Math.max(0, Math.min(1, (zMax - zval) / Math.max(0.01, zMax - zMin)));
+      S.drawCenter(g, sp.zoomLever, zx, zoomTrack.top + t * (zoomTrack.bottom - zoomTrack.top), 0.95, 0.95);
     }
     addHit(zx - 18, zy - 48, 36, 48, 'zoom_in', 'Zoom In', () => {
       const v = window.RCView?.view;
-      if (v) v.s = Math.min(2.0, v.s * 1.15);
-      window.RCView?.mark?.(); // tanpa mark() layar tidak digambar ulang -> tombol terasa mati
+      if (v) applyZoom(v.s * 1.15);
     });
     addHit(zx - 18, zy, 36, 48, 'zoom_out', 'Zoom Out', () => {
       const v = window.RCView?.view;
-      if (v) v.s = Math.max(0.45, v.s / 1.15);
-      window.RCView?.mark?.();
+      if (v) applyZoom(v.s / 1.15);
     });
 
     // Hide bottom dock when Decorate shop is open
@@ -326,7 +407,8 @@
         const rKey = (emp.role || 'waiter').toLowerCase();
         const isCook = rKey === 'cook' || rKey === 'chef';
         const isClean = rKey === 'cleaner' || rKey === 'janitor';
-        const tint = isCook ? '#d8eef8' : isClean ? '#f5e2a8' : '#e2f0df';
+        const isRest = rKey === 'rest' || rKey === 'idle' || rKey === 'none';
+        const tint = isCook ? '#d8eef8' : isClean ? '#f5e2a8' : isRest ? '#ece6f4' : '#e2f0df';
         g.save();
         g.fillStyle = tint;
         g.strokeStyle = '#6c6c6c';
@@ -346,22 +428,23 @@
 
         drawAvatarThumb(g, emp, slotIdx, sx, cardTop + 28 * scale, 38 * scale, true);
 
-        // Clock icon + timer cleanly below portrait
+        // Clock icon + timer cleanly below portrait (sim.mjs stores energy 0..100)
         if (sp.clock) S.drawCenter(g, sp.clock, sx - 26 * scale, cardTop + 56 * scale, scale * 0.52, scale * 0.52);
-        const timerSec = Math.round(((emp.stamina ?? 100) / 100) * 14400);
+        const energyPct = Math.max(0, Math.min(100, Number(emp.energy ?? emp.stamina ?? 100)));
+        const timerSec = Math.round((energyPct / 100) * 14400);
         S.text(g, S.formatTime(timerSec), sx + 6 * scale, cardTop + 62 * scale, { size: Math.round(11 * scale) });
 
         // Soft role icon watermark behind standing avatar
-        const rSpr = isCook ? sp.roleChef : isClean ? sp.roleCleaner : sp.roleWaiter;
+        const rSpr = isCook ? sp.roleChef : isClean ? sp.roleCleaner : isRest ? sp.roleRest : sp.roleWaiter;
         if (rSpr) {
           g.save();
           g.globalAlpha = 0.42;
-          S.drawFit(g, rSpr, sx, cardTop + 102 * scale, 62 * scale, 62 * scale);
+          S.drawFit(g, rSpr, sx, cardTop + 102 * scale, 52 * scale, 52 * scale);
           g.restore();
         }
         // Full avatar standing at bottom of card
         drawAvatarThumb(g, emp, slotIdx, sx, cardTop + 102 * scale, 52 * scale, false);
-        S.text(g, emp.name || 'Chef', sx, cardTop + 132 * scale, { size: Math.round(11 * scale) });
+        S.text(g, emp.name || 'Chef', sx, cardTop + 132 * scale, { size: Math.round(11 * scale), maxWidth: cardW - 8 });
 
         addHit(sx - cardW / 2, cardTop, cardW, cardH, `emp_${slotIdx}`, emp.name || 'Staff', () => {
           if (window.RC_STAFF_DETAIL?.open) window.RC_STAFF_DETAIL.open(slotIdx);
@@ -392,33 +475,112 @@
     }
   }
 
-  window.addEventListener('mousemove', (e) => {
+  function findHit(mx, my) {
+    for (let i = hits.length - 1; i >= 0; i--) {
+      const h = hits[i];
+      if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) return h;
+    }
+    return null;
+  }
+
+  function updateHover(clientX, clientY) {
+    if (!active || !ready || !hits.length) {
+      hoverId = null;
+      cv.style.cursor = 'default';
+      cv.style.pointerEvents = 'none';
+      return null;
+    }
+    const r = cv.getBoundingClientRect();
+    const mx = clientX - r.left, my = clientY - r.top;
+    const h = findHit(mx, my);
+    hoverId = h ? h.id : null;
+    cv.style.cursor = h ? 'pointer' : 'default';
+    cv.style.pointerEvents = h ? 'auto' : 'none';
+    return h;
+  }
+
+  function applyZoomFromY(my) {
+    if (!zoomTrack) return;
+    const t = Math.max(0, Math.min(1, (my - zoomTrack.top) / Math.max(1, zoomTrack.bottom - zoomTrack.top)));
+    const { min, max } = zoomBounds();
+    applyZoom(max - t * (max - min));
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    if (!active || !ready) return;
+    if (zoomDragging && zoomTrack) {
+      const r = cv.getBoundingClientRect();
+      const my = e.clientY - r.top;
+      if (Math.abs(my - zoomDragStartY) > 3) zoomDragMoved = true;
+      if (zoomDragMoved) applyZoomFromY(my);
+      cv.style.cursor = 'grabbing';
+      cv.style.pointerEvents = 'auto';
+      return;
+    }
+    updateHover(e.clientX, e.clientY);
+  }, true);
+
+  // Touch taps do not emit pointermove beforehand; enable cv only if tapping an active HUD hit
+  window.addEventListener('pointerdown', (e) => {
+    if (!active || !ready) return;
+    if (e.pointerType === 'touch') updateHover(e.clientX, e.clientY);
+  }, true);
+
+  cv.addEventListener('pointerdown', (e) => {
     if (!active || !ready) return;
     const r = cv.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top;
-    let found = null;
-    for (let i = hits.length - 1; i >= 0; i--) {
-      const h = hits[i];
-      if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) {
-        found = h.id;
-        break;
-      }
+    const h = findHit(mx, my);
+    if (!h) return;
+    // Prevent app.js window pointerdown listener from starting a room pan on HUD clicks/drags
+    e.stopPropagation();
+    if (h.id === 'zoom_in' || h.id === 'zoom_out') {
+      zoomDragging = true;
+      zoomDragStartY = my;
+      zoomDragMoved = false;
     }
-    hoverId = found;
-    cv.style.cursor = found ? 'pointer' : 'default';
-    cv.style.pointerEvents = found ? 'auto' : 'none';
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (zoomDragging) {
+      if (zoomDragMoved) suppressNextClick = true;
+      zoomDragging = false;
+      zoomDragMoved = false;
+    }
   }, true);
 
+  window.addEventListener('pointercancel', () => {
+    zoomDragging = false;
+    zoomDragMoved = false;
+  }, true);
+
+  window.addEventListener('blur', () => {
+    zoomDragging = false;
+    zoomDragMoved = false;
+    hoverId = null;
+    cv.style.pointerEvents = 'none';
+    cv.style.cursor = 'default';
+  });
+
+  document.addEventListener('mouseleave', () => {
+    if (zoomDragging) return;
+    hoverId = null;
+    cv.style.pointerEvents = 'none';
+    cv.style.cursor = 'default';
+  });
+
   cv.addEventListener('click', (e) => {
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      e.stopPropagation();
+      return;
+    }
     const r = cv.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top;
-    for (let i = hits.length - 1; i >= 0; i--) {
-      const h = hits[i];
-      if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) {
-        e.stopPropagation();
-        h.onClick();
-        return;
-      }
+    const h = findHit(mx, my);
+    if (h) {
+      e.stopPropagation();
+      h.onClick();
     }
   });
 

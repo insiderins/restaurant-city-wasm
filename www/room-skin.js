@@ -74,8 +74,18 @@
   function restore() {
     var sk = current();
     var swapped = 0;
+    var base = sceneBase();
     for (var r in ROLES) {
-      if (sk[r] !== DEFAULTS[r]) swapped += applyRole(r, sk[r]);
+      var re = ROLES[r];
+      var hasDiff = false;
+      for (var i = 0; i < base.length; i++) {
+        if (base[i] && re.test(base[i].cls) && base[i].cls !== sk[r]) { hasDiff = true; break; }
+      }
+      // Jangan timpa variasi border/dapur default saat floor belum diubah dari default
+      if (r === 'floor' && sk[r] === DEFAULTS.floor && !hasDiff) continue;
+      if (sk[r] !== DEFAULTS[r] || (r !== 'floor' && hasDiff)) {
+        swapped += applyRole(r, sk[r]);
+      }
     }
     if (swapped) rebuild();
     return { skin: sk, swapped: swapped };
@@ -99,10 +109,17 @@
     var R = root();
     if (!R.__rcBox) return null;
     try {
-      var b = R.__rcBox(String(cls) + ';0;0;1;1');
+      var b = R.__rcBox(String(cls) + ';0;0;1;1;0');
       if (!b) return null;
-      var wd = Array.isArray(b) ? b[0] : (b.w ?? b.width);
-      var ht = Array.isArray(b) ? b[1] : (b.h ?? b.height);
+      var wd, ht;
+      if (Array.isArray(b)) {
+        if (b.length >= 5 && !(b[4] > 0)) return null;
+        wd = b[2] - b[0];
+        ht = b[3] - b[1];
+      } else {
+        wd = b.w ?? b.width;
+        ht = b.h ?? b.height;
+      }
       return (wd > 0 && ht > 0) ? { w: wd, h: ht } : null;
     } catch (e) { return null; }
   }

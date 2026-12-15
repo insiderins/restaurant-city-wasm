@@ -32,6 +32,7 @@
 
   let W = 1, H = 1, DPR = 1;
   let isOpenFlag = false;
+  let rafId = 0;
   let onboardingMode = false;
   let onDoneCb = null;
   let staffIdx = 0;
@@ -42,7 +43,6 @@
   let catalog = null;
   let sp = null;
   let hits = [];
-
 
   function drawGoldRing(ctx, x, y, r) {
     ctx.save();
@@ -124,26 +124,125 @@
     }
   }
 
-  function currentItems() {
+  function itemKey(it) {
+    return String(it?.id || it?.cls || '');
+  }
+
+  function isOwned(st, it) {
+    if (!it) return false;
+    if (!(it.cost > 0) && !(it.cashCost > 0)) return true;
+    const owned = st?.wardrobeOwned;
+    return Array.isArray(owned) && owned.includes(itemKey(it));
+  }
+
+  function syncLook(emp, seed, look) {
+    const av = window.RC_AVATAR;
+    if (emp) {
+      if (look) emp.look = look;
+      else delete emp.look;
+    }
+    if (av?.setLook) {
+      av.setLook(seed, look);
+      if (emp?.role === 'cook' && Number.isFinite(window.RC_COOK_SEED)) {
+        av.setLook(window.RC_COOK_SEED, look);
+      }
+    }
+    window.RC_SIM?.save?.();
+  }
+
+  function applyLookItem(emp, seed, category, it, itemIdx) {
+    const av = window.RC_AVATAR;
+    const cur = Object.assign({}, emp?.look || av?.lookOf?.(seed) || {});
+    const cls = it.cls && it.cls !== 'null' ? it.cls : null;
+    if (category === 'Hair') {
+      const hairs = av?.hairs || [];
+      const low = cls ? cls.toLowerCase() : '';
+      if (low && hairs.includes(low)) cur.hair = low;
+      else if (hairs.length) cur.hair = hairs[itemIdx % hairs.length];
+      cur.hairCls = cls;
+    } else if (category === 'Hat') {
+      if (!cls) {
+        cur.hat = null;
+      } else {
+        const hats = av?.hats || [];
+        if (/chef/i.test(cls)) cur.hat = 'hat06';
+        else if (hats.length) cur.hat = hats[itemIdx % hats.length];
+      }
+      cur.hatCls = cls;
+    } else if (category === 'Skirt') {
+      const outfits = av?.outfits || [];
+      const dressIdxs = outfits.map((o, i) => (o.dress ? i : -1)).filter((i) => i >= 0);
+      if (dressIdxs.length) cur.outfit = dressIdxs[itemIdx % dressIdxs.length];
+      cur.skirtCls = cls;
+    } else if (category === 'Shirt' || category === 'Pants') {
+      const outfits = av?.outfits || [];
+      const stdIdxs = outfits.map((o, i) => (!o.dress ? i : -1)).filter((i) => i >= 0);
+      if (stdIdxs.length) cur.outfit = stdIdxs[itemIdx % stdIdxs.length];
+      if (category === 'Shirt') cur.shirtCls = cls;
+      else cur.pantsCls = cls;
+    } else {
+      cur[category] = cls;
+    }
+    syncLook(emp, seed, cur);
+  }
+
+  function parseCatalogHex(name, fallback) {
+    const s = String(name || '').trim();
+    if (/^0x[0-9a-f]{6}$/i.test(s)) return '#' + s.slice(2);
+    if (/^#[0-9a-f]{6}$/i.test(s)) return s;
+    return fallback;
+  }
+
+  function currentItems(st) {
     if (!catalog) return [];
     const cDef = CATS.find((c) => c.key === cat) || CATS[7];
     const items = catalog[cDef.avatarKey] || [];
     if (tab === 'cash') return items.filter((i) => i.cashCost > 0);
     if (tab === 'new') return items.filter((i) => i.cost >= 1000 || i.cashCost > 0);
-    if (tab === 'own') return items.filter((i) => i.cost === 0);
+    if (tab === 'own') return items.filter((i) => isOwned(st, i));
     return items;
   }
 
+  function drawColorSwatches(panelX, panelY, list, curColor, onPick) {
+    if (!list || !list.length) return;
+    const cols = 4;
+    const sw = 16, gap = 4;
+    const rows = Math.ceil(Math.min(16, list.length) / cols);
+    const gridW = cols * sw + (cols - 1) * gap;
+    const gridH = rows * sw + (rows - 1) * gap;
+    const x0 = panelX - gridW / 2;
+    const y0 = panelY - gridH / 2 + 12;
+    for (let i = 0; i < Math.min(16, list.length); i++) {
+      const hex = parseCatalogHex(list[i].name, '#f6d0a6');
+      const cx = x0 + (i % cols) * (sw + gap);
+      const cy = y0 + Math.floor(i / cols) * (sw + gap);
+      const active = curColor && curColor.toLowerCase() === hex.toLowerCase();
+      g.save();
+      g.fillStyle = hex;
+      g.strokeStyle = active ? '#ffdf2b' : '#4a4a4a';
+      g.lineWidth = active ? 2.5 : 1.2;
+      g.fillRect(cx, cy, sw, sw);
+      g.strokeRect(cx, cy, sw, sw);
+      g.restore();
+      hits.push({ x: cx, y: cy, w: sw, h: sw, fn: () => onPick(hex) });
+    }
+  }
+
   function render() {
+    rafId = 0;
     if (!isOpenFlag) return;
-    requestAnimationFrame(render);
+    rafId = requestAnimationFrame(render);
     if (!sp || !catalog) return;
     g.clearRect(0, 0, W, H);
     hits = [];
 
     const S = window.RC_SWF;
-    const st = window.RC_SIM?.sim?.state || { coins: 1015, cash: 0, staff: [] };
-    const emp = st.staff?.[staffIdx] || { name: 'Chef', role: 'waiter' };
+    const sim = window.RC_SIM?.sim;
+    const st = sim?.state || { coins: 1015, cash: 0, staff: [] };
+    const staff = st.staff || [];
+    if (staffIdx < 0 || staffIdx >= staff.length) staffIdx = 0;
+    const emp = staff[staffIdx] || { id: 0, name: 'Chef', role: 'cook' };
+    const seed = emp.id ?? (staffIdx + 1);
 
     // Authentic light-grey-to-white studio gradient (matching 998fcdd2.jpeg)
     const bgGrad = g.createLinearGradient(0, 0, 0, H);
@@ -176,31 +275,42 @@
     const av = window.RC_AVATAR;
     const avY = Math.min(205, H * 0.34);
     if (av?.sprite) {
-      const fr = av.sprite(emp.role || 'waiter', staffIdx + 1);
-      if (fr) {
-        g.drawImage(fr, 22, 6, 84, 68, prX + 4, prY + 4, 46, 46);
+      const portraitFr = av.sprite(emp.role || 'waiter', seed);
+      if (portraitFr) {
+        g.drawImage(portraitFr, 22, 6, 84, 68, prX + 4, prY + 4, 46, 46);
+      }
+      const rotFr = av.sprite(emp.role || 'waiter', seed, undefined, null, '', false, { dir: rotAngle }) || portraitFr;
+      if (rotFr) {
         g.save();
         g.translate(cx, avY);
-        if (rotAngle % 2 === 1) g.scale(-1, 1);
-        g.drawImage(fr, 0, 0, fr.width, fr.height, -76, -76, 152, 152);
+        g.drawImage(rotFr, 0, 0, rotFr.width, rotFr.height, -76, -76, 152, 152);
         g.restore();
       }
     }
     S.text(g, emp.name || 'Chef', prX + 27, prY + 68, { size: 13 });
 
-    // Clean Curved Grey Rotate Left/Right Arrows (matching original RotateModel)
+    // Clean Curved Grey Rotate Left/Right Arrows (8-dir 3D rotation)
     drawCurvedArrow(g, cx - 86, avY + 46, -1);
-    hits.push({ x: cx - 116, y: avY + 22, w: 58, h: 46, fn: () => { rotAngle = (rotAngle + 3) % 4; } });
+    hits.push({ x: cx - 116, y: avY + 22, w: 58, h: 46, fn: () => { rotAngle = (rotAngle + 7) % 8; } });
     drawCurvedArrow(g, cx + 86, avY + 46, 1);
-    hits.push({ x: cx + 58, y: avY + 22, w: 58, h: 46, fn: () => { rotAngle = (rotAngle + 1) % 4; } });
+    hits.push({ x: cx + 58, y: avY + 22, w: 58, h: 46, fn: () => { rotAngle = (rotAngle + 1) % 8; } });
     if (sp.photo) {
       S.drawCenter(g, sp.photo, cx + 114, avY - 6, 0.9, 0.9);
       hits.push({ x: cx + 92, y: avY - 28, w: 44, h: 44, fn: () => window.RC_PHOTO?.open?.() });
     }
 
     if (onboardingMode) {
+      const curLook = emp.look || av?.lookOf?.(seed) || {};
       if (sp.skinPanel) S.drawCenter(g, sp.skinPanel, 95, avY, 0.9, 0.9);
+      drawColorSwatches(95, avY, catalog.SkinColour, curLook.skin, (hex) => {
+        const next = Object.assign({}, emp.look || av?.lookOf?.(seed) || {}, { skin: hex });
+        syncLook(emp, seed, next);
+      });
       if (sp.hairPanel) S.drawCenter(g, sp.hairPanel, W - 95, avY, 0.9, 0.9);
+      drawColorSwatches(W - 95, avY, catalog.HairColour, curLook.hairColor, (hex) => {
+        const next = Object.assign({}, emp.look || av?.lookOf?.(seed) || {}, { hairColor: hex });
+        syncLook(emp, seed, next);
+      });
     }
 
     // Bottom Dock (760x220)
@@ -233,7 +343,7 @@
 
     // Uniform (red ButtonDefaultCloth) + DONE (green ButtonDone) cleanly aligned above right rim
     if (sp.defCloth) S.drawCenter(g, sp.defCloth, px(554), py(-32), scale * 0.95, scale * 0.95);
-    hit(524, -62, 60, 58, () => {});
+    hit(524, -62, 60, 58, () => { syncLook(emp, seed, null); });
 
     if (sp.done) S.drawCenter(g, sp.done, px(664), py(-32), scale * 0.95, scale * 0.95);
     S.text(g, 'DONE', px(664), py(-30), { size: Math.round(19 * scale) });
@@ -248,14 +358,17 @@
       const active = cat === c.key;
       const arr = sp.cats[c.key] || [];
       const spr = arr[active ? 2 : 0] || arr[0];
+      if (active) drawGoldRing(g, px(cxTab), py(16), 20 * scale);
       if (spr) S.drawCenter(g, spr, px(cxTab), py(16), scale * (active ? 1.08 : 0.92), scale * (active ? 1.08 : 0.92));
       hit(cxTab - 22, -6, 44, 44, () => { cat = c.key; page = 0; });
     });
 
     if (sp.sell) S.drawCenter(g, sp.sell, px(36), py(36), scale * 0.9, scale * 0.9);
+    hit(14, 14, 44, 44, () => { (window.RC_SELL_PANEL || window.RC_SELL)?.toggle?.(); });
     if (sp.gift) S.drawCenter(g, sp.gift, px(722), py(36), scale * 0.9, scale * 0.9);
+    hit(700, 14, 44, 44, () => { window.RC_GIFT?.open?.(); });
 
-    const items = currentItems();
+    const items = currentItems(st);
     const pages = Math.max(1, Math.ceil(items.length / PAGE));
     page = Math.min(page, pages - 1);
 
@@ -271,15 +384,19 @@
 
     for (let i = 0; i < slice.length; i++) {
       const it = slice[i];
+      const itemIdx = page * PAGE + i;
       const col = i % 6, row = Math.floor(i / 6);
       const ix = colXs[col], iy = rowYs[row];
+      const owned = isOwned(st, it);
 
       if (sp.itemBtn) S.drawCenter(g, sp.itemBtn, px(ix), py(iy), scale * 0.92, scale * 0.92);
       const itemSpr = (it.icon && it.icon !== 'null' ? S.sprite(it.icon, 0, 1.0) : null) ||
                       (it.cls && it.cls !== 'null' ? S.sprite(it.cls, 0, 1.0) : null);
       if (itemSpr) S.drawFit(g, itemSpr, px(ix), py(iy - 6), 54 * scale, 46 * scale);
 
-      if (it.cashCost > 0) {
+      if (owned && (it.cost > 0 || it.cashCost > 0)) {
+        S.text(g, 'Owned', px(ix), py(iy + 24), { size: Math.round(12 * scale), color: '#8ef576' });
+      } else if (it.cashCost > 0) {
         if (sp.pfCash) S.drawCenter(g, sp.pfCash, px(ix - 18), py(iy + 24), scale * 0.55, scale * 0.55);
         S.text(g, String(it.cashCost), px(ix + 6), py(iy + 24), { size: Math.round(12 * scale) });
       } else {
@@ -287,9 +404,24 @@
       }
 
       hit(ix - 44, iy - 40, 88, 80, () => {
-        if (window.RC_SIM?.sim?.buySkin && it.cost > 0) {
-          window.RC_SIM.sim.buySkin(it.cls, it.cost);
+        if (!owned) {
+          if (it.cashCost > 0) {
+            if ((st.cash || 0) < it.cashCost) return;
+            st.cash = (st.cash || 0) - it.cashCost;
+          } else if (it.cost > 0) {
+            if (sim?.spendCoins) {
+              const res = sim.spendCoins(it.cost);
+              if (!res || !res.ok) return;
+            } else {
+              if ((st.coins || 0) < it.cost) return;
+              st.coins -= it.cost;
+            }
+          }
+          if (!Array.isArray(st.wardrobeOwned)) st.wardrobeOwned = [];
+          const k = itemKey(it);
+          if (k && !st.wardrobeOwned.includes(k)) st.wardrobeOwned.push(k);
         }
+        applyLookItem(emp, seed, cat, it, itemIdx);
       });
     }
   }
@@ -306,25 +438,35 @@
     }
   });
 
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpenFlag && !onboardingMode) close();
+  });
+
   async function open(idx = 0, opts = {}) {
     staffIdx = idx | 0;
     onboardingMode = !!opts.onboarding;
     onDoneCb = opts.onDone || null;
     cat = onboardingMode ? 'Hair' : 'Shirt';
+    tab = 'shop';
+    page = 0;
+    rotAngle = 0;
     isOpenFlag = true;
     cv.style.display = 'block';
     await ensureAssets();
-    requestAnimationFrame(render);
+    if (isOpenFlag && !rafId) rafId = requestAnimationFrame(render);
   }
 
   function finish() {
     const cb = onDoneCb;
+    onDoneCb = null;
     close();
     if (typeof cb === 'function') cb();
   }
 
   function close() {
     isOpenFlag = false;
+    onDoneCb = null;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     cv.style.display = 'none';
   }
 

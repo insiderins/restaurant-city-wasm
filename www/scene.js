@@ -6,7 +6,7 @@
  * Layout 1:1 mengikuti restoran asli Restaurant City:
  * - Dinding panel kayu vertikal (Wall15)
  * - Lantai ubin keramik putih (FloorTile4) + border ubin mozaik (FloorTile15) + ubin dapur (FloorTile2)
- * - Pintu masuk putih (Door7) di dinding kiri diapit 2 jendela biru (WindowInside11)
+ * - Pintu masuk putih (indoor_asset:960, daun pintu bersih dari Door7 tanpa mc_mask hijau #96ff00) di dinding kiri diapit 2 jendela biru (WindowInside11)
  * - Penghargaan emas (AwardRatingGold), 3 pohon topiary (ElegantPine), MenuHolder, dan LetterBox di dinding kanan
  */
 const TW = 10, TH = 10;
@@ -19,6 +19,7 @@ function push(cls, x, y, depth, flip = 1, frame = null, s = 1) {
 /* bounds world asli dari __rcBox: [w, h] */
 const WB = {
   Door7: [64.5, 131.8],
+  'indoor_asset:960': [42.95, 116.6],
   WindowInside11: [33, 62.5],
   WindowInside: [37.2, 67],
   AwardRatingGold: [29, 42.6],
@@ -70,9 +71,10 @@ function wallDecor(cls, side, i, up = 24, s = 1) {
   push(cls, x, baseY - h, i * 100 - 49, side === 'left' ? 1 : -1, 0, s);
 }
 
-/* Dinding kiri: 1 pintu putih (Door7) di gy=4 skala proporsional diapit 2 jendela kecil (WindowInside11) */
+/* Dinding kiri: 1 pintu putih (indoor_asset:960 — daun pintu Door7 tanpa mc_mask hijau #96ff00)
+ * di gy=4 skala proporsional diapit 2 jendela kecil (WindowInside11) */
 wallDecor('WindowInside11', 'left', 2, 28, 0.94);
-wallDecor('Door7', 'left', 4, -7, 0.78);
+wallDecor('indoor_asset:960', 'left', 4, -1, 0.88);
 wallDecor('WindowInside11', 'left', 7, 28, 0.94);
 
 /* Dinding kanan: 1 bingkai penghargaan emas (AwardRatingGold) */

@@ -17,6 +17,7 @@
 
   let W = 1, H = 1, DPR = 1;
   let isOpenFlag = false;
+  let rafId = 0;
   let staffIdx = 0;
   let sp = null;
   let hits = [];
@@ -55,17 +56,19 @@
   }
 
   function render() {
+    rafId = 0;
     if (!isOpenFlag) return;
-    requestAnimationFrame(render);
+    rafId = requestAnimationFrame(render);
     if (!sp) return;
     g.clearRect(0, 0, W, H);
     hits = [];
 
     const S = window.RC_SWF;
     const st = window.RC_SIM?.sim?.state;
-    const staff = (st?.staff && st.staff.length) ? st.staff : [{ id: 0, name: 'Chef', role: 'chef', stamina: 100 }];
-    if (staffIdx >= staff.length) staffIdx = 0;
+    const staff = (st?.staff && st.staff.length) ? st.staff : [{ id: 0, name: 'Chef', role: 'cook', energy: 100 }];
+    if (staffIdx < 0 || staffIdx >= staff.length) staffIdx = 0;
     const emp = staff[staffIdx];
+    const seed = emp.id ?? (staffIdx + 1);
 
     const pw = 516, ph = 430;
     const scale = Math.min(1.12, (W * 0.92) / pw, (H * 0.88) / ph);
@@ -89,13 +92,13 @@
 
     const av = window.RC_AVATAR;
     if (av?.sprite) {
-      const fr = av.sprite(emp.role || 'waiter', staffIdx + 1);
+      const fr = av.sprite(emp.role || 'waiter', seed);
       if (fr) g.drawImage(fr, 22, 6, 84, 68, px(26), py(26), 48 * scale, 48 * scale);
     }
     if (sp.myRest) S.drawCenter(g, sp.myRest, px(50), py(94), scale * 0.56, scale * 0.56);
 
     // 4 Role Buttons: Rest, Janitor, Chef, Waiter
-    const role = emp.role || 'waiter';
+    const role = (emp.role || 'waiter').toLowerCase();
     const roles = [
       { id: 'rest', label: 'Rest', spr: sp.rest, x: 136 },
       { id: 'cleaner', label: 'Janitor', spr: sp.cleaner, x: 204 },
@@ -103,7 +106,9 @@
       { id: 'waiter', label: 'Waiter', spr: sp.waiter, x: 340 },
     ];
     for (const r of roles) {
-      const active = role === r.id || (role === 'chef' && r.id === 'cook');
+      const active = role === r.id
+        || (role === 'chef' && r.id === 'cook')
+        || (role === 'janitor' && r.id === 'cleaner');
       if (active) {
         g.save();
         g.fillStyle = '#ffe135';
@@ -119,16 +124,31 @@
       if (img) S.drawCenter(g, img, px(r.x), py(56), scale * (active ? 0.96 : 0.86), scale * (active ? 0.96 : 0.86));
       S.text(g, r.label, px(r.x), py(96), { size: Math.round(12 * scale) });
       hit(r.x - 28, 22, 56, 82, () => {
-        window.RC_SIM?.sim?.setRole?.(emp.id, r.id);
+        const sim = window.RC_SIM?.sim;
+        if (!sim) return;
+        const ok = sim.setRole?.(emp.id, r.id);
+        if (!ok && r.id === 'cleaner') {
+          const a = sim.state?.staff?.find((v) => v.id === emp.id);
+          if (a) {
+            a.role = 'cleaner';
+            a.job = null;
+            a.path = [];
+            for (const c of (sim.state.customers || [])) {
+              if (c.claimed === emp.id) c.claimed = null;
+            }
+          }
+        }
+        window.RC_SIM?.save?.();
       });
     }
 
     // Employee name centered below role buttons
     S.text(g, emp.name || 'Chef', px(256), py(124), { size: Math.round(16 * scale) });
 
-    // Top-right Clock & Timer
+    // Top-right Clock & Timer (sim stores staff energy 0..100)
     if (sp.clock) S.drawCenter(g, sp.clock, px(444), py(54), scale * 0.95, scale * 0.95);
-    const timerSec = Math.round(((emp.stamina ?? 100) / 100) * 14400);
+    const energy = emp.energy ?? emp.stamina ?? 100;
+    const timerSec = Math.round((Math.max(0, Math.min(100, energy)) / 100) * 14400);
     S.text(g, S.formatTime(timerSec), px(444), py(98), { size: Math.round(14 * scale) });
 
     // Left Sack (fire) button cleanly below house
@@ -136,8 +156,11 @@
     S.text(g, 'Sack', px(48), py(214), { size: Math.round(12 * scale) });
     hit(20, 152, 56, 68, () => {
       if (staff.length > 1) {
-        window.RC_SIM?.sim?.fire?.(emp.id);
-        staffIdx = Math.max(0, staffIdx - 1);
+        const ok = window.RC_SIM?.sim?.fire?.(emp.id);
+        if (ok) {
+          staffIdx = Math.max(0, Math.min(staffIdx, (st?.staff?.length || 1) - 1));
+          window.RC_SIM?.save?.();
+        }
       }
     });
 
@@ -166,11 +189,11 @@
 
     S.text(g, 'Uniform', px(368), py(172), { size: Math.round(13 * scale) });
     if (sp.uniform) S.drawCenter(g, sp.uniform, px(368), py(222), scale * 0.95, scale * 0.95);
-    hit(326, 154, 84, 108, () => { close(); window.RC_WARDROBE?.open?.(staffIdx); });
+    hit(326, 154, 84, 108, () => { const idx = staffIdx; close(); window.RC_WARDROBE?.open?.(idx); });
 
     // Center full avatar
     if (av?.sprite) {
-      const fr = av.sprite(emp.role || 'waiter', staffIdx + 1);
+      const fr = av.sprite(emp.role || 'waiter', seed);
       if (fr) g.drawImage(fr, 0, 0, fr.width, fr.height, px(202), py(158), 108 * scale, 108 * scale);
     }
 
@@ -183,8 +206,13 @@
       if (sp.foods[i]) S.drawFit(g, sp.foods[i], px(sx), py(346), 48 * scale, 44 * scale);
       S.text(g, String(it.cost), px(sx), py(378), { size: Math.round(13 * scale) });
       hit(sx - 42, 312, 84, 84, () => {
-        if ((st?.coins || 0) >= it.cost) {
-          window.RC_SIM?.sim?.feed?.(emp.id, it.stamina, it.cost);
+        const sim = window.RC_SIM?.sim;
+        if (!sim || (st?.coins || 0) < it.cost) return;
+        const prevEnergy = emp.energy ?? 100;
+        const ok = sim.feed?.(emp.id, it.cost);
+        if (ok) {
+          emp.energy = Math.min(100, Math.max(0, prevEnergy + it.stamina));
+          window.RC_SIM?.save?.();
         }
       });
     }
@@ -205,16 +233,21 @@
     if (mx < ox || mx > ox + 516 * scale || my < oy || my > oy + 430 * scale) close();
   });
 
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpenFlag) close();
+  });
+
   async function open(idx = 0) {
     staffIdx = idx | 0;
     isOpenFlag = true;
     cv.style.display = 'block';
     await ensureSprites();
-    requestAnimationFrame(render);
+    if (isOpenFlag && !rafId) rafId = requestAnimationFrame(render);
   }
 
   function close() {
     isOpenFlag = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     cv.style.display = 'none';
   }
 

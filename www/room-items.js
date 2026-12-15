@@ -13,9 +13,12 @@
 (function () {
   'use strict';
   let footprintFn = null;
-  import('./sim.mjs').then((m) => { footprintFn = m.footprint; }).catch(() => {});
+  import('./sim.mjs').then((m) => {
+    footprintFn = m.footprint;
+    rebuild();
+  }).catch(() => {});
 
-  const MB = new Map();          // cache [w,h] per kelas
+  const MB = new Map();          // cache [x0,y0,x1,y1] per kelas|frame
   let lastSig = '';
   let lastText = '';
   let mode = 'idle';
@@ -25,15 +28,19 @@
   const items = () => (sim() && sim().state && sim().state.items) || [];
   const num = (n) => Math.round(n * 100) / 100;
 
-  function boundsOf(cls) {
-    if (MB.has(cls)) return MB.get(cls);
-    let wh = [40, 40];
+  function boundsOf(cls, frame = 0) {
+    const f = frame == null ? 0 : (frame | 0);
+    const ck = `${cls}|${f}`;
+    if (MB.has(ck)) return MB.get(ck);
+    let rect = [0, 0, 40, 40];
     try {
-      const b = w().__rcBox(`${cls};0;0;1;1;0`);
-      if (b && b[4] > 0) wh = [Math.max(1, b[2] - b[0]), Math.max(1, b[3] - b[1])];
+      const b = w().__rcBox(`${cls};0;0;1;1;${f}`);
+      if (b && b[4] > 0 && b[2] > b[0] && b[3] > b[1]) {
+        rect = [b[0], b[1], b[2], b[3]];
+      }
     } catch (e) { /* kelas tidak dikenal -> ukuran default */ }
-    MB.set(cls, wh);
-    return wh;
+    MB.set(ck, rect);
+    return rect;
   }
 
   function cellsOf(it) {
@@ -47,13 +54,19 @@
     const n = cells.length || 1;
     const ax = cells.reduce((s, c) => s + c.x, 0) / n;
     const ay = cells.reduce((s, c) => s + c.y, 0) / n;
-    const [wpx, hpx] = boundsOf(it.name);
+    const maxDiag = cells.reduce((m, c) => Math.max(m, c.x + c.y), ax + ay);
+    const rot = (((it.rotation || 0) % 4) + 4) % 4;
+    // ChairNN di indoor_asset punya 4 frame arah (0=SE, 1=SW/flipped, 2=NW, 3=NE/flipped);
+    // memakai frame langsung menghindari flip ganda dan menampilkan sandaran belakang.
+    const isFourDirChair = /^Chair\d+$/i.test(it.name);
+    const frame = isFourDirChair ? rot : (/^Stove/i.test(it.name) ? 0 : null);
+    const flip = isFourDirChair ? 1 : ((rot === 1 || rot === 2) ? -1 : 1);
+    const [x0, , x1, y1] = boundsOf(it.name, frame === null ? 0 : frame);
+    const cx = (x0 + x1) / 2;
     const t = { x: (ax - ay) * 40, y: (ax + ay) * 20 };
-    const flip = (it.rotation === 1 || it.rotation === 2) ? -1 : 1;
-    const x = flip === 1 ? (t.x + 40 - wpx / 2) : (t.x + 40 + wpx / 2);
-    const y = t.y + 32 - hpx;
-    const depth = (ax + ay) * 100 + 30;
-    const frame = /^Stove/i.test(it.name) ? 0 : null;
+    const x = t.x + 40 - flip * cx;
+    const y = t.y + 32 - y1;
+    const depth = maxDiag * 100 + 30 + ax * 0.01;
     return {
       cls: it.name, x, y, s: 1, flip, frame, depth,
       text: `${it.name};${num(x)};${num(y)};1;${flip}` + (frame === null ? '' : ';' + frame),

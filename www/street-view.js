@@ -22,6 +22,7 @@
 
   let W = 1, H = 1, DPR = 1;
   let isOpenFlag = false;
+  let rafId = 0;
   let scrollIdx = 0;
   let sp = null;
   let hits = [];
@@ -72,14 +73,15 @@
   }
 
   function render() {
+    rafId = 0;
     if (!isOpenFlag) return;
-    requestAnimationFrame(render);
+    rafId = requestAnimationFrame(render);
     if (!sp) return;
     g.clearRect(0, 0, W, H);
     hits = [];
 
     const S = window.RC_SWF;
-    const st = window.RC_SIM?.sim?.state || { coins: 1045, level: 1, points: 3 };
+    const st = window.RC_SIM?.sim?.state || { name: 'My Restaurant', coins: 1000, level: 1, points: 0 };
 
     // 1. Sky gradient + SWF Clouds + CityScape + Pink Sidewalk + Road
     const horizonY = Math.round(H * 0.58);
@@ -119,15 +121,23 @@
     S.text(g, String(Math.floor(st.coins ?? 0)), 62, 24, { size: 16, align: 'left' });
 
     // 3. Visible Neighbor Restaurants + FoodkingBillBoard (zero black boxes!)
-    const n1 = NEIGHBORS[scrollIdx % NEIGHBORS.length];
-    const n2 = { rest: 'Aroma', name: 'insider', level: st.level || 7, score: st.points || 3270, bld: 'outdoor_asset:13', roof: 'outdoor_asset:592' };
+    const activeIdx = ((scrollIdx % NEIGHBORS.length) + NEIGHBORS.length) % NEIGHBORS.length;
+    const n1 = NEIGHBORS[activeIdx];
+    const n2 = {
+      rest: st.name || 'My Restaurant',
+      name: 'You',
+      level: st.level ?? 1,
+      score: Math.floor(st.points ?? 0),
+      bld: 'outdoor_asset:13',
+      roof: 'outdoor_asset:592',
+    };
     const vis = [
-      { data: n1, x: W * 0.24, seed: scrollIdx + 2 },
-      { data: n2, x: W * 0.54, seed: 1 },
+      { data: n1, x: W * 0.24, seed: activeIdx + 2, isOwn: false },
+      { data: n2, x: W * 0.54, seed: st.staff?.[0]?.id ?? 1, isOwn: true },
     ];
     const av = window.RC_AVATAR;
 
-    vis.forEach(({ data, x, seed }, idx) => {
+    vis.forEach(({ data, x, seed, isOwn }, idx) => {
       const rSpr = sp.roofs[data.roof];
       // Clean warm stone/wood facade (avoiding SWF black mask shape)
       const bw = 204, bh = 104, bx0 = x - bw / 2, by0 = horizonY - bh + 2;
@@ -164,6 +174,15 @@
       g.restore();
       S.text(g, data.rest, x, horizonY - 84, { size: 12, color: '#4a2e10', strokeWidth: 0 });
 
+      // Building click hitbox: own restaurant returns home; neighbor opens gift panel
+      hits.push({
+        x: bx0, y: by0 - 40, w: bw, h: bh + 40,
+        fn: () => {
+          if (isOwn) close();
+          else if (window.RC_GIFT?.open) window.RC_GIFT.open();
+        },
+      });
+
       // Top player info card
       g.save();
       g.fillStyle = '#ffffff';
@@ -187,10 +206,16 @@
 
     if (sp.billboard) {
       S.drawFit(g, sp.billboard, W * 0.84, horizonY - 48, 220, 155);
+      hits.push({
+        x: W * 0.84 - 110, y: horizonY - 125, w: 220, h: 155,
+        fn: () => { window.RC_FOODKING?.open?.(); },
+      });
     }
     // Strolling sidewalk NPCs (matching 938c409c.jpeg)
     if (av?.sprite) {
-      const tWalk = (performance.now() * 0.00004) % 1;
+      const now = performance.now();
+      const tWalk = (now * 0.00004) % 1;
+      const walkPhase = (now * 0.002) % 1;
       const walkers = [
         { role: 'waiter', seed: 3, base: 0.19, dir: 1 },
         { role: 'cook', seed: 5, base: 0.27, dir: -1 },
@@ -199,11 +224,13 @@
       ];
       for (const wk of walkers) {
         const wx = ((wk.base + wk.dir * tWalk * 0.12 + 1) % 1) * W;
-        const fr = av.sprite(wk.role, wk.seed);
+        const fr = (typeof av.posed === 'function'
+          ? av.posed(wk.role, wk.seed, 'walk', walkPhase, wk.dir > 0 ? 2 : 6)
+          : null) || av.sprite(wk.role, wk.seed);
         if (fr) {
           g.save();
           g.translate(wx, horizonY + 12);
-          if (wk.dir < 0) g.scale(-1, 1);
+          if (typeof av.posed !== 'function' && wk.dir < 0) g.scale(-1, 1);
           g.drawImage(fr, 0, 0, fr.width, fr.height, -28, -56, 56, 56);
           g.restore();
         }
@@ -242,7 +269,10 @@
     hits.push({ x: px(70), y: py(-38), w: 52 * scale, h: 48 * scale, fn: () => { scrollIdx = (scrollIdx + 1) % NEIGHBORS.length; } });
 
     if (sp.gourmetStreet) S.drawCenter(g, sp.gourmetStreet, px(158), py(-14), scale * 0.85, scale * 0.85);
+    hits.push({ x: px(132), y: py(-38), w: 52 * scale, h: 48 * scale, fn: () => { scrollIdx = NEIGHBORS.length - 1; } });
+
     if (sp.photo) S.drawCenter(g, sp.photo, px(540), py(-14), scale * 0.85, scale * 0.85);
+    hits.push({ x: px(514), y: py(-38), w: 52 * scale, h: 48 * scale, fn: () => { window.RC_PHOTO?.open?.(); } });
 
     // 7 Clean Friend Cards (ranks 7..1) — zero black boxes, crisp vertical layout!
     const cardXs = [95, 190, 285, 380, 475, 570, 665];
@@ -251,12 +281,13 @@
 
     NEIGHBORS.forEach((n, i) => {
       const fx = bx + cardXs[i] * scale;
+      const isActive = i === activeIdx;
 
       // Clean card box
       g.save();
-      g.fillStyle = '#e8eaed';
-      g.strokeStyle = '#6c6c6c';
-      g.lineWidth = 1.5;
+      g.fillStyle = isActive ? '#fff7d6' : '#e8eaed';
+      g.strokeStyle = isActive ? '#e0a000' : '#6c6c6c';
+      g.lineWidth = isActive ? 2.5 : 1.5;
       g.beginPath();
       g.roundRect(fx - cardW / 2, cardTop, cardW, cardH, 6 * scale);
       g.fill();
@@ -297,7 +328,9 @@
     });
 
     if (sp.arrowL) S.drawCenter(g, sp.arrowL, px(26), py(94), scale * 0.9, scale * 0.9);
+    hits.push({ x: px(8), y: py(68), w: 36 * scale, h: 52 * scale, fn: () => { scrollIdx = (scrollIdx - 1 + NEIGHBORS.length) % NEIGHBORS.length; } });
     if (sp.arrowR) S.drawCenter(g, sp.arrowR, px(734), py(94), scale * 0.9, scale * 0.9);
+    hits.push({ x: px(716), y: py(68), w: 36 * scale, h: 52 * scale, fn: () => { scrollIdx = (scrollIdx + 1) % NEIGHBORS.length; } });
   }
 
   cv.addEventListener('click', (e) => {
@@ -312,15 +345,20 @@
     }
   });
 
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpenFlag) close();
+  });
+
   async function open() {
     isOpenFlag = true;
     cv.style.display = 'block';
     await ensureSprites();
-    requestAnimationFrame(render);
+    if (isOpenFlag && !rafId) rafId = requestAnimationFrame(render);
   }
 
   function close() {
     isOpenFlag = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     cv.style.display = 'none';
   }
 

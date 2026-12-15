@@ -27,8 +27,13 @@
   window.addEventListener('resize', resize);
   resize();
 
+  let loadTries = 0;
   async function loadSprites() {
-    if (!window.RC_SWF) return;
+    if (spritesReady) return;
+    if (!window.RC_SWF) {
+      if (loadTries++ < 60) setTimeout(loadSprites, 250);
+      return;
+    }
     try {
       await window.RC_SWF.ensureLibs(['indoor_asset', 'outdoor_asset', 'game_asset']);
       const S = window.RC_SWF;
@@ -40,7 +45,9 @@
         billboard: S.sprite('BecomeFanBillboard', 0, 1.0),
       };
       spritesReady = true;
-    } catch (e) {}
+    } catch (e) {
+      if (loadTries++ < 60) setTimeout(loadSprites, 500);
+    }
   }
 
   function isoPoly(ctx, pts, fill, stroke, lw = 1.5) {
@@ -106,7 +113,7 @@
     for (let r = 0; r < 2; r++) {
       for (let c = 0; c < 3; c++) {
         const [px, py] = pt(0.35 + r * 0.9, 0.35 + c * 0.65);
-        if (sprites.garden) {
+        if (sprites.garden && window.RC_SWF) {
           window.RC_SWF.drawFit(ctx, sprites.garden, px, py, 86 * vs, 44 * vs);
         }
       }
@@ -150,12 +157,30 @@
     }
     cv.style.display = 'block';
 
+    const curDpr = Math.min(2, window.devicePixelRatio || 1);
+    if (W !== window.innerWidth || H !== window.innerHeight || DPR !== curDpr) resize();
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+
     // Bright original RC grass lawn
     g.fillStyle = '#8ad146';
     g.fillRect(0, 0, W, H);
 
-    const view = window.RCView?.view || { x: W * 0.5, y: H * 0.18, s: 1 };
-    const vx = view.x, vy = view.y, vs = view.s;
+    // RCView.view.* is in device pixels (matching WebGL canvas #c), whereas this
+    // 2D context is scaled to CSS pixels via setTransform(DPR,...). Divide by devScale
+    // so outdoor elements stay 1:1 locked to the room at every DPR, zoom, pan, and resize.
+    const rcView = window.RCView;
+    let vx, vy, vs;
+    if (rcView && rcView.view) {
+      const sz = rcView.size?.();
+      const devScale = (sz && sz.w > 0 ? sz.w / Math.max(1, W) : DPR) || 1;
+      vx = rcView.view.x / devScale;
+      vy = rcView.view.y / devScale;
+      vs = rcView.view.s / devScale;
+    } else {
+      vx = W * 0.5;
+      vy = H * 0.18;
+      vs = 1;
+    }
     const toScreen = (wx, wy) => [vx + wx * vs, vy + wy * vs];
 
     // Isometric road along top-left
@@ -189,11 +214,11 @@
     ];
     isoPoly(g, swPts, '#dba9ac', '#b98387', 1.8 * vs);
 
-    // Sidewalk tile seams
+    // Sidewalk tile seams (i <= 4 stays strictly within sidewalk x <= 230)
     g.save();
     g.strokeStyle = 'rgba(165, 110, 115, 0.35)';
     g.lineWidth = 1.2 * vs;
-    for (let i = -18; i <= 6; i++) {
+    for (let i = -18; i <= 4; i++) {
       const [ax, ay] = toScreen(i * 48, -i * 24 - 140);
       const [bx, by] = toScreen(i * 48 + 80, -i * 24 - 100);
       g.beginPath();

@@ -18,7 +18,7 @@
     ];
     for (const [fam, url] of fontsToLoad) {
       try {
-        const ff = new FontFace(fam, `url(${url})`);
+        const ff = new FontFace(fam, `url("${url}")`);
         ff.load().then((loaded) => document.fonts.add(loaded)).catch(() => {});
       } catch {}
     }
@@ -37,6 +37,12 @@
   const spriteCache = new Map();
   let wasmReadyPromise = null;
 
+  function clearNullSprites() {
+    for (const [k, v] of spriteCache.entries()) {
+      if (v === null) spriteCache.delete(k);
+    }
+  }
+
   function waitWasm(timeoutMs = 60000) {
     if (wasmReadyPromise) return wasmReadyPromise;
     wasmReadyPromise = new Promise((resolve, reject) => {
@@ -46,6 +52,7 @@
           return resolve(true);
         }
         if (performance.now() - t0 > timeoutMs) {
+          wasmReadyPromise = null;
           return reject(new Error('WASM renderer timeout'));
         }
         setTimeout(poll, 40);
@@ -57,8 +64,10 @@
   async function ensureLibs(names) {
     await waitWasm();
     const list = Array.isArray(names) ? names : [names];
+    let loadedAny = false;
     await Promise.all(list.map((lib) => {
       if (libPromises.has(lib)) return libPromises.get(lib);
+      loadedAny = true;
       const pr = (async () => {
         try { await window.__rcAddPack(lib); } catch (e) {}
         try { await window.__rcAddLib(lib); } catch (e) {}
@@ -67,6 +76,7 @@
       libPromises.set(lib, pr);
       return pr;
     }));
+    if (loadedAny) clearNullSprites();
   }
 
   async function getLib(name) {
@@ -75,12 +85,16 @@
     const p = fetch(url).then((r) => {
       if (!r.ok) throw new Error(`Failed to load ${url}: ${r.status}`);
       return r.json();
+    }).catch((err) => {
+      libCache.delete(name);
+      throw err;
     });
     libCache.set(name, p);
     return p;
   }
 
   function box(key, frame = 0) {
+    if (!window.__rcBox) return null;
     try {
       const b = window.__rcBox(`${key};0;0;1;1;${frame | 0}`);
       if (!b || !(b[4] > 0)) return null;
@@ -93,18 +107,21 @@
   }
 
   function sprite(key, frame = 0, scale = 1, maxAtlas = 1024) {
-    const ck = `${key}|${frame | 0}|${scale.toFixed(3)}`;
+    const sc = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const ma = Math.max(64, maxAtlas | 0);
+    const ck = `${key}|${frame | 0}|${sc.toFixed(3)}|${ma}`;
     if (spriteCache.has(ck)) return spriteCache.get(ck);
+    if (!window.__rcBox || !window.__rcAtlas) return null;
     const bb = box(key, frame);
     if (!bb) {
       spriteCache.set(ck, null);
       return null;
     }
     const maxDim = Math.max(bb.w, bb.h);
-    const s = Math.min(scale, (maxAtlas - 4) / maxDim);
+    const s = Math.min(sc, (ma - 4) / maxDim);
     const pw = Math.max(1, Math.ceil(bb.w * s));
     const ph = Math.max(1, Math.ceil(bb.h * s));
-    const atlasSize = Math.min(maxAtlas, Math.max(64, 1 << Math.ceil(Math.log2(Math.max(pw, ph)))));
+    const atlasSize = Math.min(ma, Math.max(64, 1 << Math.ceil(Math.log2(Math.max(pw, ph)))));
     const bx = -bb.x0 * s;
     const by = -bb.y0 * s;
     let px = null;
@@ -161,14 +178,16 @@
     );
   }
 
-
   const imgCache = new Map();
   function loadImg(url) {
     if (imgCache.has(url)) return imgCache.get(url);
     const pr = new Promise((resolve) => {
       const im = new Image();
       im.onload = () => resolve({ cv: im, x0: 0, y0: 0, w: im.naturalWidth, h: im.naturalHeight });
-      im.onerror = () => resolve(null);
+      im.onerror = () => {
+        imgCache.delete(url);
+        resolve(null);
+      };
       im.src = url;
     });
     imgCache.set(url, pr);
@@ -182,7 +201,7 @@
   }
 
   function drawFit(ctx, spr, cx, cy, maxW, maxH) {
-    if (!spr || !spr.cv) return;
+    if (!spr || !spr.cv || !(spr.w > 0 && spr.h > 0)) return;
     const s = Math.min(maxW / spr.w, maxH / spr.h);
     const dw = spr.w * s, dh = spr.h * s;
     ctx.drawImage(spr.cv, cx - dw / 2, cy - dh / 2, dw, dh);
@@ -223,6 +242,8 @@
   }
 
   function text(ctx, str, x, y, opts = {}) {
+    if (str == null) return;
+    const txt = String(str);
     const {
       size = 14,
       font = '"Huggable","Fontdinerdotcom Huggable","Trebuchet MS",sans-serif',
@@ -232,10 +253,14 @@
       align = 'center',
       baseline = 'middle',
       bold = false,
+      maxWidth = null,
     } = opts;
-    const sw = strokeWidth === null ? Math.max(3, Math.round(size * 0.25)) : strokeWidth;
+    const sz = Math.max(6, Number(size) || 14);
+    const sw = strokeWidth === null
+      ? (sz < 12 ? 2 : Math.max(2.5, Math.round(sz * 0.24)))
+      : strokeWidth;
     ctx.save();
-    ctx.font = `${bold ? 'bold ' : ''}${size}px ${font}`;
+    ctx.font = `${bold ? 'bold ' : ''}${sz}px ${font}`;
     ctx.textAlign = align;
     ctx.textBaseline = baseline;
     if (stroke && sw > 0) {
@@ -243,10 +268,12 @@
       ctx.miterLimit = 2;
       ctx.lineWidth = sw;
       ctx.strokeStyle = stroke;
-      ctx.strokeText(str, x, y);
+      if (maxWidth != null) ctx.strokeText(txt, x, y, maxWidth);
+      else ctx.strokeText(txt, x, y);
     }
     ctx.fillStyle = color;
-    ctx.fillText(str, x, y);
+    if (maxWidth != null) ctx.fillText(txt, x, y, maxWidth);
+    else ctx.fillText(txt, x, y);
     ctx.restore();
   }
 

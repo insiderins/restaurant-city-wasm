@@ -150,13 +150,13 @@
   // grid → css px, memakai view milik app.js (device px)
   function project(ax, ay) {
     const v = window.RCView;
-    if (!v) return null;
+    if (!v || !v.view || !innerWidth) return null;
     const s = canvas.width / innerWidth || 1;     // device px per css px
-    return {
-      x: (ax * v.view.s + v.view.x) / s,
-      y: (ay * v.view.s + v.view.y) / s,
-      k: v.view.s / s,                            // skala art → css px
-    };
+    const x = (ax * v.view.s + v.view.x) / s;
+    const y = (ay * v.view.s + v.view.y) / s;
+    const k = v.view.s / s;                       // skala art → css px
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(k)) return null;
+    return { x, y, k };
   }
 
 
@@ -170,6 +170,13 @@
     // Map: PI->0, PI/2->2, 0->4, -PI/2->6
     const raw = Math.round(((Math.PI - ang) / (Math.PI / 4))) % 8;
     return (raw + 8) % 8;
+  }
+
+  function faceToward(s, dx, dy) {
+    const sx = dx - dy;
+    if (sx < -1e-4) s.dir = -1;
+    else if (sx > 1e-4) s.dir = 1;
+    s.faceDir = isoDir(dx, dy, s.faceDir);
   }
 
   /* ---------------------------------------------------------------- tuning */
@@ -187,9 +194,11 @@
   function stateOf(key, a) {
     let s = states.get(key);
     if (!s) {
+      const ix = Number.isFinite(a.x) ? a.x : 0;
+      const iy = Number.isFinite(a.y) ? a.y : 0;
       s = {
-        rx: a.x, ry: a.y,       // posisi render (grid)
-        tx: a.x, ty: a.y,       // target terakhir
+        rx: ix, ry: iy,         // posisi render (grid)
+        tx: ix, ty: iy,         // target terakhir
         speed: 0,               // grid/detik (diukur dari render, bukan target)
         phase: 0,               // fase langkah (menumpuk dari jarak)
         t: 0,                   // waktu hidup (detik) untuk idle/eat
@@ -203,7 +212,7 @@
     return s;
   }
 
-  function update(s, a, dt, itemsById) {
+  function update(s, a, dt, itemsById, liveMap) {
     s.seen = stamp;
     s.t += dt;
 
@@ -213,10 +222,16 @@
     const table = seated && live.table != null ? itemsById.get(live.table) : null;
 
     // Jika pelanggan sudah duduk, target render langsung di atas kursinya (bukan di samping kursi)
-    s.tx = chair ? chair.x : a.x;
-    s.ty = chair ? chair.y : a.y;
+    const rawTx = chair ? chair.x : a.x;
+    const rawTy = chair ? chair.y : a.y;
+    s.tx = Number.isFinite(rawTx) ? rawTx : (Number.isFinite(s.tx) ? s.tx : 0);
+    s.ty = Number.isFinite(rawTy) ? rawTy : (Number.isFinite(s.ty) ? s.ty : 0);
+    if (!Number.isFinite(s.rx)) s.rx = s.tx;
+    if (!Number.isFinite(s.ry)) s.ry = s.ty;
     s.seated = !!chair;
+    s.chair = chair || null;
     s.table = table || null;
+    s.stove = null;
 
     // interpolasi eksponensial: bebas fps, tidak pernah "teleport"
     const k = 1 - Math.exp(-LERP * dt);
@@ -232,15 +247,13 @@
     const inst = dt > 0 ? dist / dt : 0;
     s.speed += (inst - s.speed) * (1 - Math.exp(-14 * dt));
     if (dist > 1e-4) {
-      const sx = dx - dy;
-      s.dir = sx < -1e-4 ? -1 : sx > 1e-4 ? 1 : s.dir;
-      s.faceDir = isoDir(dx, dy, s.faceDir);
+      faceToward(s, dx, dy);
     }
 
     const walking = s.speed > WALK_EPS;
     if (a.role === 'customer') {
       if (chair && !walking) {
-        if (table) s.faceDir = isoDir(table.x - chair.x, table.y - chair.y, s.faceDir);
+        if (table) faceToward(s, table.x - chair.x, table.y - chair.y);
         s.mode = a.status === 'eating' ? 'eat' : 'sit';
       } else if (walking) {
         s.mode = 'walk';
@@ -253,7 +266,17 @@
       s.mode = walking ? 'walk' : 'clean';
     } else if (a.role === 'waiter') {
       const serving = live && live.job && live.job.type === 'serve';
-      s.mode = walking ? (serving ? 'waiterWalk' : 'walk') : (serving ? 'waiterWalk' : 'idle');
+      if (walking) {
+        s.mode = serving ? 'waiterWalk' : 'walk';
+      } else if (serving) {
+        const targetC = liveMap && live.job.customer != null ? liveMap.get('c:' + live.job.customer) : null;
+        const targetItem = targetC && targetC.table != null ? itemsById.get(targetC.table)
+          : targetC && targetC.chair != null ? itemsById.get(targetC.chair) : null;
+        if (targetItem) faceToward(s, targetItem.x - s.rx, targetItem.y - s.ry);
+        s.mode = 'waiterWork';
+      } else {
+        s.mode = 'idle';
+      }
     } else {
       // cook / chef
       const cooking = live && live.job && live.job.type === 'cook';
@@ -261,18 +284,24 @@
         s.mode = 'walk';
       } else if (cooking) {
         const stove = live.job.stove != null ? itemsById.get(live.job.stove) : null;
-        if (stove) s.faceDir = isoDir(stove.x - s.rx, stove.y - s.ry, s.faceDir);
+        if (stove) {
+          s.stove = stove;
+          faceToward(s, stove.x - s.rx, stove.y - s.ry);
+        }
         s.mode = 'work';
       } else {
         // Standby di samping kompor: tetap menghadap kompor terdekat
         let nearStove = null, bestD = 2.5;
         for (const it of itemsById.values()) {
-          if (/^Stove|Oven|Grill/i.test(it.name || '')) {
+          if (/stove|oven|grill/i.test(it.name || '')) {
             const d = Math.hypot(it.x - s.rx, it.y - s.ry);
             if (d < bestD) { bestD = d; nearStove = it; }
           }
         }
-        if (nearStove) s.faceDir = isoDir(nearStove.x - s.rx, nearStove.y - s.ry, s.faceDir);
+        if (nearStove) {
+          s.stove = nearStove;
+          faceToward(s, nearStove.x - s.rx, nearStove.y - s.ry);
+        }
         s.mode = 'idle';
       }
     }
@@ -303,6 +332,10 @@
       const sway = Math.sin(TAU * s.t * 1.6);
       return { bobY: b * 2.0 * k, sx: 1 - 0.014 * b, sy: 1 + 0.02 * b, ang: sway * 0.04, shadow: 1 };
     }
+    if (s.mode === 'waiterWork') {
+      const b = Math.sin(TAU * s.t * 1.1);
+      return { bobY: Math.abs(b) * 0.8 * k, sx: 1, sy: 1, ang: s.dir * 0.02 * b, shadow: 1 };
+    }
     if (s.mode === 'sit') {
       const b = Math.sin(TAU * s.t * 0.45);
       return { bobY: -5.5 * k + b * 0.4 * k, sx: 1, sy: 0.96, ang: 0, shadow: 0.7 };
@@ -316,7 +349,10 @@
     return { bobY: b * 0.5 * k, sx: 1 - 0.004 * b, sy: 1 + 0.006 * b, ang: 0, shadow: 1 };
   }
 
-  const FALLBACK = { cook: '#fff8e9', waiter: '#5798bd', customer: '#b984b7' };
+  const FALLBACK = {
+    cook: '#fff8e9', chef: '#fff8e9', waiter: '#5798bd',
+    cleaner: '#6bbf8a', janitor: '#6bbf8a', rest: '#9aa8b8', customer: '#b984b7',
+  };
   function blob(role, x, y, k, dir, bobY) {
     ctx.save();
     ctx.translate(x, y - bobY);
@@ -358,7 +394,7 @@
 
     const sim = window.RC_SIM;
     const av = window.RC_AVATAR;
-    if (!sim || !window.RCView) return;
+    if (!sim || !window.RCView || !window.RCView.view) return;
     let snap;
     try { snap = sim.snapshot(); } catch { return; }
 
@@ -382,7 +418,7 @@
     // 1) update semua state, lalu 2) urutkan pakai POSISI RENDER
     for (const a of list) {
       a._live = live.get(a._key) || null;
-      a._s = update(stateOf(a._key, a), a, dt, itemsById);
+      a._s = update(stateOf(a._key, a), a, dt, itemsById, live);
     }
     list.sort((a, b) => (a._s.rx + a._s.ry) - (b._s.rx + b._s.ry));
 
@@ -390,7 +426,7 @@
       const st = a._s;
       const art = artCenter(st.rx, st.ry);
       const p = project(art.x, art.y);
-      if (!p) return;
+      if (!p) continue;
       const k = Math.max(0.35, Math.min(2.2, p.k));
       const w = 98 * k, h = 98 * k;
       const po = pose(st, k, h);
@@ -402,14 +438,14 @@
       if (av && av.composer) {
         try {
           // seed = id aktor; khusus cook milik pemain, pakai pilihan dari tutorial
-          const seed = (a.role === 'cook' && Number.isFinite(window.RC_COOK_SEED))
+          const seed = ((a.role === 'cook' || a.role === 'chef') && Number.isFinite(window.RC_COOK_SEED))
             ? window.RC_COOK_SEED : (a.id ?? 1);
           // Frame berpose (kaki/lengan benar-benar bergerak). Walk: 1 siklus = 2 langkah
           // = 2 unit fase jarak. Work/eat: siklus berbasis waktu. Fallback ke sprite statis
           // selagi frame belum dibangun (av.posed sudah menanganinya).
           const phase = (st.mode === 'walk' || st.mode === 'waiterWalk') ? st.phase * 0.55
             : st.mode === 'eat' ? st.t * 1.35
-            : (st.mode === 'work' || st.mode === 'clean') ? st.t * 1.15 : 0;
+            : (st.mode === 'work' || st.mode === 'clean' || st.mode === 'waiterWork') ? st.t * 1.15 : 0;
           const posedSprite = av.posed
             ? av.posed(a.role, seed, st.mode, phase, st.faceDir)
             : null;
@@ -446,13 +482,16 @@
           ctx.fillText(a.name, fx, fy - h * 0.92);
           ctx.restore();
         }
-        // Chef memasak: uap masakan + percikan hangat naik di depan chef
+        // Chef memasak: uap masakan + percikan hangat naik di atas kompor
         if (st.mode === 'work' && (a.role === 'cook' || a.role === 'chef')) {
+          const spPos = st.stove ? project(artCenter(st.stove.x, st.stove.y).x, artCenter(st.stove.x, st.stove.y).y) : null;
+          const sx0 = spPos ? (fx + spPos.x) * 0.5 : fx + st.dir * 10 * k;
+          const sy0 = spPos ? spPos.y - 22 * k : fy - 24 * k;
           ctx.save();
           for (let pi = 0; pi < 3; pi++) {
             const prog = (st.t * 1.1 + pi * 0.33) % 1;
-            const px = fx + Math.sin(st.t * 4 + pi * 2) * 8 * k + (st.dir * 10 * k);
-            const py = fy - 24 * k - prog * 28 * k;
+            const px = sx0 + Math.sin(st.t * 4 + pi * 2) * 8 * k;
+            const py = sy0 - prog * 28 * k;
             ctx.globalAlpha = (1 - prog) * 0.65;
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
@@ -484,7 +523,9 @@
         }
       } else if (a.status === 'eating' && st.table) {
         // Pelanggan sedang makan: tampilkan piring masakan SWF asli di atas meja + uap lezat
-        const tArt = artCenter(st.table.x, st.table.y);
+        const ox = st.chair ? (st.chair.x - st.table.x) * 0.18 : 0;
+        const oy = st.chair ? (st.chair.y - st.table.y) * 0.18 : 0;
+        const tArt = artCenter(st.table.x + ox, st.table.y + oy);
         const tp = project(tArt.x, tArt.y);
         const dish = a._live && a._live.recipe ? iconSprite(a._live.recipe) : null;
         if (tp && dish) {
@@ -579,10 +620,18 @@
   const seenPaid = new WeakSet();
   let lastCoinValue = 0;
 
-  function spawnCoinPopup(value) {
+  function spawnCoinPopup(value, ev = null) {
     const v = Number(value);
     if (!Number.isFinite(v) || v <= 0) return null;
-    const base = lastSitPos || { x: innerWidth / 2, y: innerHeight / 2 };
+    let base = null;
+    if (ev && ev.id != null && sitPos.has('c:' + ev.id)) {
+      base = sitPos.get('c:' + ev.id);
+    } else if (ev && Number.isFinite(ev.x) && Number.isFinite(ev.y)) {
+      const tArt = artCenter(ev.x, ev.y);
+      const tp = project(tArt.x, tArt.y);
+      if (tp) base = { x: tp.x, y: tp.y - 40 * Math.max(0.35, Math.min(2.2, tp.k)) };
+    }
+    if (!base) base = lastSitPos || { x: innerWidth / 2, y: innerHeight / 2 };
     const p = { x: base.x, baseY: base.y, value: Math.round(v), t: 0, life: 1.2 };
     popups.push(p);
     lastCoinValue = p.value;
@@ -604,7 +653,7 @@
         if (!ev || ev.type !== 'paid') continue;
         if (seenPaid.has(ev)) continue;
         seenPaid.add(ev);
-        spawnCoinPopup(ev.coins);
+        spawnCoinPopup(ev.coins, ev);
       }
     }
     for (let i = popups.length - 1; i >= 0; i--) {
@@ -646,7 +695,7 @@
 
     if (icon) {
       const box = 34, bx = x - box / 2, by = y - box - 5;
-      ctx.fillStyle = o.bg || '#ffffff';
+      ctx.fillStyle = o.bg || bg || '#ffffff';
       ctx.strokeStyle = '#00000022'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.roundRect(bx, by, box, box, 10); ctx.fill(); ctx.stroke();
       ctx.drawImage(icon, bx + 4, by + 4, box - 8, box - 8);
@@ -704,13 +753,15 @@
   // css px -> grid (kebalikan artCenter + project)
   function tileAt(cssX, cssY) {
     const v = window.RCView;
-    if (!v) return null;
-    const sc = cv.width / innerWidth || 1;         // device px per css px
+    if (!v || !v.view || !v.view.s || !innerWidth) return null;
+    const sc = canvas.width / innerWidth || 1;     // device px per css px (sama dgn project)
     const ax = (cssX * sc - v.view.x) / v.view.s;
     const ay = (cssY * sc - v.view.y) / v.view.s;
     const u = (ax - ART.tileW) / ART.tileW;        // x - y
     const w = (ay - ART.tileH) / ART.tileH;        // x + y
-    return { x: Math.round((u + w) / 2), y: Math.round((w - u) / 2) };
+    const gx = Math.round((u + w) / 2);
+    const gy = Math.round((w - u) / 2);
+    return (Number.isFinite(gx) && Number.isFinite(gy)) ? { x: gx, y: gy } : null;
   }
 
   // Probe untuk verifikasi headless: posisi render vs target, kecepatan, fase.
@@ -775,7 +826,10 @@
       const n = (snap?.staff?.length || 0) + (snap?.customers?.length || 0);
       const modes = { walk: 0, work: 0, eat: 0, idle: 0 };
       let moving = 0;
-      for (const s of states.values()) { modes[s.mode] = (modes[s.mode] || 0) + 1; if (s.mode === 'walk') moving++; }
+      for (const s of states.values()) {
+        modes[s.mode] = (modes[s.mode] || 0) + 1;
+        if (s.mode === 'walk' || s.mode === 'waiterWalk') moving++;
+      }
       return { fallbacks: badFrame, actors: n, tracked: states.size, moving, modes };
     },
   };

@@ -34,13 +34,13 @@
 
   let W = 1, H = 1, DPR = 1;
   let isOpenFlag = false;
+  let rafId = 0;
   let tab = 'shop';
   let cat = 'Table';
   let page = 0;
   let catalog = null;
   let sp = null;
   let hits = [];
-
 
   function drawGoldRing(ctx, x, y, r) {
     ctx.save();
@@ -100,9 +100,20 @@
     }
   }
 
+  function skinRoleFor(cls) {
+    const sk = window.RC_SKIN;
+    if (sk && typeof sk.roleOf === 'function') return sk.roleOf(cls);
+    const k = String(cls || '');
+    if (/^Wall\d+$/.test(k)) return 'wall';
+    if (/^FloorTile\d+$/.test(k)) return 'floor';
+    if (/^WindowInside/.test(k)) return 'window';
+    return '';
+  }
+
   function currentItems() {
     if (!catalog) return [];
     const st = window.RC_SIM?.sim?.state;
+    const grp = catalog[cat]?.items || [];
     if (tab === 'own') {
       const inv = st?.inventory || [];
       const counts = new Map();
@@ -110,26 +121,81 @@
         const n = it.name || it.cls;
         if (n) counts.set(n, (counts.get(n) || 0) + 1);
       }
-      const grp = catalog[cat]?.items || [];
-      return grp.filter((i) => counts.has(i.cls) || counts.has(i.name)).map((i) => ({
+      const ownedSkins = new Set(st?.skinOwned || []);
+      return grp.filter((i) => {
+        if (counts.has(i.cls) || counts.has(i.name)) return true;
+        const sr = skinRoleFor(i.cls);
+        return sr && ownedSkins.has(sr + ':' + i.cls);
+      }).map((i) => ({
         ...i,
         count: counts.get(i.cls) || counts.get(i.name) || 1,
       }));
     }
-    const grp = catalog[cat]?.items || [];
     if (tab === 'cash') return grp.filter((i) => i.cashCost > 0);
     if (tab === 'new') return grp.filter((i) => i.new || i.cashCost > 0).slice(0, 24);
-    return grp.filter((i) => i.cost > 0 || i.cashCost > 0);
+    const priced = grp.filter((i) => i.cost > 0 || i.cashCost > 0);
+    return priced.length ? priced : grp;
+  }
+
+  function handleItemClick(it) {
+    const sim = window.RC_SIM?.sim;
+    const st = sim?.state;
+    if (!sim || !st) return;
+
+    // Wall / floor / window skins apply via RC_SKIN (backed by sim.buySkin)
+    const sr = skinRoleFor(it.cls);
+    if (sr) {
+      let res = null;
+      if (window.RC_SKIN && typeof window.RC_SKIN.set === 'function') {
+        res = window.RC_SKIN.set(sr, it.cls);
+      } else if (typeof sim.buySkin === 'function') {
+        res = sim.buySkin(sr, it.cls);
+      }
+      if (res && res.ok) window.RC_SIM?.save?.();
+      return;
+    }
+
+    // Inventory tab: place an owned item without buying again
+    if (tab === 'own') {
+      const invItem = (st.inventory || []).find((x) => x.name === it.cls || x.name === it.name || x.cls === it.cls);
+      if (invItem && window.RC_PLACE?.start) {
+        window.RC_PLACE.start({ id: invItem.id, name: invItem.name });
+      }
+      return;
+    }
+
+    // Shop / New / Cash tab: purchase into inventory, then start placement mode
+    if (it.cashCost > 0 && !(it.cost > 0)) {
+      if ((st.cash || 0) < it.cashCost) return;
+      const res = sim.buyFurniture?.(it.cls, 0);
+      if (res && res.ok) {
+        st.cash = (st.cash || 0) - it.cashCost;
+        window.RC_SIM?.save?.();
+        if (window.RC_PLACE?.start) window.RC_PLACE.start({ id: res.id, name: res.name });
+      }
+      return;
+    }
+
+    if (typeof sim.buyFurniture === 'function') {
+      const res = sim.buyFurniture(it.cls, it.cost);
+      if (res && res.ok) {
+        window.RC_SIM?.save?.();
+        if (window.RC_PLACE?.start) window.RC_PLACE.start({ id: res.id, name: res.name });
+      }
+    }
   }
 
   function render() {
+    rafId = 0;
     if (!isOpenFlag) return;
-    requestAnimationFrame(render);
+    rafId = requestAnimationFrame(render);
     if (!sp || !catalog) return;
     g.clearRect(0, 0, W, H);
     hits = [];
 
     const S = window.RC_SWF;
+    const st = window.RC_SIM?.sim?.state;
+    const ownedSkins = new Set(st?.skinOwned || []);
     const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
     const pw = 760 * scale, ph = 258 * scale;
     const bx = (W - pw) / 2;
@@ -176,10 +242,17 @@
 
     // Sell (left), Gift (top-right), Clear Room (bottom-right)
     if (sp.sell) S.drawFit(g, sp.sell, px(36), py(66), 48 * scale, 48 * scale);
-    hit(12, 42, 48, 48, () => { window.RC_SELL?.toggle?.(); });
+    hit(12, 42, 48, 48, () => { (window.RC_SELL_PANEL || window.RC_SELL)?.toggle?.(); });
     if (sp.gift) S.drawFit(g, sp.gift, px(724), py(66), 48 * scale, 48 * scale);
     hit(700, 42, 48, 48, () => { window.RC_GIFT?.open?.(); });
     if (sp.clear) S.drawFit(g, sp.clear, px(724), py(218), 44 * scale, 44 * scale);
+    hit(702, 196, 44, 44, () => {
+      const sim = window.RC_SIM?.sim;
+      if (!sim || !sim.state?.items?.length) return;
+      const ids = sim.state.items.map((x) => x.id);
+      for (const id of ids) sim.storeItem?.(id);
+      window.RC_SIM?.save?.();
+    });
 
     const items = currentItems();
     const pages = Math.max(1, Math.ceil(items.length / PAGE));
@@ -201,26 +274,25 @@
       const row = Math.floor(i / 6);
       const cx = colXs[col];
       const cy = rowYs[row];
+      const sr = skinRoleFor(it.cls);
+      const isSkinOwned = sr && ownedSkins.has(sr + ':' + it.cls);
 
       if (sp.itemBtn) S.drawCenter(g, sp.itemBtn, px(cx), py(cy), scale * 0.90, scale * 0.90);
       const itemSpr = S.sprite(it.cls, 0, 1.0);
       if (itemSpr) S.drawFit(g, itemSpr, px(cx), py(cy - 8), 60 * scale, 48 * scale);
 
-      if (it.cashCost > 0) {
+      if (tab === 'own' && !sr) {
+        S.text(g, `x${it.count || 1}`, px(cx), py(cy + 27), { size: Math.round(12 * scale), color: '#8ef576' });
+      } else if (isSkinOwned) {
+        S.text(g, 'Owned', px(cx), py(cy + 27), { size: Math.round(12 * scale), color: '#8ef576' });
+      } else if (it.cashCost > 0) {
         if (sp.fishCash) S.drawFit(g, sp.fishCash, px(cx - 18), py(cy + 22), 18 * scale, 18 * scale);
         S.text(g, String(it.cashCost), px(cx + 8), py(cy + 27), { size: Math.round(12 * scale) });
       } else {
-        S.text(g, String(it.cost), px(cx), py(cy + 27), { size: Math.round(12 * scale) });
+        S.text(g, it.cost === 0 ? 'Free' : String(it.cost), px(cx), py(cy + 27), { size: Math.round(12 * scale) });
       }
 
-      hit(cx - 46, cy - 42, 92, 82, () => {
-        const sim = window.RC_SIM?.sim;
-        if (sim && typeof sim.buyFurniture === 'function') {
-          sim.buyFurniture(it.cls, it.cost);
-        } else if (window.RC_PLACE?.start) {
-          window.RC_PLACE.start(it.cls);
-        }
-      });
+      hit(cx - 46, cy - 42, 92, 82, () => handleItemClick(it));
     }
   }
 
@@ -231,7 +303,9 @@
     const mx = e.clientX - r.left, my = e.clientY - r.top;
     const over = hits.some((h) => mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h);
     const scale = Math.min(1.05, Math.max(0.62, (W - 24) / 760));
-    const inDock = my >= H - 264 * scale;
+    const pw = 760 * scale;
+    const bx = (W - pw) / 2;
+    const inDock = my >= H - 264 * scale && mx >= bx && mx <= bx + pw;
     cv.style.pointerEvents = (over || inDock) ? 'auto' : 'none';
   }, true);
 
@@ -247,16 +321,21 @@
     }
   });
 
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpenFlag && !window.RC_PLACE?.state?.active) close();
+  });
+
   async function open(initialCat) {
     if (initialCat) cat = initialCat;
     isOpenFlag = true;
     cv.style.display = 'block';
     await ensureAssets();
-    requestAnimationFrame(render);
+    if (isOpenFlag && !rafId) rafId = requestAnimationFrame(render);
   }
 
   function close() {
     isOpenFlag = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     cv.style.display = 'none';
   }
 
