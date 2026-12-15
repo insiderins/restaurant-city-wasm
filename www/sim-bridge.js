@@ -73,6 +73,8 @@
     missed: sim.state.missed,
     staff: sim.state.staff.map(actor),
     customers: sim.state.customers.map(actor),
+    mess: (sim.state.mess || []).map(m => ({ ...m })),
+    delivery: sim.state.delivery ? { ...sim.state.delivery } : null,
   });
 
   const events = clear => {

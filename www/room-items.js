@@ -26,6 +26,7 @@
   const w = () => window;
   const sim = () => window.RC_SIM && window.RC_SIM.sim;
   const items = () => (sim() && sim().state && sim().state.items) || [];
+  const mess = () => (sim() && sim().state && sim().state.mess) || [];
   const num = (n) => Math.round(n * 100) / 100;
 
   function boundsOf(cls, frame = 0) {
@@ -77,8 +78,30 @@
     };
   }
 
+  const MESS_RENDER_CLS = {
+    BananaPeel: 'BananaPeelOutline',
+    AppleCore: 'AppleCoreOutline',
+    PizzaSlice: 'PizzaSliceOutline',
+    SodaCan: 'SodaCanOutline',
+  };
+  function lineForMess(m) {
+    const rcls = MESS_RENDER_CLS[m.cls] || m.cls;
+    const [x0, , x1, y1] = boundsOf(rcls, 0);
+    const cx = (x0 + x1) / 2;
+    const t = { x: (m.x - m.y) * 40, y: (m.x + m.y) * 20 };
+    const x = t.x + 40 - cx;
+    const y = t.y + 30 - y1;
+    const depth = (m.x + m.y) * 100 + 15;
+    return {
+      cls: rcls, x, y, s: 1, flip: 1, frame: null, depth,
+      text: `${rcls};${num(x)};${num(y)};1;1`,
+    };
+  }
+
   function signature() {
-    return items().map((i) => `${i.id}:${i.name}:${i.x},${i.y}:${i.rotation || 0}`).join('|');
+    const itSig = items().map((i) => `${i.id}:${i.name}:${i.x},${i.y}:${i.rotation || 0}`).join('|');
+    const msSig = mess().map((m) => `${m.id}:${m.cls}:${m.x},${m.y}`).join('|');
+    return msSig ? `${itSig}||${msSig}` : itSig;
   }
 
   function rebuild() {
@@ -92,6 +115,7 @@
         (o.frame === null || o.frame === undefined ? '' : ';' + o.frame),
     }));
     for (const it of items()) if (it && it.name) lines.push(lineFor(it));
+    // Floor mess rendered crisply on actors.js canvas via ingredient_asset
     lines.sort((a, b) => a.depth - b.depth);
 
     const text = lines.map((l) => l.text).join('\n');

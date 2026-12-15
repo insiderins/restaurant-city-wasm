@@ -1241,7 +1241,7 @@
       if (!item) continue;
 
       if (tab === 'mail') {
-        const isQuiz = item.kind === 'quiz';
+        const isQuiz = item.id === 'quiz' || item.type === 'quiz' || item.kind === 'quiz';
         const iconCx = cx0 + cardW / 2;
         const iconCy = cy0 + 46 * sc;
 
@@ -1288,6 +1288,11 @@
         });
 
         addHit(cx0, cy0, cardW, cardH, hid, () => {
+          if (isQuiz && window.RC_DAILY && typeof window.RC_DAILY.openQuiz === 'function') {
+            close();
+            window.RC_DAILY.openQuiz();
+            return;
+          }
           selectedMailId = item.id;
         });
       } else {

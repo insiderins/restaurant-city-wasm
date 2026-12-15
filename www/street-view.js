@@ -1,5 +1,6 @@
 /* street-view.js — Clean Street View from SWF StreetViewScene, FriendsBar2,
- * FoodkingBillBoard, and clean outdoor_asset building/roof child cids.
+ * FoodkingBillBoard, customized player exterior (sim.state.exterior), and
+ * Classic / Gourmet / Halloween street theme backdrops.
  */
 (function () {
   'use strict';
@@ -14,6 +15,42 @@
     { rank: 1, rest: 'OSAKER', name: 'Sataa_Andagii', level: 42, score: 1369976, bld: 'outdoor_asset:11', roof: 'outdoor_asset:590' },
   ];
 
+  const STREET_THEMES = [
+    {
+      key: 'classic',
+      label: 'Classic',
+      skyTop: '#4ea8e0',
+      skyBot: '#a9def7',
+      sidewalk: '#d8a6a8',
+      roadFill: '#8b8e94',
+      cityKey: 'city',
+      cityCloseKey: 'cityClose',
+      roadKey: 'road',
+    },
+    {
+      key: 'gourmet',
+      label: 'Gourmet',
+      skyTop: '#f09c5a',
+      skyBot: '#ffe2ad',
+      sidewalk: '#e3c39b',
+      roadFill: '#7d7a84',
+      cityKey: 'cityGourmet',
+      cityCloseKey: 'cityCloseGourmet',
+      roadKey: 'roadGourmet',
+    },
+    {
+      key: 'halloween',
+      label: 'Halloween',
+      skyTop: '#1d1438',
+      skyBot: '#5e3473',
+      sidewalk: '#8e7896',
+      roadFill: '#474352',
+      cityKey: 'cityHalloween',
+      cityCloseKey: 'cityCloseHalloween',
+      roadKey: 'road',
+    },
+  ];
+
   const cv = document.createElement('canvas');
   cv.id = 'rc-street-cv';
   cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:61;display:none;cursor:pointer;background:#5bb3e8';
@@ -24,8 +61,10 @@
   let isOpenFlag = false;
   let rafId = 0;
   let scrollIdx = 0;
+  let themeIdx = 0;
   let sp = null;
   let hits = [];
+  const extSpriteCache = new Map();
 
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -36,14 +75,29 @@
   window.addEventListener('resize', resize);
   resize();
 
+  function getExteriorSprite(cls) {
+    if (!cls || !window.RC_SWF) return null;
+    if (extSpriteCache.has(cls)) return extSpriteCache.get(cls);
+    const spr = window.RC_SWF.sprite(cls, 0, 1.0);
+    const valid = (spr && spr.cv && spr.w > 0 && spr.h > 0) ? spr : null;
+    extSpriteCache.set(cls, valid);
+    return valid;
+  }
+
   async function ensureSprites() {
     if (sp) return sp;
     await window.RC_SWF.ensureLibs(['game_asset', 'outdoor_asset']);
+    extSpriteCache.clear();
     const S = window.RC_SWF;
     sp = {
       clouds: S.sprite('Clouds', 0, 0.75),
       city: S.sprite('CityScape', 0, 0.5),
       cityClose: S.sprite('CityScapeClose', 0, 0.5),
+      cityGourmet: S.sprite('CityScapeGourmet', 0, 0.5),
+      cityCloseGourmet: S.sprite('CityScapeCloseGourmet', 0, 0.5),
+      roadGourmet: S.sprite('SidewalkRoadGourmet', 0, 0.75),
+      cityHalloween: S.sprite('HalloWeenCityScape', 0, 0.5),
+      cityCloseHalloween: S.sprite('HalloweenCityScapeClose', 0, 0.5),
       stars: S.sprite('StarRating', 4, 1.0),
       road: S.sprite('SidewalkRoad', 0, 0.75),
       win1: S.sprite('Window01', 0, 1.0),
@@ -56,6 +110,10 @@
       myRest: S.sprite('game_asset:1216', 0, 0.55),
       randStreet: S.sprite('game_asset:597', 0, 0.95),
       gourmetStreet: S.sprite('game_asset:501', 0, 0.95),
+      customiseBtn: S.sprite('ButtonOutside', 0, 0.95)
+        || S.sprite('ButtonRedecorate', 0, 0.95)
+        || S.sprite('CustomiseBuildingScene', 0, 0.45),
+      themeBtn: S.sprite('ButtonGourmetStreet', 0, 0.9) || S.sprite('game_asset:501', 0, 0.9),
       photo: S.sprite('game_asset:588', 0, 0.95),
       arrowL: S.sprite('Arrow', 0, 1.0),
       arrowR: S.sprite('ArrowRight', 0, 1.0),
@@ -82,45 +140,53 @@
 
     const S = window.RC_SWF;
     const st = window.RC_SIM?.sim?.state || { name: 'My Restaurant', coins: 1000, level: 1, points: 0 };
+    const theme = STREET_THEMES[themeIdx] || STREET_THEMES[0];
 
-    // 1. Sky gradient + SWF Clouds + CityScape + Pink Sidewalk + Road
+    // 1. Sky gradient + SWF Clouds + Theme CityScape + Sidewalk + Road
     const horizonY = Math.round(H * 0.58);
     const skyGrad = g.createLinearGradient(0, 0, 0, horizonY);
-    skyGrad.addColorStop(0, '#4ea8e0');
-    skyGrad.addColorStop(1, '#a9def7');
+    skyGrad.addColorStop(0, theme.skyTop);
+    skyGrad.addColorStop(1, theme.skyBot);
     g.fillStyle = skyGrad;
     g.fillRect(0, 0, W, horizonY);
 
     if (sp.clouds) {
+      g.save();
+      if (theme.key === 'halloween') g.globalAlpha = 0.5;
       const s = W / sp.clouds.w;
       g.drawImage(sp.clouds.cv, 0, horizonY - sp.clouds.h * s * 1.05, W, sp.clouds.h * s);
+      g.restore();
     }
-    // 100% authentic SWF CityScape (skyline + Ferris wheel) + CityScapeClose (foreground buildings + trees)
-    if (sp.city) {
-      const s = W / sp.city.w;
-      const ch = sp.city.h * s;
-      g.drawImage(sp.city.cv, 0, horizonY - ch * 0.62, W, ch);
+    // 100% authentic SWF CityScape + CityScapeClose for active theme (Classic / Gourmet / Halloween)
+    const citySpr = sp[theme.cityKey] || sp.city;
+    const cityCloseSpr = sp[theme.cityCloseKey] || sp.cityClose;
+    const roadSpr = sp[theme.roadKey] || sp.road;
+
+    if (citySpr) {
+      const s = W / citySpr.w;
+      const ch = citySpr.h * s;
+      g.drawImage(citySpr.cv, 0, horizonY - ch * 0.62, W, ch);
     }
-    if (sp.cityClose) {
-      const s = W / sp.cityClose.w;
-      const ch = sp.cityClose.h * s;
-      g.drawImage(sp.cityClose.cv, 0, horizonY - ch * 0.96, W, ch);
+    if (cityCloseSpr) {
+      const s = W / cityCloseSpr.w;
+      const ch = cityCloseSpr.h * s;
+      g.drawImage(cityCloseSpr.cv, 0, horizonY - ch * 0.96, W, ch);
     }
 
-    // Pink sidewalk + gray road
-    g.fillStyle = '#d8a6a8';
+    // Sidewalk + road
+    g.fillStyle = theme.sidewalk;
     g.fillRect(0, horizonY, W, 28);
-    g.fillStyle = '#8b8e94';
+    g.fillStyle = theme.roadFill;
     g.fillRect(0, horizonY + 28, W, H - horizonY - 28);
-    if (sp.road) {
-      g.drawImage(sp.road.cv, 0, horizonY, W, Math.min(180, H - horizonY));
+    if (roadSpr) {
+      g.drawImage(roadSpr.cv, 0, horizonY, W, Math.min(180, H - horizonY));
     }
 
     // 2. Top-left Wallet (clean CashIcon)
     if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 34, 24, 0.9, 0.9);
     S.text(g, String(Math.floor(st.coins ?? 0)), 62, 24, { size: 16, align: 'left' });
 
-    // 3. Visible Neighbor Restaurants + FoodkingBillBoard (zero black boxes!)
+    // 3. Visible Neighbor Restaurants + Player Restaurant + FoodkingBillBoard
     const activeIdx = ((scrollIdx % NEIGHBORS.length) + NEIGHBORS.length) % NEIGHBORS.length;
     const n1 = NEIGHBORS[activeIdx];
     const n2 = {
@@ -136,9 +202,9 @@
       { data: n2, x: W * 0.54, seed: st.staff?.[0]?.id ?? 1, isOwn: true },
     ];
     const av = window.RC_AVATAR;
+    const ext = (st.exterior && typeof st.exterior === 'object') ? st.exterior : {};
 
     vis.forEach(({ data, x, seed, isOwn }, idx) => {
-      const rSpr = sp.roofs[data.roof];
       // Clean warm stone/wood facade (avoiding SWF black mask shape)
       const bw = 204, bh = 104, bx0 = x - bw / 2, by0 = horizonY - bh + 2;
       g.save();
@@ -154,25 +220,48 @@
         g.beginPath(); g.moveTo(bx0, yy); g.lineTo(bx0 + bw, yy); g.stroke();
       }
       g.restore();
-      const winSpr = idx === 0 ? sp.win1 : sp.win2;
+
+      // Apply player's customized exterior (roof, door, windows, sign) with clean fallbacks
+      const winSpr = isOwn
+        ? (getExteriorSprite(ext.window) || sp.win2)
+        : sp.win1;
+      const doorSpr = isOwn
+        ? (getExteriorSprite(ext.door) || sp.door)
+        : sp.door;
+      const rSpr = isOwn
+        ? (getExteriorSprite(ext.roof) || sp.roofs[data.roof])
+        : sp.roofs[data.roof];
+      const signSpr = isOwn ? getExteriorSprite(ext.sign) : null;
+
       if (winSpr) {
         S.drawFit(g, winSpr, x - 64, horizonY - 40, 32, 42);
         S.drawFit(g, winSpr, x + 64, horizonY - 40, 32, 42);
       }
-      if (sp.door) S.drawFit(g, sp.door, x, horizonY - 26, 56, 68);
+      if (doorSpr) S.drawFit(g, doorSpr, x, horizonY - 26, 56, 68);
       if (rSpr) S.drawFit(g, rSpr, x, horizonY - 108, 232, 72);
 
       // Restaurant sign on building facade
-      g.save();
-      g.fillStyle = '#f5d97e';
-      g.strokeStyle = '#7c5321';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.roundRect(x - 62, horizonY - 96, 124, 24, 5);
-      g.fill();
-      g.stroke();
-      g.restore();
-      S.text(g, data.rest, x, horizonY - 84, { size: 12, color: '#4a2e10', strokeWidth: 0 });
+      if (signSpr) {
+        S.drawFit(g, signSpr, x, horizonY - 84, 136, 36);
+        S.text(g, data.rest, x, horizonY - 84, {
+          size: 12,
+          color: '#4a2e10',
+          stroke: '#fff7de',
+          strokeWidth: 2,
+          maxWidth: 114,
+        });
+      } else {
+        g.save();
+        g.fillStyle = '#f5d97e';
+        g.strokeStyle = '#7c5321';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.roundRect(x - 62, horizonY - 96, 124, 24, 5);
+        g.fill();
+        g.stroke();
+        g.restore();
+        S.text(g, data.rest, x, horizonY - 84, { size: 12, color: '#4a2e10', strokeWidth: 0 });
+      }
 
       // Building click hitbox: own restaurant returns home; neighbor opens gift panel
       hits.push({
@@ -211,7 +300,8 @@
         fn: () => { window.RC_FOODKING?.open?.(); },
       });
     }
-    // Strolling sidewalk NPCs (matching 938c409c.jpeg)
+
+    // Strolling sidewalk NPCs
     if (av?.sprite) {
       const now = performance.now();
       const tWalk = (now * 0.00004) % 1;
@@ -271,6 +361,49 @@
     if (sp.gourmetStreet) S.drawCenter(g, sp.gourmetStreet, px(158), py(-14), scale * 0.85, scale * 0.85);
     hits.push({ x: px(132), y: py(-38), w: 52 * scale, h: 48 * scale, fn: () => { scrollIdx = NEIGHBORS.length - 1; } });
 
+    // Customize Exterior SWF button (house-wrench / ButtonOutside)
+    if (sp.customiseBtn) {
+      S.drawFit(g, sp.customiseBtn, px(236), py(-16), 52 * scale, 48 * scale);
+    } else {
+      g.save();
+      g.fillStyle = '#ffdf5c';
+      g.strokeStyle = '#6c4814';
+      g.lineWidth = 2 * scale;
+      g.beginPath();
+      g.roundRect(px(210), py(-36), 52 * scale, 40 * scale, 10 * scale);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+    S.text(g, 'Exterior', px(236), py(4), { size: Math.round(10 * scale), color: '#fff7d6', stroke: '#3b2208' });
+    hits.push({
+      x: px(208), y: py(-40), w: 56 * scale, h: 52 * scale,
+      fn: () => { window.RC_EXTERIOR?.open?.(); },
+    });
+
+    // Street Theme Toggle SWF button (cycles Classic -> Gourmet -> Halloween)
+    if (sp.themeBtn) {
+      S.drawFit(g, sp.themeBtn, px(316), py(-16), 52 * scale, 48 * scale);
+    } else {
+      g.save();
+      g.fillStyle = theme.key === 'halloween' ? '#5c387a' : theme.key === 'gourmet' ? '#e89d4a' : '#58a8df';
+      g.strokeStyle = '#3b2208';
+      g.lineWidth = 2 * scale;
+      g.beginPath();
+      g.roundRect(px(290), py(-36), 52 * scale, 40 * scale, 10 * scale);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+    S.text(g, theme.label, px(316), py(4), { size: Math.round(10 * scale), color: '#fff7d6', stroke: '#3b2208' });
+    hits.push({
+      x: px(288), y: py(-40), w: 56 * scale, h: 52 * scale,
+      fn: () => {
+        themeIdx = (themeIdx + 1) % STREET_THEMES.length;
+        window.RC_AUDIO?.play?.('SfxPlaceItem');
+      },
+    });
+
     if (sp.photo) S.drawCenter(g, sp.photo, px(540), py(-14), scale * 0.85, scale * 0.85);
     hits.push({ x: px(514), y: py(-38), w: 52 * scale, h: 48 * scale, fn: () => { window.RC_PHOTO?.open?.(); } });
 
@@ -323,7 +456,7 @@
 
       hits.push({
         x: fx - cardW / 2, y: cardTop, w: cardW, h: cardH,
-        fn: () => { scrollIdx = i; }
+        fn: () => { scrollIdx = i; },
       });
     });
 
@@ -346,7 +479,7 @@
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isOpenFlag) close();
+    if (e.key === 'Escape' && isOpenFlag && !window.RC_EXTERIOR?.isOpen?.()) close();
   });
 
   async function open() {
@@ -362,5 +495,15 @@
     cv.style.display = 'none';
   }
 
-  window.RC_STREET_VIEW = { open, close, toggle: () => isOpenFlag ? close() : open(), isOpen: () => isOpenFlag };
+  window.RC_STREET_VIEW = {
+    open,
+    close,
+    toggle: () => isOpenFlag ? close() : open(),
+    isOpen: () => isOpenFlag,
+    theme: () => STREET_THEMES[themeIdx].key,
+    cycleTheme: () => {
+      themeIdx = (themeIdx + 1) % STREET_THEMES.length;
+      return STREET_THEMES[themeIdx].key;
+    },
+  };
 })();

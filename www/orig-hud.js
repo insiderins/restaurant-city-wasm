@@ -269,6 +269,19 @@
     return Number.isFinite(n) && n > 0 ? n : 0;
   }
 
+  function isModalOpen() {
+    return !!(
+      window.RC_DAILY?.isOpen?.() ||
+      window.RC_EXTERIOR?.isOpen?.() ||
+      window.RC_GIFT?.isOpen?.() ||
+      window.RC_SELL_PANEL?.isOpen?.() ||
+      window.RC_PHOTO?.isOpen?.() ||
+      window.RC_INBOX?.isOpen?.() ||
+      window.RC_ING_SHOP?.isOpen?.() ||
+      window.RC_STAFF_DETAIL?.isOpen?.()
+    );
+  }
+
   function render() {
     requestAnimationFrame(render);
     if (!active || !ready) return;
@@ -288,6 +301,12 @@
       cv.style.cursor = 'default';
       g.clearRect(0, 0, W, H);
       return;
+    }
+    if (isModalOpen()) {
+      hoverId = null;
+      zoomDragging = false;
+      cv.style.pointerEvents = 'none';
+      cv.style.cursor = 'default';
     }
     g.clearRect(0, 0, W, H);
     hits = [];
@@ -351,6 +370,10 @@
       g.restore();
       if (!musicOn) drawSlash(g, sysX, y, sysSize);
       addHit(sysX - 12, y - 12, 24, 24, 'sys_music', 'Music', () => {
+        if (window.RC_EXTERIOR && typeof window.RC_EXTERIOR.openMusic === 'function') {
+          window.RC_EXTERIOR.openMusic();
+          return;
+        }
         musicOn = !musicOn;
         if (window.RC_AUDIO) {
           if (!musicOn && typeof window.RC_AUDIO.stopMusic === 'function') window.RC_AUDIO.stopMusic();
@@ -420,6 +443,9 @@
         try { window.RC_SIM?.save?.(); } catch (e) {}
         try { localStorage.setItem('rc.savedAt', String(Date.now())); } catch (e) {}
         saveFlashUntil = performance.now() + 1600;
+        if (window.RC_DAILY && typeof window.RC_DAILY.openEarnings === 'function') {
+          window.RC_DAILY.openEarnings();
+        }
       });
     }
 
@@ -486,7 +512,21 @@
     if (sp.btnGift) {
       const gs = hoverId === 'gift' ? 0.96 : 0.86;
       S.drawFit(g, sp.btnGift, leftEdgeX, giftY, 44 * gs, 44 * gs);
-      addHit(leftEdgeX - 22, giftY - 22, 44, 44, 'gift', 'Gift', () => callAction('RC_GIFT', ['toggle', 'open']));
+      addHit(leftEdgeX - 22, giftY - 22, 44, 44, 'gift', 'Gift', () => {
+        const D = window.RC_DAILY;
+        const claimed = !!(D && (
+          (typeof D.isGiveawayClaimed === 'function' && D.isGiveawayClaimed()) ||
+          (typeof D.canClaimGiveaway === 'function' && !D.canClaimGiveaway()) ||
+          D.giveawayClaimed === true ||
+          D.state?.giveawayClaimed === true
+        ));
+        if (D && typeof D.openGiveaway === 'function' && !claimed) {
+          const res = D.openGiveaway();
+          if (res === false) callAction('RC_GIFT', ['toggle', 'open']);
+        } else {
+          callAction('RC_GIFT', ['toggle', 'open']);
+        }
+      });
     }
     const ribbonY = giftY + 56;
     if (sp.btnRibbon) {
@@ -751,7 +791,7 @@
   }
 
   function updateHover(clientX, clientY) {
-    if (!active || !ready || !hits.length) {
+    if (!active || !ready || !hits.length || isModalOpen()) {
       hoverId = null;
       cv.style.cursor = 'default';
       cv.style.pointerEvents = 'none';
@@ -794,7 +834,7 @@
   }, true);
 
   cv.addEventListener('pointerdown', (e) => {
-    if (!active || !ready) return;
+    if (!active || !ready || isModalOpen()) return;
     const r = cv.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top;
     const h = findHit(mx, my);
@@ -837,6 +877,7 @@
   });
 
   cv.addEventListener('click', (e) => {
+    if (isModalOpen()) return;
     if (suppressNextClick) {
       suppressNextClick = false;
       e.stopPropagation();

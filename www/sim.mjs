@@ -9,6 +9,8 @@ const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const key=(x,y)=>x+','+y;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const VALID_ROLES=['cook','waiter','cleaner','rest'];
+export const MESS_CLASSES=['BananaPeel','AppleCore','PizzaSlice','SodaCan'];
+export const DRINK_APPLIANCES=new Set(['DrinksFridge','SodaDispenser','DrinksShelf','FestiveDrinksFridge','DrinksFridgeVday']);
 const normalizeRole=role=>{
   const r=typeof role==='string'?role.trim().toLowerCase():'';
   if(r==='chef')return 'cook';
@@ -43,7 +45,7 @@ export function furniturePrice(name){
   return Math.round((FURNITURE_PRICE[k]||FURNITURE_PRICE.decor)*tiles);
 }
 export function footprint(item){const match=item.name?.match(/(\d+)x(\d+)/i);const w=match?Math.min(16,Number(match[1])):1;const h=match?Math.min(16,Number(match[2])):1;const cells=[];for(let x=0;x<Math.max(1,w);x++)for(let y=0;y<Math.max(1,h);y++){let dx=x,dy=y;for(let r=0;r<((item.rotation||0)%4+4)%4;r++)[dx,dy]=[-dy,dx];cells.push({x:item.x+dx,y:item.y+dy});}return cells;}
-export function newGame(){return {version:SAVE_VERSION,name:'My Restaurant',width:10,height:10,coins:1000,points:0,gpRaw:0,level:1,popularity:20,time:0,spawn:0.5,nextId:30,open:true,menu:['Tomato and Basil Soup'],recipes:{'Tomato and Basil Soup':2,'Garden Salad':2},ingredients:{Tomato:3,Salad:2,Egg:2},inventory:[],items:[{id:1,name:'Bench',x:2,y:4,rotation:0},{id:2,name:'WhiteTable1x1',x:3,y:4,rotation:0},{id:3,name:'Bench',x:4,y:4,rotation:0},{id:4,name:'Chair01',x:2,y:3,rotation:0},{id:5,name:'Chair01',x:3,y:3,rotation:0},{id:6,name:'Chair01',x:4,y:3,rotation:0},{id:7,name:'Chair01',x:3,y:5,rotation:1},{id:8,name:'Bench',x:3,y:1,rotation:0},{id:9,name:'WhiteTable1x1',x:4,y:1,rotation:0},{id:10,name:'Bench',x:1,y:6,rotation:0},{id:11,name:'Chair01',x:2,y:1,rotation:1},{id:12,name:'Chair01',x:4,y:2,rotation:0},{id:13,name:'Chair01',x:5,y:1,rotation:0},{id:14,name:'Bench',x:5,y:6,rotation:0},{id:15,name:'Bench',x:6,y:6,rotation:0},{id:16,name:'Chair01',x:5,y:5,rotation:0},{id:17,name:'Chair01',x:6,y:5,rotation:0},{id:18,name:'Stove01',x:7,y:2,rotation:0},{id:19,name:'Stove01',x:7,y:4,rotation:0}],staff:[{id:20,name:'Akira',role:'cook',energy:100,stamina:100,x:8,y:2,path:[],job:null},{id:21,name:'Agustina',role:'waiter',energy:100,stamina:100,x:5,y:3,path:[],job:null},{id:22,name:'Insider',role:'cook',energy:100,stamina:100,x:8,y:4,path:[],job:null}],customers:[],served:0,missed:0,stats:{cooked:0,earned:0},floor:'FloorTile4',wall:'Wall13',skin:{...SKIN_DEFAULT},skinOwned:Object.keys(SKIN_DEFAULT).map(k=>k+':'+SKIN_DEFAULT[k])};}
+export function newGame(){return {version:SAVE_VERSION,name:'My Restaurant',width:10,height:10,coins:1000,points:0,gpRaw:0,level:1,popularity:20,time:0,spawn:0.5,nextId:30,open:true,menu:['Tomato and Basil Soup'],recipes:{'Tomato and Basil Soup':2,'Garden Salad':2},ingredients:{Tomato:3,Salad:2,Egg:2},inventory:[],items:[{id:1,name:'Bench',x:2,y:4,rotation:0},{id:2,name:'WhiteTable1x1',x:3,y:4,rotation:0},{id:3,name:'Bench',x:4,y:4,rotation:0},{id:4,name:'Chair01',x:2,y:3,rotation:0},{id:5,name:'Chair01',x:3,y:3,rotation:0},{id:6,name:'Chair01',x:4,y:3,rotation:0},{id:7,name:'Chair01',x:3,y:5,rotation:1},{id:8,name:'Bench',x:3,y:1,rotation:0},{id:9,name:'WhiteTable1x1',x:4,y:1,rotation:0},{id:10,name:'Bench',x:1,y:6,rotation:0},{id:11,name:'Chair01',x:2,y:1,rotation:1},{id:12,name:'Chair01',x:4,y:2,rotation:0},{id:13,name:'Chair01',x:5,y:1,rotation:0},{id:14,name:'Bench',x:5,y:6,rotation:0},{id:15,name:'Bench',x:6,y:6,rotation:0},{id:16,name:'Chair01',x:5,y:5,rotation:0},{id:17,name:'Chair01',x:6,y:5,rotation:0},{id:18,name:'Stove01',x:7,y:2,rotation:0},{id:19,name:'Stove01',x:7,y:4,rotation:0}],staff:[{id:20,name:'Akira',role:'cook',energy:100,stamina:100,x:8,y:2,path:[],job:null},{id:21,name:'Agustina',role:'waiter',energy:100,stamina:100,x:5,y:3,path:[],job:null},{id:22,name:'Insider',role:'cook',energy:100,stamina:100,x:8,y:4,path:[],job:null}],customers:[],mess:[],delivery:null,served:0,missed:0,stats:{cooked:0,earned:0},floor:'FloorTile4',wall:'Wall13',skin:{...SKIN_DEFAULT},skinOwned:Object.keys(SKIN_DEFAULT).map(k=>k+':'+SKIN_DEFAULT[k])};}
 export class Simulation{
  constructor(state=newGame(),options={}){
   this.state=state;
@@ -66,6 +68,8 @@ export class Simulation{
   if(!Array.isArray(state.items))state.items=[];
   if(!Array.isArray(state.staff))state.staff=[];
   if(!Array.isArray(state.customers))state.customers=[];
+  if(!Array.isArray(state.mess))state.mess=[];
+  if(state.delivery===undefined)state.delivery=null;
   if(!state.stats||typeof state.stats!=='object')state.stats={cooked:0,earned:0};
   if(!Array.isArray(state.gifts))state.gifts=[];
   for(const a of state.staff){
@@ -100,7 +104,11 @@ export class Simulation{
  spawnCustomer(){const s=this.state;const c={id:s.nextId,x:this.door.x,y:this.door.y,path:[],status:'enter',patience:35,timer:0,chair:null,table:null,recipe:this.pickRecipe(),claimed:null};for(const seat of this.seats()){if(s.customers.some(v=>v.chair===seat.chair.id&&v.status!=='leave'))continue;if(!this.route(c,seat.chair,true))continue;s.nextId++;c.chair=seat.chair.id;c.table=seat.table.id;s.customers.push(c);return c;}this.loseCustomer();return null;}
  loseCustomer(){this.state.missed++;this.state.popularity=clamp(this.state.popularity-0.5,0,50);}
  leave(c,success){if(!success)this.loseCustomer();c.status='leave';c.claimed=null;c.chair=null;c.table=null;if(!this.route(c,this.door))c.path=[];}
- pay(c){const s=this.state;const reward=10+5*(s.recipes[c.recipe]||1);s.coins+=reward;s.stats.earned+=reward;s.served++;s.popularity=clamp(s.popularity+0.15,0,50);const table=s.items.find(i=>i.id===c.table);this.emit('paid',{id:c.id,coins:reward,x:table?table.x:c.x,y:table?table.y:c.y});this.addGourmetPoints(gourmetPointsFor(c.recipe?this.recipeLevel(c.recipe):1),table?{x:table.x,y:table.y}:null);this.leave(c,true);}
+ rand(){const r=typeof this.random==='function'?Number(this.random()):Math.random();return Number.isFinite(r)?r:Math.random();}
+ pay(c){const s=this.state;const baseReward=10+5*(s.recipes[c.recipe]||1);const hasDrink=s.items.some(i=>DRINK_APPLIANCES.has(i.name));const reward=hasDrink?Math.round(baseReward*1.15):baseReward;s.coins+=reward;s.stats.earned+=reward;s.served++;s.popularity=clamp(s.popularity+0.15,0,50);const table=s.items.find(i=>i.id===c.table);const chair=s.items.find(i=>i.id===c.chair);this.emit('paid',{id:c.id,coins:reward,drinkBonus:hasDrink?reward-baseReward:0,x:table?table.x:c.x,y:table?table.y:c.y});this.addGourmetPoints(gourmetPointsFor(c.recipe?this.recipeLevel(c.recipe):1),table?{x:table.x,y:table.y}:null);if(!Array.isArray(s.mess))s.mess=[];if(s.mess.length<6&&this.rand()<0.35){const candMap=new Map();const addCand=p=>{if(!p||!this.walkable(p.x,p.y))return;if(p.x===this.door.x&&p.y===this.door.y)return;if(s.mess.some(m=>m.x===p.x&&m.y===p.y))return;candMap.set(key(p.x,p.y),{x:p.x,y:p.y});};if(chair)for(const g of this.neighbors(chair))addCand(g);if(table)for(const g of this.neighbors(table))addCand(g);addCand({x:c.x,y:c.y});const cands=[...candMap.values()];if(cands.length){const spot=cands[Math.min(cands.length-1,Math.floor(this.rand()*cands.length))];const cls=MESS_CLASSES[Math.min(MESS_CLASSES.length-1,Math.floor(this.rand()*MESS_CLASSES.length))];const m={id:s.nextId++,cls,x:spot.x,y:spot.y};s.mess.push(m);this.emit('mess',{id:m.id,cls:m.cls,x:m.x,y:m.y});}}this.leave(c,true);}
+ cleanMess(id){const s=this.state;if(!Array.isArray(s.mess))return false;const idx=s.mess.findIndex(m=>m.id===id);if(idx===-1)return false;const m=s.mess[idx];s.mess.splice(idx,1);for(const a of s.staff){if(a.job?.type==='clean'&&a.job.messId===id){a.job=null;a.path=[];}}s.popularity=clamp(s.popularity+0.3,0,50);this.addGourmetPoints(2,{x:m.x,y:m.y});this.emit('cleaned',{messId:m.id,cls:m.cls,x:m.x,y:m.y,manual:true});return true;}
+ startDelivery(name,cost=0,durationSec=60,rewardCoins=0){const s=this.state;if(s.delivery)return {ok:false,reason:'delivery active'};const label=typeof name==='string'?name.trim().slice(0,64):'';if(!label)return {ok:false,reason:'nama kosong'};const c=Number(cost)||0,dur=Number(durationSec),rew=Number(rewardCoins)||0;if(!Number.isFinite(c)||c<0||!Number.isFinite(dur)||dur<=0||!Number.isFinite(rew)||rew<0)return {ok:false,reason:'parameter tidak sah'};if(s.coins<c)return {ok:false,reason:'koin kurang',coins:s.coins,need:c};s.coins-=c;s.delivery={name:label,total:dur,remaining:dur,rewardCoins:rew};this.emit('delivery_start',{name:label,cost:c,total:dur,rewardCoins:rew});return {ok:true,delivery:{...s.delivery},coins:s.coins};}
+ cancelDelivery(){const s=this.state;if(!s.delivery)return false;const prev=s.delivery;s.delivery=null;this.emit('delivery_cancel',{name:prev.name});return true;}
  recipeLevel(name){return Math.max(1,Math.floor(Number(this.state.recipes[name])||1));}
  menuSlots(){const row=this.levels[this.state.level-1];return Math.max(1,Math.floor(Number(row?.[4])||1));}
  menuList(){const s=this.state;return (Array.isArray(s.menu)?s.menu:[]).filter(n=>Number(s.recipes?.[n])>0);}
@@ -123,10 +131,24 @@ export class Simulation{
   a.energy=clamp(baseEnergy-dt*0.025,0,100);a.stamina=a.energy;
   if(a.job){
    if(a.job.type==='clean'){
+    if(a.job.messId!=null&&(!Array.isArray(s.mess)||!s.mess.some(m=>m.id===a.job.messId))){a.job=null;a.path=[];return;}
     if(!this.move(a))return;
     a.job.timer-=dt;
     if(a.job.timer>0)return;
-    this.emit('cleaned',{id:a.id,x:a.x,y:a.y});
+    if(a.job.messId!=null){
+     const idx=s.mess.findIndex(m=>m.id===a.job.messId);
+     if(idx!==-1){
+      const m=s.mess[idx];
+      s.mess.splice(idx,1);
+      s.popularity=clamp(s.popularity+0.3,0,50);
+      this.addGourmetPoints(2,a);
+      this.emit('cleaned',{id:a.id,messId:m.id,cls:m.cls,x:m.x,y:m.y});
+     }else{
+      this.emit('cleaned',{id:a.id,x:a.x,y:a.y});
+     }
+    }else{
+     this.emit('cleaned',{id:a.id,x:a.x,y:a.y});
+    }
     a.job=null;return;
    }
    const c=s.customers.find(v=>v.id===a.job.customer);
@@ -138,6 +160,21 @@ export class Simulation{
    a.job=null;return;
   }
   if(a.role==='cleaner'){
+   if(Array.isArray(s.mess)&&s.mess.length){
+    const claimedMess=new Set(s.staff.filter(v=>v.id!==a.id&&v.job?.type==='clean'&&v.job.messId!=null).map(v=>v.job.messId));
+    let bestMess=null,bestPath=null;
+    for(const m of s.mess){
+     if(claimedMess.has(m.id))continue;
+     const goals=[];
+     if(this.walkable(m.x,m.y))goals.push({x:m.x,y:m.y});
+     for(const g of this.neighbors(m))goals.push(g);
+     for(const g of goals){
+      const p=this.path(a,g);
+      if(p!==null&&(bestPath===null||p.length<bestPath.length)){bestMess=m;bestPath=p;}
+     }
+    }
+    if(bestMess&&bestPath!==null){a.path=bestPath;a.job={type:'clean',messId:bestMess.id,timer:2.5};return;}
+   }
    const spots=[];
    for(const it of s.items){if(kind(it.name)==='table'||kind(it.name)==='chair')for(const g of this.neighbors(it))spots.push(g);}
    const uniq=new Map();for(const g of spots)uniq.set(key(g.x,g.y),g);
@@ -199,7 +236,7 @@ export class Simulation{
    a.job={type:'serve',customer:target.id,timer:1};target.claimed=a.id;
   }
  }
- step(dt=0.25){if(!Number.isFinite(dt)||dt<=0)return;const s=this.state;s.time+=dt;if(s.open){s.spawn-=dt;if(s.spawn<=0){s.spawn=Math.max(3,12-s.popularity/5);this.spawnCustomer();}}for(const c of s.customers)this.updateCustomer(c,dt);for(const a of s.staff)this.updateStaff(a,dt);s.customers=s.customers.filter(c=>!c.remove);for(const c of s.customers){if(c.claimed&&!s.staff.some(a=>a.id===c.claimed&&a.job?.customer===c.id))c.claimed=null;}this.checkLevelUp();}
+ step(dt=0.25){if(!Number.isFinite(dt)||dt<=0)return;const s=this.state;s.time+=dt;if(Array.isArray(s.mess)&&s.mess.length>=2){s.popularity=clamp(s.popularity-0.008*s.mess.length*dt,0,50);}if(s.delivery){s.delivery.remaining-=dt;if(s.delivery.remaining<=0){const done=s.delivery;s.delivery=null;const rew=Number(done.rewardCoins)||0;if(rew>0){s.coins+=rew;s.stats.earned+=rew;}s.popularity=clamp(s.popularity+1,0,50);this.emit('delivery_done',{name:done.name,rewardCoins:rew,popularity:s.popularity});}}if(s.open){s.spawn-=dt;if(s.spawn<=0){s.spawn=Math.max(3,12-s.popularity/5);this.spawnCustomer();}}for(const c of s.customers)this.updateCustomer(c,dt);for(const a of s.staff)this.updateStaff(a,dt);s.customers=s.customers.filter(c=>!c.remove);for(const c of s.customers){if(c.claimed&&!s.staff.some(a=>a.id===c.claimed&&a.job?.customer===c.id))c.claimed=null;}this.checkLevelUp();}
  tick(seconds){if(!Number.isFinite(seconds)||seconds<=0)return;this.acc+=clamp(seconds,0,5);while(this.acc>=0.25){this.step();this.acc-=0.25;}}
  validPosition(x,y,id=null,name=null,rotation=null){const old=this.state.items.find(i=>i.id===id)||this.state.inventory.find(i=>i.id===id);const item={x,y,name:name??old?.name??'',rotation:rotation??old?.rotation??0};return footprint(item).every(p=>this.inside(p.x,p.y)&&distance(p,this.door)>0&&!this.occupied(p.x,p.y,id));}
  place(name,x,y,price=100){const s=this.state;if(typeof name!=='string'||!name||!this.validPosition(x,y,null,name,0)||!Number.isFinite(price)||price<0||s.coins<price)return false;s.coins-=price;s.items.push({id:s.nextId++,name,x,y,rotation:0});this.invalidateGrid();this.resetTraffic();return true;}

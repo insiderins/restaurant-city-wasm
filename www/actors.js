@@ -92,6 +92,34 @@
   const spriteCache = new Map();           // kelas → canvas (hanya yang berisi)
   let lastIconCls = '';                    // kelas ikon bubble terakhir (probe headless)
 
+  // Pre-load SWF FryingPan + AnimatedFlame (indoor_asset) lazily once RC_SWF is ready
+  const cookFx = { pan: null, flames: [], loaded: false, loading: false };
+  function ensureCookFx() {
+    if (cookFx.loaded || cookFx.loading) return;
+    const S = window.RC_SWF;
+    if (!S || typeof window.__rcBox !== 'function' || typeof window.__rcAtlas !== 'function') return;
+    const getSpr = (k, f = 0, sc = 1.0) => (typeof S.getSprite === 'function' ? S.getSprite(k, f, sc) : S.sprite(k, f, sc));
+    const populate = () => {
+      const pan = getSpr('indoor_asset:FryingPan', 0, 1.0) || getSpr('FryingPan', 0, 1.0);
+      const flames = [];
+      for (let f = 0; f < 7; f++) {
+        const fl = getSpr('indoor_asset:AnimatedFlame', f, 1.0) || getSpr('AnimatedFlame', f, 1.0);
+        if (fl && fl.cv) flames.push(fl);
+      }
+      if (pan && pan.cv) cookFx.pan = pan;
+      if (flames.length) cookFx.flames = flames;
+      if (cookFx.pan || cookFx.flames.length) cookFx.loaded = true;
+    };
+    populate();
+    if (!cookFx.loaded && typeof S.ensureLibs === 'function') {
+      cookFx.loading = true;
+      S.ensureLibs(['indoor_asset']).then(() => {
+        cookFx.loading = false;
+        populate();
+      }).catch(() => { cookFx.loading = false; });
+    }
+  }
+
   function iconSprite(recipeName) {
     if (window.RC_SWF) {
       const k = 'swf:' + String(recipeName || '');
@@ -381,6 +409,44 @@
   let lastPrune = 0;
   let lastBubbleFont = '';                               // font yang dipakai bubble terakhir (probe headless)
 
+  const MESS_ING_MAP = {
+    BananaPeel: 'Banana',
+    AppleCore: 'Apple',
+    PizzaSlice: 'Cheese',
+    SodaCan: 'Ice',
+  };
+  let messLibRequested = false;
+  function drawFloorMess(snap) {
+    const messList = snap && snap.mess;
+    if (!messList || !messList.length || !window.RC_SWF) return;
+    if (!messLibRequested && window.RC_SWF.ensureLibs) {
+      messLibRequested = true;
+      window.RC_SWF.ensureLibs(['ingredient_asset']).catch(() => {});
+    }
+    for (const m of messList) {
+      const art = artCenter(m.x, m.y);
+      const p = project(art.x, art.y);
+      if (!p) continue;
+      const k = Math.max(0.35, Math.min(2.2, p.k));
+      const ing = MESS_ING_MAP[m.cls] || 'Banana';
+      const spr = window.RC_SWF.sprite ? window.RC_SWF.sprite(ing, 0, 0.9) : null;
+      ctx.save();
+      ctx.translate(p.x, p.y + 4 * k);
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6 * k, 14 * k, 6 * k, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (spr && spr.cv) {
+        ctx.rotate(((m.id % 5) - 2) * 0.22);
+        const sz = 28 * k;
+        const sc = Math.min(sz / Math.max(1, spr.w), sz / Math.max(1, spr.h));
+        const dw = spr.w * sc, dh = spr.h * sc;
+        ctx.drawImage(spr.cv, -dw / 2, -dh / 2, dw, dh);
+      }
+      ctx.restore();
+    }
+  }
+
   function frame(now) {
     requestAnimationFrame(frame);
     const dtRaw = Math.max(0, (now - lastTime) / 1000);
@@ -420,6 +486,7 @@
       a._live = live.get(a._key) || null;
       a._s = update(stateOf(a._key, a), a, dt, itemsById, live);
     }
+    drawFloorMess(snap);
     list.sort((a, b) => (a._s.rx + a._s.ry) - (b._s.rx + b._s.ry));
 
     for (const a of list) {
@@ -482,11 +549,36 @@
           ctx.fillText(a.name, fx, fy - h * 0.92);
           ctx.restore();
         }
-        // Chef memasak: uap masakan + percikan hangat naik di atas kompor
+        // Chef memasak: SWF FryingPan + AnimatedFlame + uap masakan di atas kompor
         if (st.mode === 'work' && (a.role === 'cook' || a.role === 'chef')) {
           const spPos = st.stove ? project(artCenter(st.stove.x, st.stove.y).x, artCenter(st.stove.x, st.stove.y).y) : null;
           const sx0 = spPos ? spPos.x : fx + st.dir * 10 * k;
           const sy0 = spPos ? spPos.y - 22 * k : fy - 24 * k;
+          if (st.stove && spPos) {
+            ensureCookFx();
+            const S = window.RC_SWF;
+            if (cookFx.flames.length) {
+              const fl = cookFx.flames[Math.floor(st.t * 12) % cookFx.flames.length];
+              ctx.save();
+              ctx.globalAlpha = 0.85 + 0.15 * Math.sin(st.t * 24);
+              if (S && typeof S.drawFit === 'function') {
+                S.drawFit(ctx, fl, sx0, sy0 + 4 * k, 24 * k, 28 * k);
+              } else if (fl && fl.cv) {
+                ctx.drawImage(fl.cv, sx0 - 12 * k, sy0 - 10 * k, 24 * k, 28 * k);
+              }
+              ctx.restore();
+            }
+            if (cookFx.pan) {
+              const sizzle = Math.sin(st.t * 14) * 1.2 * k;
+              ctx.save();
+              if (S && typeof S.drawFit === 'function') {
+                S.drawFit(ctx, cookFx.pan, sx0, sy0 + 2 * k + sizzle, 34 * k, 22 * k);
+              } else if (cookFx.pan.cv) {
+                ctx.drawImage(cookFx.pan.cv, sx0 - 17 * k, sy0 - 9 * k + sizzle, 34 * k, 22 * k);
+              }
+              ctx.restore();
+            }
+          }
           ctx.save();
           for (let pi = 0; pi < 3; pi++) {
             const prog = (st.t * 1.1 + pi * 0.33) % 1;
