@@ -2,6 +2,8 @@
  *
  * Fitur:
  * - Beli / pilih item dari dock Decorate -> tampilkan ghost preview sprite SWF asli + highlight ubin hijau/merah.
+ * - Highlight ubin topi chef di depan kompor dengan diamond putus-putus biru/amber (merah jika terhalang).
+ * - Snap & orientasi otomatis item dinding (WallDecoration / Door) di sepanjang dinding x===0 (rot=0) vs y===0 (rot=1).
  * - Klik furnitur yang sudah ada di ruangan saat Decorate terbuka -> angkat (pick up) untuk dipindah, diputar, disimpan ke gudang, atau dibatalkan kembali ke posisi asal.
  * - Tombol sentuh mengambang (Rotate / Store / Cancel) di atas dock agar ramah mouse & tablet tanpa perlu keyboard.
  * - Tidak mencegat klik pada dock Decorate (#rc-furn-cv) atau panel UI lain.
@@ -12,8 +14,39 @@
   let footprintFn = null;
   import('./sim.mjs').then((m) => { footprintFn = m.footprint; }).catch(() => {});
 
+  const WALL_DECOR_CLASSES = new Set([
+    'WindowInside', 'WindowInside11', 'WindowInside2', 'WindowInside3', 'WindowInside4',
+    'WindowInside5', 'WindowInside6', 'WindowInside7', 'WindowInside8', 'WindowInside9',
+    'WindowInside10', 'Picture', 'ChiliPeppersPicture', 'WindowInside12', 'WindowInside13',
+    'SpecialsChalkboard', 'DartBoard', 'BambooWallScroll', 'ClassicFireplace', 'SilverMirror',
+    'FemaleToiletSign', 'MaleToiletSign', 'RedDrapery', 'BlueDrapery', 'WhiteDrapery',
+    'BlackDrapery', 'GreenDrapery', 'BrownDrapery', 'PlantPicture', 'ShipWheelDecor',
+    'TribalMask', 'TribalShield', 'KnightShield', 'WallTriCandleHolder', 'FlowerDecor',
+    'PersianWallRug', 'Vent', 'WallOilLamp', 'ClassicWhiteFireplace', 'WindowInside14',
+    'DeerWallDecor', 'MonsterClock', 'WindowInside15', 'LargeSheild', 'LargeOceanPainting',
+    'ChestnutPicture', 'FallWreath', 'WindowInside16', 'WindowInside17', 'EgyptianPainting',
+    'KingTutWallDecor', 'EgyptianWallDecor', 'WindowInside18', 'WallMountedOilLamp',
+    'WallMountedCowSkull', 'WagonWheel', 'PirateFlag', 'SwordsWallDecor', 'WindowInside19',
+    'BulletHoles', 'LuckyWallSticker', 'GoodFortuneCalligraphy', 'HeartWreath',
+    'PinkDrapery', 'WindowInside20', 'WindowInside21',
+    'MenuHolder', 'AchievementPanel',
+    'AwardTrashGold', 'AwardTrashSilver', 'AwardTrashBronze',
+    'AwardDishGold', 'AwardDishSilver', 'AwardDishBronze',
+  ]);
+  const DOOR_CLASSES = new Set([
+    'Door', 'Door2', 'Door3', 'Door4', 'Door5', 'Door6', 'Door7', 'Door8', 'Door9',
+    'SpaceDoor', 'DoubleGlassDoor', 'MorrocanDoorway', 'InDoor10', 'MetalDoubleDoor',
+    'RedRetailDoubleDoors', 'HalloweenDoor', 'GingerbreadDoubleDoors', 'IgloDoor',
+    'SaloonDoubleDoor', 'ShipDoor', 'VdayDoor',
+    'DoorNorenAnimation', 'SpaceDoorAnimation',
+  ]);
+  const isDoor = (name) => DOOR_CLASSES.has(name);
+  const isWallItem = (name) => DOOR_CLASSES.has(name) || WALL_DECOR_CLASSES.has(name);
+  const isStove = (name) => /Stove/i.test(name || '');
+
   const St = {
     active: false, id: null, name: null, x: 0, y: 0, rot: 0, valid: false,
+    invalidReason: '',
     orig: null, // { x, y, rot } when picking up an existing placed item
     placed: 0, rejects: 0, canceled: 0, started: 0, rotated: 0, pickedUp: 0,
   };
@@ -41,6 +74,26 @@
     ? footprintFn({ x, y, name, rotation: rot })
     : [{ x, y }]);
 
+  function stoveMatTile(x, y, rotVal) {
+    const rot = ((rotVal % 4) + 4) % 4;
+    const flip = (rot === 1 || rot === 2) ? -1 : 1;
+    return {
+      rot,
+      flip,
+      mat: { x: x + (flip === 1 ? 1 : 0), y: y + (flip === -1 ? 1 : 0) },
+    };
+  }
+
+  function snapWallCoord(x, y, name) {
+    if (!isWallItem(name) || !Number.isFinite(x) || !Number.isFinite(y)) return { x, y };
+    const s = sim();
+    const rw = s?.state?.width || 8;
+    const rh = s?.state?.height || 8;
+    if (x < 0 && x >= -3 && y >= 0 && y < rh) return { x: 0, y };
+    if (y < 0 && y >= -3 && x >= 0 && x < rw) return { x, y: 0 };
+    return { x, y };
+  }
+
   function drawGhostSprite(ctx, cells) {
     const S = window.RC_SWF;
     const A = window.RC_ACTORS;
@@ -53,9 +106,10 @@
 
     const rot = ((St.rot % 4) + 4) % 4;
     const isFourDirChair = /^Chair\d+$/i.test(St.name);
-    const isStove = /Stove/i.test(St.name);
+    const stove = isStove(St.name);
+    const wallItem = isWallItem(St.name);
     const frame = isFourDirChair ? rot : 0;
-    const flip = isFourDirChair ? 1 : ((rot === 1 || rot === 2) ? -1 : 1);
+    let flip = isFourDirChair ? 1 : ((rot === 1 || rot === 2) ? -1 : 1);
     const spr = S.sprite(St.name, frame, 1.0);
     if (!spr || !spr.cv) return;
 
@@ -63,9 +117,22 @@
     const dw = spr.w * k;
     const dh = spr.h * k;
 
+    let ox = 0;
+    let oy = (stove ? 22 : 12) * k;
+    if (wallItem && (St.x === 0 || St.y === 0)) {
+      const side = (St.x === 0 && St.y !== 0) ? 'left'
+        : (St.y === 0 && St.x !== 0) ? 'right'
+        : ((rot === 1 || rot === 2) ? 'right' : 'left');
+      flip = side === 'left' ? 1 : -1;
+      ox = (side === 'left' ? -20 : 20) * k;
+      const isFp = St.name === 'ClassicFireplace' || St.name === 'ClassicWhiteFireplace';
+      const up = isDoor(St.name) ? 0 : (isFp ? 2 : 28);
+      oy = -up * k;
+    }
+
     ctx.save();
     ctx.globalAlpha = St.valid ? 0.82 : 0.52;
-    ctx.translate(p.x, p.y + (isStove ? 22 : 12) * k);
+    ctx.translate(p.x + ox, p.y + oy);
     ctx.scale(flip, 1);
     ctx.drawImage(spr.cv, -dw / 2, -dh, dw, dh);
     ctx.restore();
@@ -140,6 +207,30 @@
     g.lineWidth = 2.4;
     g.stroke();
 
+    // Highlight stove's chef-hat mat tile with a subtle blue/amber dashed diamond (red if blocked)
+    if (isStove(St.name) && Number.isFinite(St.x) && Number.isFinite(St.y)) {
+      const s = sim();
+      const { mat } = stoveMatTile(St.x, St.y, St.rot);
+      const matBlocked = !s || !s.inside(mat.x, mat.y) || s.occupied(mat.x, mat.y, St.id);
+      const mpts = [[mat.x - 0.5, mat.y - 0.5], [mat.x + 0.5, mat.y - 0.5],
+        [mat.x + 0.5, mat.y + 0.5], [mat.x - 0.5, mat.y + 0.5]]
+        .map(([gx, gy]) => A.screenOf(gx, gy)).filter(Boolean);
+      if (mpts.length === 4) {
+        g.save();
+        g.beginPath();
+        g.moveTo(mpts[0].x, mpts[0].y);
+        for (let i = 1; i < mpts.length; i++) g.lineTo(mpts[i].x, mpts[i].y);
+        g.closePath();
+        g.setLineDash([6, 4]);
+        g.fillStyle = matBlocked ? 'rgba(255,86,86,.30)' : 'rgba(80,175,255,.22)';
+        g.fill();
+        g.strokeStyle = matBlocked ? 'rgba(255,120,120,.96)' : 'rgba(255,196,86,.95)';
+        g.lineWidth = 2.2;
+        g.stroke();
+        g.restore();
+      }
+    }
+
     // Ghost SWF furniture preview on top of highlighted tile
     drawGhostSprite(g, cells);
 
@@ -150,7 +241,7 @@
       const barY = Math.max(66, dockTop - 48);
       const txt = St.valid
         ? `${St.name} — tap to place`
-        : `${St.name} — blocked`;
+        : `${St.name} — ${St.invalidReason || 'blocked'}`;
       if (S && S.text) {
         S.text(g, txt, W / 2, barY - 14, {
           size: 14,
@@ -158,6 +249,17 @@
           stroke: '#24180c',
           strokeWidth: 3.2,
         });
+      } else {
+        g.save();
+        g.font = 'bold 14px sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineWidth = 3.2;
+        g.strokeStyle = '#24180c';
+        g.strokeText(txt, W / 2, barY - 14);
+        g.fillStyle = St.valid ? '#d4ffde' : '#ffd2d2';
+        g.fillText(txt, W / 2, barY - 14);
+        g.restore();
       }
     }
 
@@ -167,15 +269,57 @@
 
   function mark(x, y) {
     const s = sim();
-    St.x = x; St.y = y;
-    St.valid = !!(s && Number.isFinite(x) && Number.isFinite(y)
-      && s.validPosition(x, y, St.id, St.name, St.rot));
+    const snapped = snapWallCoord(x, y, St.name);
+    St.x = snapped.x;
+    St.y = snapped.y;
+
+    if (isWallItem(St.name)) {
+      if (St.x === 0 && St.y !== 0) St.rot = 0;
+      else if (St.y === 0 && St.x !== 0) St.rot = 1;
+      else if (St.x === 0 && St.y === 0) St.rot = (St.rot === 1 || St.rot === 2) ? 1 : 0;
+    }
+
+    const baseValid = !!(s && Number.isFinite(St.x) && Number.isFinite(St.y)
+      && s.validPosition(St.x, St.y, St.id, St.name, St.rot));
+    St.invalidReason = '';
+
+    if (isWallItem(St.name)) {
+      const onWall = St.x === 0 || St.y === 0;
+      if (!onWall) {
+        St.valid = false;
+        St.invalidReason = 'needs wall';
+      } else if (!baseValid) {
+        St.valid = false;
+        St.invalidReason = 'blocked';
+      } else {
+        St.valid = true;
+      }
+    } else if (isStove(St.name)) {
+      const { mat } = stoveMatTile(St.x, St.y, St.rot);
+      const matBlocked = !s || !s.inside(mat.x, mat.y) || s.occupied(mat.x, mat.y, St.id);
+      if (!baseValid) {
+        St.valid = false;
+        St.invalidReason = 'blocked';
+      } else if (matBlocked) {
+        St.valid = false;
+        St.invalidReason = 'chef mat blocked';
+      } else {
+        St.valid = true;
+      }
+    } else {
+      St.valid = baseValid;
+      if (!St.valid) St.invalidReason = 'blocked';
+    }
     queue();
   }
 
   function rotateCurrent() {
     if (!St.active) return;
-    St.rot = (St.rot + 1) % 4;
+    if (isWallItem(St.name) && St.x === 0 && St.y === 0) {
+      St.rot = St.rot === 1 ? 0 : 1;
+    } else {
+      St.rot = (St.rot + 1) % 4;
+    }
     St.rotated++;
     window.RC_AUDIO?.play?.('SfxClick');
     mark(St.x, St.y);
@@ -227,6 +371,7 @@
     }
     St.active = false;
     St.orig = null;
+    St.invalidReason = '';
     btnHits = [];
     if (reason === 'escape') St.canceled++;
     cv.style.display = 'none';
@@ -272,7 +417,8 @@
     const st = s?.state;
     return {
       active: St.active, id: St.id, name: St.name, x: St.x, y: St.y, rot: St.rot,
-      valid: St.valid, started: St.started, placed: St.placed, rotated: St.rotated,
+      valid: St.valid, invalidReason: St.invalidReason,
+      started: St.started, placed: St.placed, rotated: St.rotated,
       pickedUp: St.pickedUp, rejects: St.rejects, canceled: St.canceled,
       items: st ? st.items.length : 0,
       inventory: st ? st.inventory.length : 0,
@@ -292,7 +438,9 @@
     if (window.RC_FURN?.isPointOnDock?.(e.clientX, e.clientY)) return;
     if (hitActionBtn(e.clientX, e.clientY)) return;
     const p = window.RC_ACTORS?.tileAt?.(e.clientX, e.clientY);
-    if (p && (p.x !== St.x || p.y !== St.y)) mark(p.x, p.y);
+    if (!p) return;
+    const snapped = snapWallCoord(p.x, p.y, St.name);
+    if (snapped.x !== St.x || snapped.y !== St.y) mark(p.x, p.y);
   }, { passive: true });
 
   // Track short click vs drag to pick up existing furniture when Decorate is open

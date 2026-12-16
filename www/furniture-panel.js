@@ -42,6 +42,10 @@
   let catalog = null;
   let sp = null;
   let hits = [];
+  let itemRects = [];
+  let hoverIdx = -1;
+  let selectedIdx = -1;
+  let lastPointerType = 'mouse';
 
   function drawGoldRing(ctx, x, y, r) {
     ctx.save();
@@ -137,6 +141,31 @@
     return '';
   }
 
+  function itemTagFor(it, catKey) {
+    const t = String(it?.type || '').toLowerCase();
+    if (t.includes('drink')) return '+Drink';
+    if (t.includes('kitchen')) return '+Stove';
+    if (t.includes('toilet') || t.includes('chairitem')) return '+Seat';
+    if (t.includes('interactive') || t.includes('musicplayer')) return '+Fun';
+    if (t.includes('bed')) return '+Rest';
+    if (t.includes('sink')) return 'Sink';
+    if (t.includes('walldecorationitem')) return 'Wall Item';
+    if (t.includes('walldivider')) return 'Divider';
+    switch (catKey) {
+      case 'Chair': return '+Seat';
+      case 'Table': return '+Table';
+      case 'Door': return 'Door';
+      case 'WallDecoration': return 'Wall Item';
+      case 'FloorTile': return 'Floor';
+      case 'Wallpaper': return 'Wallpaper';
+      case 'Kitchen': return '+Stove';
+      case 'Functional': return '+Fun';
+      case 'Outdoor': return 'Outdoor';
+      case 'Award': return 'Award';
+      default: return 'Decor';
+    }
+  }
+
   function currentItems() {
     if (!catalog) return [];
     const st = window.RC_SIM?.sim?.state;
@@ -167,7 +196,7 @@
         for (const it of (catalog[c.key]?.items || [])) {
           if (it.cashCost > 0 && !seen.has(it.cls)) {
             seen.add(it.cls);
-            allCash.push(it);
+            allCash.push({ ...it, _cat: c.key });
           }
         }
       }
@@ -229,6 +258,96 @@
     }
   }
 
+  function drawItemTooltip(ctx, S, it, anchorX, anchorTopY, scale, bx, pw, ownedSkins) {
+    const nameText = String(it.name || it.cls || 'Item');
+    const tagText = itemTagFor(it, it._cat || cat);
+    const sr = skinRoleFor(it.cls);
+    const isSkinOwned = sr && ownedSkins.has(sr + ':' + it.cls);
+
+    let costText = '';
+    let costColor = '#ffdf2b';
+    if (tab === 'own' && !sr) {
+      costText = `Owned x${it.count || 1}`;
+      costColor = '#8ef576';
+    } else if (isSkinOwned) {
+      costText = 'Owned';
+      costColor = '#8ef576';
+    } else if (it.cashCost > 0) {
+      costText = `${it.cashCost} PF Cash`;
+      costColor = '#7ce4ff';
+    } else if (it.cost === 0) {
+      costText = 'Free';
+      costColor = '#8ef576';
+    } else {
+      costText = `${it.cost} Coins`;
+      costColor = '#ffdf2b';
+    }
+
+    const metaText = `${tagText}  •  ${costText}`;
+    const nameSz = Math.round(13 * scale);
+    const metaSz = Math.round(11 * scale);
+
+    ctx.save();
+    ctx.font = `bold ${nameSz}px Arial, sans-serif`;
+    const w1 = ctx.measureText(nameText).width;
+    ctx.font = `${metaSz}px Arial, sans-serif`;
+    const w2 = ctx.measureText(metaText).width;
+
+    const padX = 14 * scale;
+    const tipW = Math.max(120 * scale, Math.min(280 * scale, Math.max(w1, w2) + padX * 2));
+    const tipH = 44 * scale;
+    const arrowH = 7 * scale;
+    const minX = Math.max(8, bx + 6 * scale);
+    const maxX = Math.min(W - tipW - 8, bx + pw - tipW - 6 * scale);
+    const tipX = Math.max(minX, Math.min(maxX, anchorX - tipW / 2));
+    const tipY = Math.max(8, anchorTopY - tipH - arrowH - 2 * scale);
+    const ptrX = Math.max(tipX + 12 * scale, Math.min(tipX + tipW - 12 * scale, anchorX));
+
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+    ctx.shadowBlur = 8 * scale;
+    ctx.shadowOffsetY = 2 * scale;
+
+    ctx.fillStyle = 'rgba(43, 30, 16, 0.94)';
+    ctx.strokeStyle = '#ffdf2b';
+    ctx.lineWidth = 2 * scale;
+    ctx.beginPath();
+    ctx.roundRect(tipX, tipY, tipW, tipH, 9 * scale);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.stroke();
+
+    // Pointer triangle
+    ctx.fillStyle = 'rgba(43, 30, 16, 0.94)';
+    ctx.beginPath();
+    ctx.moveTo(ptrX - 6 * scale, tipY + tipH - 1 * scale);
+    ctx.lineTo(ptrX + 6 * scale, tipY + tipH - 1 * scale);
+    ctx.lineTo(ptrX, tipY + tipH + arrowH);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffdf2b';
+    ctx.lineWidth = 1.8 * scale;
+    ctx.beginPath();
+    ctx.moveTo(ptrX - 6 * scale, tipY + tipH);
+    ctx.lineTo(ptrX, tipY + tipH + arrowH);
+    ctx.lineTo(ptrX + 6 * scale, tipY + tipH);
+    ctx.stroke();
+    ctx.restore();
+
+    const cx = tipX + tipW / 2;
+    S.text(ctx, nameText, cx, tipY + 15 * scale, {
+      size: nameSz,
+      bold: true,
+      color: '#ffffff',
+      maxWidth: tipW - 14 * scale,
+    });
+    S.text(ctx, metaText, cx, tipY + 32 * scale, {
+      size: metaSz,
+      color: costColor,
+      maxWidth: tipW - 14 * scale,
+    });
+  }
+
   function render() {
     rafId = 0;
     if (!isOpenFlag) return;
@@ -236,6 +355,7 @@
     if (!sp || !catalog) return;
     g.clearRect(0, 0, W, H);
     hits = [];
+    itemRects = [];
 
     const S = window.RC_SWF;
     const st = window.RC_SIM?.sim?.state;
@@ -255,7 +375,7 @@
       const active = tab === t.key;
       const spr = sp.tabs[t.key][active ? 2 : 0] || sp.tabs[t.key][0];
       if (spr) S.drawFit(g, spr, px(tabXs[idx]), py(active ? 10 : 14), 56 * scale, 52 * scale);
-      hit(tabXs[idx] - 28, -16, 56, 52, () => { tab = t.key; page = 0; });
+      hit(tabXs[idx] - 28, -16, 56, 52, () => { tab = t.key; page = 0; hoverIdx = -1; selectedIdx = -1; });
     });
 
     // Green OK Checkmark sitting cleanly above top-right of dock
@@ -281,7 +401,7 @@
       const spr = arr[active ? 2 : 0] || arr[0];
       if (active) drawGoldRing(g, px(catXs[idx]), py(46), 22 * scale);
       if (spr) S.drawFit(g, spr, px(catXs[idx]), py(46), (active ? 46 : 42) * scale, (active ? 42 : 38) * scale);
-      hit(catXs[idx] - 24, 22, 48, 46, () => { cat = c.key; page = 0; });
+      hit(catXs[idx] - 24, 22, 48, 46, () => { cat = c.key; page = 0; hoverIdx = -1; selectedIdx = -1; });
     });
 
     // Sell (left), Gift (top-right), Clear Room (bottom-right)
@@ -310,14 +430,17 @@
     if (sp.arrowR) S.drawFit(g, sp.arrowR, px(728), py(154), 38 * scale, 46 * scale);
     g.restore();
     if (pages > 1) {
-      hit(12, 130, 40, 50, () => { page = (page - 1 + pages) % pages; });
-      hit(708, 130, 40, 50, () => { page = (page + 1) % pages; });
+      hit(12, 130, 40, 50, () => { page = (page - 1 + pages) % pages; hoverIdx = -1; selectedIdx = -1; });
+      hit(708, 130, 40, 50, () => { page = (page + 1) % pages; hoverIdx = -1; selectedIdx = -1; });
     }
 
     // 2x6 grid of ItemButtons
     const slice = items.slice(page * PAGE, (page + 1) * PAGE);
     const colXs = [130, 230, 330, 430, 530, 630];
     const rowYs = [122, 208];
+    const activeIdx = (hoverIdx >= 0 && hoverIdx < slice.length)
+      ? hoverIdx
+      : ((selectedIdx >= 0 && selectedIdx < slice.length) ? selectedIdx : -1);
 
     for (let i = 0; i < slice.length; i++) {
       const it = slice[i];
@@ -329,6 +452,16 @@
       const isSkinOwned = sr && ownedSkins.has(sr + ':' + it.cls);
 
       if (sp.itemBtn) S.drawCenter(g, sp.itemBtn, px(cx), py(cy), scale * 0.90, scale * 0.90);
+      if (i === activeIdx) {
+        g.save();
+        g.strokeStyle = '#ffdf2b';
+        g.lineWidth = 2.5 * scale;
+        g.beginPath();
+        g.roundRect(px(cx - 44), py(cy - 39), 88 * scale, 78 * scale, 9 * scale);
+        g.stroke();
+        g.restore();
+      }
+
       const itemSpr = S.sprite(it.cls, 0, 1.0);
       if (itemSpr) S.drawFit(g, itemSpr, px(cx), py(cy - 8), 60 * scale, 48 * scale);
 
@@ -343,7 +476,22 @@
         S.text(g, it.cost === 0 ? 'Free' : String(it.cost), px(cx), py(cy + 27), { size: Math.round(12 * scale) });
       }
 
-      hit(cx - 46, cy - 42, 92, 82, () => handleItemClick(it));
+      const rx = px(cx - 46), ry = py(cy - 42), rw = 92 * scale, rh = 82 * scale;
+      itemRects.push({ idx: i, x: rx, y: ry, w: rw, h: rh });
+      hit(cx - 46, cy - 42, 92, 82, () => {
+        if (lastPointerType === 'touch' && selectedIdx !== i) {
+          selectedIdx = i;
+          return;
+        }
+        selectedIdx = i;
+        handleItemClick(it);
+      });
+    }
+
+    if (activeIdx >= 0) {
+      const col = activeIdx % 6;
+      const row = Math.floor(activeIdx / 6);
+      drawItemTooltip(g, S, slice[activeIdx], px(colXs[col]), py(rowYs[row] - 40), scale, bx, pw, ownedSkins);
     }
   }
 
@@ -363,15 +511,37 @@
     cv.style.pointerEvents = isPointOnDock(clientX, clientY) ? 'auto' : 'none';
   }
 
+  function updateHoverFromPoint(clientX, clientY) {
+    const r = cv.getBoundingClientRect();
+    const mx = clientX - r.left, my = clientY - r.top;
+    let found = -1;
+    for (let i = 0; i < itemRects.length; i++) {
+      const ir = itemRects[i];
+      if (mx >= ir.x && mx <= ir.x + ir.w && my >= ir.y && my <= ir.y + ir.h) {
+        found = ir.idx;
+        break;
+      }
+    }
+    hoverIdx = found;
+  }
+
   // Pass through pointer events outside dock (supports both mouse and touchscreen/tablet)
   window.addEventListener('pointermove', (e) => {
     if (!isOpenFlag) return;
+    lastPointerType = e.pointerType || 'mouse';
     syncPointerEvents(e.clientX, e.clientY);
+    if (lastPointerType !== 'touch') {
+      updateHoverFromPoint(e.clientX, e.clientY);
+    }
   }, true);
 
   window.addEventListener('pointerdown', (e) => {
     if (!isOpenFlag) return;
+    lastPointerType = e.pointerType || 'mouse';
     syncPointerEvents(e.clientX, e.clientY);
+    if (lastPointerType === 'touch' && !isPointOnDock(e.clientX, e.clientY)) {
+      selectedIdx = -1;
+    }
   }, true);
 
   cv.addEventListener('click', (e) => {
@@ -407,6 +577,8 @@
         }
       }
     }
+    hoverIdx = -1;
+    selectedIdx = -1;
     window.RC_SWF?.closeOtherModals?.('RC_FURN');
     isOpenFlag = true;
     cv.style.display = 'block';
@@ -417,6 +589,8 @@
 
   function close() {
     isOpenFlag = false;
+    hoverIdx = -1;
+    selectedIdx = -1;
     window.RC_PLACE?.cancel?.('close');
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     cv.style.display = 'none';

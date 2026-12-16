@@ -18,6 +18,49 @@
     rebuild();
   }).catch(() => {});
 
+  const WALL_DECOR_CLASSES = new Set([
+    'WindowInside', 'WindowInside11', 'WindowInside2', 'WindowInside3', 'WindowInside4',
+    'WindowInside5', 'WindowInside6', 'WindowInside7', 'WindowInside8', 'WindowInside9',
+    'WindowInside10', 'Picture', 'ChiliPeppersPicture', 'WindowInside12', 'WindowInside13',
+    'SpecialsChalkboard', 'DartBoard', 'BambooWallScroll', 'ClassicFireplace', 'SilverMirror',
+    'FemaleToiletSign', 'MaleToiletSign', 'RedDrapery', 'BlueDrapery', 'WhiteDrapery',
+    'BlackDrapery', 'GreenDrapery', 'BrownDrapery', 'PlantPicture', 'ShipWheelDecor',
+    'TribalMask', 'TribalShield', 'KnightShield', 'WallTriCandleHolder', 'FlowerDecor',
+    'PersianWallRug', 'Vent', 'WallOilLamp', 'ClassicWhiteFireplace', 'WindowInside14',
+    'DeerWallDecor', 'MonsterClock', 'WindowInside15', 'LargeSheild', 'LargeOceanPainting',
+    'ChestnutPicture', 'FallWreath', 'WindowInside16', 'WindowInside17', 'EgyptianPainting',
+    'KingTutWallDecor', 'EgyptianWallDecor', 'WindowInside18', 'WallMountedOilLamp',
+    'WallMountedCowSkull', 'WagonWheel', 'PirateFlag', 'SwordsWallDecor', 'WindowInside19',
+    'BulletHoles', 'LuckyWallSticker', 'GoodFortuneCalligraphy', 'HeartWreath',
+    'PinkDrapery', 'WindowInside20', 'WindowInside21',
+    'MenuHolder', 'AchievementPanel',
+    'AwardTrashGold', 'AwardTrashSilver', 'AwardTrashBronze',
+    'AwardDishGold', 'AwardDishSilver', 'AwardDishBronze',
+  ]);
+  const DOOR_CLASSES = new Set([
+    'Door', 'Door2', 'Door3', 'Door4', 'Door5', 'Door6', 'Door7', 'Door8', 'Door9',
+    'SpaceDoor', 'DoubleGlassDoor', 'MorrocanDoorway', 'InDoor10', 'MetalDoubleDoor',
+    'RedRetailDoubleDoors', 'HalloweenDoor', 'GingerbreadDoubleDoors', 'IgloDoor',
+    'SaloonDoubleDoor', 'ShipDoor', 'VdayDoor',
+    'DoorNorenAnimation', 'SpaceDoorAnimation',
+  ]);
+  const isDoorClass = (cls) => DOOR_CLASSES.has(cls) || /^(?:Doord*|.*Door.*)$/i.test(String(cls || "")) && !/Outdoor/i.test(String(cls || ""));
+  const isWallItemClass = (cls) => DOOR_CLASSES.has(cls) || WALL_DECOR_CLASSES.has(cls);
+
+  const ANIM_PROP_MAP = {
+    FishTankSmall: { cls: 'indoor_asset:1153', flipMul: 1 },
+    FishTankLarge: { cls: 'indoor_asset:1148', flipMul: 1 },
+    FishTankHuge: { cls: 'indoor_asset:1141', flipMul: -1 },
+    GiantTV: { cls: 'indoor_asset:1428', flipMul: -1 },
+    ClawMachine: { cls: 'indoor_asset:831', flipMul: -1 },
+    InDoor10: { cls: 'DoorNorenAnimation', flipMul: 1 },
+    SpaceDoor: { cls: 'SpaceDoorAnimation', flipMul: 1 },
+  };
+  const FIREPLACE_BODY = {
+    ClassicFireplace: 'indoor_asset:794',
+    ClassicWhiteFireplace: 'indoor_asset:810',
+  };
+
   const MB = new Map();          // cache [x0,y0,x1,y1] per kelas|frame
   let lastSig = '';
   let lastText = '';
@@ -49,53 +92,64 @@
     try { return footprintFn(it); } catch (e) { return [{ x: it.x, y: it.y }]; }
   }
 
-  /* satu baris scene untuk satu item: dasar sprite di tengah tile footprint */
-  function lineFor(it) {
+  function makeLine(cls, x, y, flip, frame, depth) {
+    return {
+      cls, x, y, s: 1, flip, frame, depth,
+      text: `${cls};${num(x)};${num(y)};1;${flip}` + (frame === null ? '' : ';' + frame),
+    };
+  }
+
+  /* satu atau lebih baris scene untuk satu item: dasar sprite di tengah tile footprint atau menempel dinding */
+  function linesFor(it) {
     const cells = cellsOf(it);
     const n = cells.length || 1;
     const ax = cells.reduce((s, c) => s + c.x, 0) / n;
     const ay = cells.reduce((s, c) => s + c.y, 0) / n;
     const maxDiag = cells.reduce((m, c) => Math.max(m, c.x + c.y), ax + ay);
     const rot = (((it.rotation || 0) % 4) + 4) % 4;
+    const t = { x: (ax - ay) * 40, y: (ax + ay) * 20 };
+
+    if (isWallItemClass(it.name)) {
+      const anim = ANIM_PROP_MAP[it.name];
+      const fpBody = FIREPLACE_BODY[it.name];
+      const renderCls = fpBody || (anim ? anim.cls : it.name);
+      const flipMul = anim ? anim.flipMul : 1;
+      let side = (rot === 1 || rot === 2) ? 'right' : 'left';
+      if (it.x === 0 && it.y !== 0) side = 'left';
+      else if (it.y === 0 && it.x !== 0) side = 'right';
+      const flip = (side === 'left' ? 1 : -1) * flipMul;
+      const frame = anim ? null : 0;
+      const [x0, , x1, y1] = boundsOf(renderCls, frame === null ? 0 : frame);
+      const cx = (x0 + x1) / 2;
+      const x = (side === 'left' ? t.x + 20 : t.x + 60) - flip * cx;
+      const up = isDoorClass(it.name) ? 0 : (fpBody ? 2 : 28);
+      const y = t.y + 20 - up - y1;
+      const depth = maxDiag * 100 + 5 + ax * 0.01;
+      const out = [makeLine(renderCls, x, y, flip, frame, depth)];
+      if (fpBody) {
+        out.push(makeLine('indoor_asset:18', x + flip * 21.5, y + 19.95, flip, null, depth + 0.01));
+      }
+      return out;
+    }
+
     // ChairNN di indoor_asset punya 4 frame arah (0=SE, 1=SW/flipped, 2=NW, 3=NE/flipped);
     // memakai frame langsung menghindari flip ganda dan menampilkan sandaran belakang.
     const isFourDirChair = /^Chair\d+$/i.test(it.name);
     const isStove = /Stove/i.test(it.name);
+    const anim = ANIM_PROP_MAP[it.name];
+    const renderCls = anim ? anim.cls : it.name;
+    const flipMul = anim ? anim.flipMul : 1;
     const frame = isFourDirChair ? rot : (isStove ? 0 : null);
-    const flip = isFourDirChair ? 1 : ((rot === 1 || rot === 2) ? -1 : 1);
-    const [x0, , x1, y1] = boundsOf(it.name, frame === null ? 0 : frame);
+    const flip = (isFourDirChair ? 1 : ((rot === 1 || rot === 2) ? -1 : 1)) * flipMul;
+    const [x0, , x1, y1] = boundsOf(renderCls, frame === null ? 0 : frame);
     // Stove01/Stove02 terdiri dari badan kompor (sub0, 80x58) + alas topi chef (sub1, +40,+20).
     // Anchor ke sub0 (cx = x0 + 40, dasar sub0 = y1 - 20) agar badan kompor pas di tile (x,y)
     // dan alas topi chef pas di tile tetangga (+1,0 saat flip=1; 0,+1 saat flip=-1).
     const cx = isStove ? (x0 + 40) : (x0 + x1) / 2;
-    const t = { x: (ax - ay) * 40, y: (ax + ay) * 20 };
     const x = t.x + 40 - flip * cx;
     const y = isStove ? (t.y + 60 - y1) : (t.y + 32 - y1);
     const depth = (maxDiag + (isStove ? 1 : 0)) * 100 + 30 + ax * 0.01;
-    return {
-      cls: it.name, x, y, s: 1, flip, frame, depth,
-      text: `${it.name};${num(x)};${num(y)};1;${flip}` + (frame === null ? '' : ';' + frame),
-    };
-  }
-
-  const MESS_RENDER_CLS = {
-    BananaPeel: 'BananaPeelOutline',
-    AppleCore: 'AppleCoreOutline',
-    PizzaSlice: 'PizzaSliceOutline',
-    SodaCan: 'SodaCanOutline',
-  };
-  function lineForMess(m) {
-    const rcls = MESS_RENDER_CLS[m.cls] || m.cls;
-    const [x0, , x1, y1] = boundsOf(rcls, 0);
-    const cx = (x0 + x1) / 2;
-    const t = { x: (m.x - m.y) * 40, y: (m.x + m.y) * 20 };
-    const x = t.x + 40 - cx;
-    const y = t.y + 30 - y1;
-    const depth = (m.x + m.y) * 100 + 15;
-    return {
-      cls: rcls, x, y, s: 1, flip: 1, frame: null, depth,
-      text: `${rcls};${num(x)};${num(y)};1;1`,
-    };
+    return [makeLine(renderCls, x, y, flip, frame, depth)];
   }
 
   let lastDimW = 0;
@@ -133,13 +187,22 @@
         skinApplying = false;
       }
     }
+    const doorGy = Math.min(4, Math.max(2, Math.floor(rh / 2)));
+    const hasCustomEntryDoor = items().some((it) => it && isDoorClass(it.name) && it.x === 0 && it.y === doorGy);
     const base = R.RC_SCENE_BASE || [];
-    const lines = base.map((o) => ({
-      cls: o.cls, x: o.x, y: o.y, s: o.s, flip: o.flip, frame: o.frame, depth: o.depth,
-      text: `${o.cls};${num(o.x)};${num(o.y)};${o.s};${o.flip}` +
-        (o.frame === null || o.frame === undefined ? '' : ';' + o.frame),
-    }));
-    for (const it of items()) if (it && it.name) lines.push(lineFor(it));
+    const lines = [];
+    for (const o of base) {
+      if (hasCustomEntryDoor && o.cls === 'indoor_asset:960') continue;
+      lines.push({
+        cls: o.cls, x: o.x, y: o.y, s: o.s, flip: o.flip, frame: o.frame, depth: o.depth,
+        text: `${o.cls};${num(o.x)};${num(o.y)};${o.s};${o.flip}` +
+          (o.frame === null || o.frame === undefined ? '' : ';' + o.frame),
+      });
+    }
+    for (const it of items()) {
+      if (!it || !it.name) continue;
+      for (const ln of linesFor(it)) lines.push(ln);
+    }
     // Floor mess rendered crisply on actors.js canvas via ingredient_asset
     lines.sort((a, b) => a.depth - b.depth);
 

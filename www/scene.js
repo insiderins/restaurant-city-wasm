@@ -78,7 +78,7 @@
       push(cls, x, baseY - h, idx * 100 - 49, side === 'left' ? 1 : -1, 0, s);
     }
 
-    /* Dinding kiri: 1 pintu putih (indoor_asset:960) di gy=4 diapit 2 jendela kecil */
+    /* Dinding kiri: 1 pintu putih (indoor_asset:960) di gy=4 (sim.door) diapit 2 jendela kecil */
     const doorGy = Math.min(4, Math.max(2, Math.floor(TH / 2)));
     wallDecor('WindowInside11', 'left', Math.max(1, doorGy - 2), 32, 0.94);
     wallDecor('indoor_asset:960', 'left', doorGy, 0, 0.88);
@@ -87,7 +87,7 @@
     /* Dinding kanan: 1 bingkai penghargaan emas (AwardRatingGold) */
     wallDecor('AwardRatingGold', 'right', Math.min(TW - 2, 2), 42, 0.94);
 
-    /* Dekor lantai menempel rapi di dinding kanan */
+    /* Dekor lantai menempel rapi di dinding kanan — ikut bergeser saat ruangan melebar */
     function place(cls, gx, gy, dx = 0, dy = 0, bias = 25) {
       if (gx < 0 || gx >= TW || gy < 0 || gy >= TH) return;
       const t = T(gx, gy);
@@ -95,11 +95,14 @@
       push(cls, t.x + 40 - w / 2 + dx, t.y + 32 - h + dy, (gx + gy) * 100 + bias, 1, 0);
     }
 
+    const menuGx = Math.max(2, TW - 4);
+    const pineEndGx = Math.max(menuGx + 1, TW - 3);
+    const mailGx = Math.max(pineEndGx + 1, TW - 2);
     place('ElegantPine', 1, 0, 8, -4, 20);
-    place('ElegantPine', 3, 0, 8, -4, 20);
-    place('indoor_asset:1870', Math.min(TW - 3, 4), 0, 6, -4, 22);
-    place('ElegantPine', Math.min(TW - 2, 5), 0, 8, -4, 20);
-    place('LetterBox', Math.min(TW - 1, 6), 0, 2, -2, 24);
+    if (menuGx > 3) place('ElegantPine', 3, 0, 8, -4, 20);
+    place('indoor_asset:1870', menuGx, 0, 6, -4, 22);
+    place('ElegantPine', pineEndGx, 0, 8, -4, 20);
+    place('LetterBox', mailGx, 0, 2, -2, 24);
 
     scene.sort((a, b) => a.depth - b.depth);
 

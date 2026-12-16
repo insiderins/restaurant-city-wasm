@@ -277,11 +277,17 @@ async function boot() {
   // untuk memilih frame dari jam animasi walau sprite hanya 2..8 frame.
   try {
     const aj = await (await fetch('assets/anim-classes.json')).json();
-    const ids = (aj.ids || []).join('\n');
+    const extraAnims = ['18', '796', '812', '831', '836', '837', '981', '1141', '1142', '1148', '1149', '1153', '1154', '1428', '1431', '2322'];
+    const mergedIds = [...new Set([
+      ...(aj.ids || []).map(String),
+      ...extraAnims,
+      ...extraAnims.map((x) => `indoor_asset:${x}`),
+    ])];
+    const ids = mergedIds.join('\n');
     if (wasm.exports.rc_set_anims) {
       const e = new TextEncoder().encode(ids);
       wasm.exports.rc_set_anims(upload(e), e.length);
-      stats.animClasses = (aj.ids || []).length;
+      stats.animClasses = mergedIds.length;
     }
   } catch (err) {
     stats.animClasses = 0;
@@ -350,7 +356,7 @@ async function main() {
         sq[off++]=x1; sq[off++]=y1; sq[off++]=r; sq[off++]=g; sq[off++]=bl; sq[off++]=-1; sq[off++]=-1;
       }
       gl.bindBuffer(gl.ARRAY_BUFFER, sqvbo);
-      gl.bufferData(gl.ARRAY_BUFFER, sq, gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, sq, sceneHasAnim ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
     }
     usePackedQuads = true;
     dirty = true;
@@ -515,7 +521,7 @@ async function main() {
   if (animBtn) animBtn.addEventListener('click', () => { animOn = !animOn; paintAnim(); });
   paintAnim();
   // frame global: hanya rebuild saat scene benar-benar punya animasi (di-throttle 8 fps)
-  const ANIM_HZ = 8;
+  const ANIM_HZ = 10;
   const tickAnim = () => {
     if (!animOn || !sceneHasAnim || document.hidden) return;
     if (window.RC_INTRO?.isOpen?.() || window.RC_STREET_VIEW?.isOpen?.()) return;
@@ -640,12 +646,16 @@ gulir zoom · seret pan`;
   };
   window.__rcRate = rate;
   // ganti scene saat runtime (dipakai uji visual Cave/bitmap & halaman demo)
+  let lastSceneStr = txt;
   window.__rcSetScene = (t) => {
+    if (t === lastSceneStr) return;
+    lastSceneStr = t;
     const e = new TextEncoder().encode(t);
     enc = e;
     ptr = upload(e);
     detectSceneAnim();
-    uploadScene(0);
+    const ms = (sceneHasAnim && animOn && curFrame >= 0) ? (curFrame / ANIM_HZ * 1000) : 0;
+    uploadScene(ms);
     dirty = true;
   };
   // Hook uji visual (dipakai checker pattern/avatar): muat library + pack lain
