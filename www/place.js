@@ -101,6 +101,7 @@
     const n = cells.length;
     const ax = cells.reduce((s, c) => s + c.x, 0) / n;
     const ay = cells.reduce((s, c) => s + c.y, 0) / n;
+    const maxDiag = cells.reduce((m, c) => Math.max(m, c.x + c.y), ax + ay);
     const p = A.screenOf(ax, ay);
     if (!p) return;
 

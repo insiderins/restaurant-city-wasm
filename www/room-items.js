@@ -147,7 +147,7 @@
     // dan alas topi chef pas di tile tetangga (+1,0 saat flip=1; 0,+1 saat flip=-1).
     const cx = isStove ? (x0 + 40) : (x0 + x1) / 2;
     const x = t.x + 40 - flip * cx;
-    const y = isStove ? (t.y + 60 - y1) : (t.y + 32 - y1);
+    const y = isStove ? (t.y + 60 - y1) : (maxDiag * 20 + 32 - y1);
     const depth = (maxDiag + (isStove ? 1 : 0)) * 100 + 30 + ax * 0.01;
     return [makeLine(renderCls, x, y, flip, frame, depth)];
   }

@@ -68,6 +68,14 @@ export const MULTI_TILE_DIMS={
   ClassicFireplace:[2,1],
   ClassicWhiteFireplace:[2,1],
   DrinksShelf:[2,1],
+  ClassicBookshelf:[2,1],
+  ClassicWhiteBookshelf:[2,1],
+  ClassicBlackBookshelf:[2,1],
+  TreasureChest:[2,1],
+  WeddingCake:[2,1],
+  Tiger:[2,1],
+  BasicMattressBedRed:[2,1],
+  FanStatue:[2,1],
 };
 export const ENTERTAINMENT_ITEM_RE=/^(?:[A-Za-z0-9_]+\.)?(ClawMachine|PinballMachine|GiantTV|Arcade|WishingWell|WaterFountain|FishTank|Toilet)/i;
 export function isDoorItem(name){
@@ -338,6 +346,12 @@ export class Simulation{
     if(other.id===id||kind(other.name)!=='stove')continue;
     const om=stoveMatCell(other.x,other.y,other.rotation);
     if(om.x===mat.x&&om.y===mat.y)return false;
+   }
+  }else{
+   for(const other of this.state.items){
+    if(other.id===id||kind(other.name)!=='stove')continue;
+    const om=stoveMatCell(other.x,other.y,other.rotation);
+    if(cells.some(p=>p.x===om.x&&p.y===om.y))return false;
    }
   }
   return true;

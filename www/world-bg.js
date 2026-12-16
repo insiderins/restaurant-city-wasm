@@ -1271,10 +1271,14 @@
       ctx.fill();
 
       // Isometric avatar sprite (dir 7 = NE up-right along sidewalk, dir 3 = SW down-left)
+      // Size 98 * vs matches actors.js (w = 98 * k, h = 98 * k) so pedestrians match indoor characters 1:1
       const faceDir = p.dir > 0 ? 7 : 3;
-      const spr = av && typeof av.sprite === 'function' ? av.sprite(p.role, p.seed, faceDir) : null;
+      const spr = av && (
+        (typeof av.posed === 'function' && av.posed(p.role, p.seed, walking ? 'walk' : 'idle', p.phase, faceDir))
+        || (typeof av.sprite === 'function' && av.sprite(p.role, p.seed, faceDir))
+      );
       if (spr) {
-        const size = 56 * vs;
+        const size = 98 * vs;
         ctx.translate(sx, sy - bob);
         ctx.rotate(lean);
         ctx.drawImage(spr, -size / 2, -size * 0.86, size, size);
