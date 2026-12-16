@@ -481,8 +481,20 @@
     if (dist >= 8) return; // was a camera pan drag
     if (window.RC_FURN?.isPointOnDock?.(e.clientX, e.clientY)) return;
     const tile = window.RC_ACTORS?.tileAt?.(e.clientX, e.clientY);
-    if (!tile) return;
-    const it = findPlacedItemAt(tile.x, tile.y);
+    let it = tile ? findPlacedItemAt(tile.x, tile.y) : null;
+    if (!it && window.RC_ACTORS?.tileAt) {
+      // Check slightly lower on screen so clicking upper half of a wall door/decor picks it up
+      const tLow = window.RC_ACTORS.tileAt(e.clientX, e.clientY + 54);
+      if (tLow) {
+        const cand = findPlacedItemAt(tLow.x, tLow.y);
+        if (cand && isWallItem(cand.name)) it = cand;
+      }
+      if (!it && tile) {
+        const snapped = snapWallCoord(tile.x, tile.y, 'Door');
+        const cand = findPlacedItemAt(snapped.x, snapped.y);
+        if (cand && isWallItem(cand.name)) it = cand;
+      }
+    }
     if (!it) return;
     const s = sim();
     if (!s || typeof s.storeItem !== 'function') return;

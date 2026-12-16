@@ -141,7 +141,7 @@ function sanitizeLibraryJson(ns, txt) {
             out.push(op);
             continue;
           }
-          const isAlphaZero = Array.isArray(op.cx) && op.cx[3] === 0 && (op.cx[7] || 0) === 0;
+          const isAlphaZero = (Array.isArray(op.cx) && op.cx[3] === 0 && (op.cx[7] || 0) === 0) || op.name === 'mc_mask';
           if (isAlphaZero) {
             hidden.add(d);
             continue;

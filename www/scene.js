@@ -81,7 +81,7 @@
     /* Dinding kiri: 1 pintu putih (indoor_asset:960) di gy=4 (sim.door) diapit 2 jendela kecil */
     const doorGy = Math.min(4, Math.max(2, Math.floor(TH / 2)));
     wallDecor('WindowInside11', 'left', Math.max(1, doorGy - 2), 32, 0.94);
-    wallDecor('indoor_asset:960', 'left', doorGy, 0, 0.88);
+    /* Pintu utama kini berasal dari sim.state.items agar bisa dipindah/diganti di mode Decorate */
     wallDecor('WindowInside11', 'left', Math.min(TH - 1, doorGy + 2), 32, 0.94);
 
     /* Dinding kanan: 1 bingkai penghargaan emas (AwardRatingGold) */
