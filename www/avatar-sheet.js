@@ -11,7 +11,7 @@
 //   RC_AVATAR.draw(ctx, 'waiter', x, y, 0.6);       // kaki avatar di (x, y)
 //   await RC_AVATAR.ready;                           // composer siap (atau null)
 
-import { AvatarComposer, CHEF_AVATAR, WAITER_AVATAR, DEFAULT_AVATAR, MESH_GROUPS } from './avatar.js';
+import { AvatarComposer, CHEF_AVATAR, WAITER_AVATAR, DEFAULT_AVATAR, MESH_GROUPS } from './avatar.js?v=20261215c';
 import { build as buildAtlas } from './avatar-atlas.js';
 
 export const SIZE = 128;
