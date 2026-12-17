@@ -1275,7 +1275,7 @@
       const faceDir = p.dir > 0 ? 7 : 3;
       const spr = av && (
         (typeof av.posed === 'function' && av.posed(p.role, p.seed, walking ? 'walk' : 'idle', p.phase, faceDir))
-        || (typeof av.sprite === 'function' && av.sprite(p.role, p.seed, faceDir))
+        || (typeof av.sprite === 'function' && av.sprite(p.role, p.seed, undefined, null, '', false, { dir: faceDir }))
       );
       if (spr) {
         const size = 98 * vs;

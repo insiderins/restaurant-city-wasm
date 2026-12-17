@@ -212,12 +212,17 @@
       const dressIdxs = outfits.map((o, i) => (o.dress ? i : -1)).filter((i) => i >= 0);
       if (dressIdxs.length) cur.outfit = dressIdxs[itemIdx % dressIdxs.length];
       cur.skirtCls = cls;
+      delete cur.pantsCls;
     } else if (category === 'Shirt' || category === 'Pants') {
       const outfits = av?.outfits || [];
       const stdIdxs = outfits.map((o, i) => (!o.dress ? i : -1)).filter((i) => i >= 0);
       if (stdIdxs.length) cur.outfit = stdIdxs[itemIdx % stdIdxs.length];
-      if (category === 'Shirt') cur.shirtCls = cls;
-      else cur.pantsCls = cls;
+      if (category === 'Shirt') {
+        cur.shirtCls = cls;
+      } else {
+        cur.pantsCls = cls;
+        delete cur.skirtCls;
+      }
     } else {
       cur[category] = cls;
     }

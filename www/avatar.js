@@ -139,12 +139,16 @@ export class AvatarComposer {
       }
       const cs = Math.cos(ang), sn = Math.sin(ang);
       let nx = 0, ny = 0, nz = 0;
+      const off = MESH_OFFSET[meshName];
       for (let j = 0; j < 3; j++) {
         const v = j === 0 ? va : j === 1 ? vb : vc;
-        const dz = v[2] - pz;
-        const y1 = v[1] * cs + dz * sn;          // + = maju (arah -Y, ke kamera)
-        const z1 = pz - v[1] * sn + dz * cs;
-        const rx = v[0] * ca - y1 * sa;
+        const vx = v[0] + (off ? off.x : 0);
+        const vy = v[1] + (off ? off.y : 0);
+        const vz = v[2] + (off ? off.z : 0);
+        const dz = vz - pz;
+        const y1 = vy * cs + dz * sn;          // + = maju (arah -Y, ke kamera)
+        const z1 = pz - vy * sn + dz * cs;
+        const rx = vx * ca - y1 * sa;
         const o = t * 3 + j;
         P[o * 3] = cx + (rx - e.cx) * k;
         P[o * 3 + 1] = baseY - (z1 - e.z0) * k;
@@ -238,6 +242,22 @@ export class AvatarComposer {
     if (atlas) {
       ctx.globalCompositeOperation = 'source-over';
       for (const [, pr, t, , useTex] of tris) if (useTex) texTri(pr, t);
+      // Pass 3: subtle directional shading over textured tris so faces/clothes keep 3D volume
+      for (const [, pr, t, , useTex, sh] of tris) {
+        if (!useTex || Math.abs(sh - 1) < 0.08) continue;
+        const i = pr.idx;
+        ctx.beginPath();
+        ctx.moveTo(pr.P[i[t] * 3], pr.P[i[t] * 3 + 1]);
+        ctx.lineTo(pr.P[i[t + 1] * 3], pr.P[i[t + 1] * 3 + 1]);
+        ctx.lineTo(pr.P[i[t + 2] * 3], pr.P[i[t + 2] * 3 + 1]);
+        ctx.closePath();
+        if (sh < 1) {
+          ctx.fillStyle = 'rgba(20,16,24,' + Math.min(0.22, (1 - sh) * 0.45).toFixed(3) + ')';
+        } else {
+          ctx.fillStyle = 'rgba(255,252,240,' + Math.min(0.10, (sh - 1) * 0.5).toFixed(3) + ')';
+        }
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -254,6 +274,13 @@ function shade(col, s) {
   const f = x => Math.max(0, Math.min(255, Math.round(x * s)));
   return 'rgb(' + f(num >> 16) + ',' + f((num >> 8) & 255) + ',' + f(num & 255) + ')';
 }
+const MESH_OFFSET = {
+  // tray/brush/repair diekspor di origin lokal (sekitar z=0 / kaki), bukan ruang tangan.
+  // Angkat ke tinggi tangan/dada depan agar waiter & cleaner tidak menyeret properti di lantai.
+  tray: { x: -850, y: -780, z: 2150 },
+  brush: { x: 0, y: -620, z: 1650 },
+  repair: { x: 0, y: -560, z: 1850 },
+};
 const CORE = ['face0', 'pants01', 'shirt01', 'dress', 'armleft', 'armright', 'hair01'];
 
 // --- preset: item -> daftar mesh (sesuai object= di avatar.bin) ------------

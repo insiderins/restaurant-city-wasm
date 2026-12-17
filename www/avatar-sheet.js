@@ -34,8 +34,8 @@ function presetOf(role) {
 
 // Warna per mesh, fallback per material (hair/shirt/pants semuanya material "texture").
 const BASE_COLORS = {
-  shirt01: '#39a9d6', armleft: '#39a9d6', armright: '#39a9d6',
-  pants01: '#3b3b6b', dress: '#d0608f',
+  shirt01: '#e6e2da', armleft: '#e6e2da', armright: '#e6e2da',
+  pants01: '#525663', dress: '#cbc3b8',
   tray: '#e8e8e8', bucket: '#c9d4de', brush: '#d9b36c', repair: '#8a8a8a',
   // topi: semua material "texture" (abu-abu default), jadi diberi warna kain sendiri
   hat01: '#f4f4ef', hat02: '#f4f4ef', hat03: '#f4f4ef', hat04: '#f4f4ef', hat05: '#f4f4ef',
@@ -82,7 +82,7 @@ const HAT_TEX = {
 // Topi yang boleh dipakai NPC acak. Diambil dari uji coverage UV tiap mesh topi
 // terhadap tiap kelas Hat* di library asli: hat07 DIBUANG karena UV-nya tidak
 // tercakup kelas mana pun (maks 70%, topi akan bolong/transparan). Sisanya 100%.
-const HAT_ROTATION = ['hat01', 'hat02', 'hat03', 'hat05', 'hat08', 'hat09', 'hat10'];
+const HAT_ROTATION = ['hat05', 'hat08'];
 const TEX_MESHES = new Set(['face0', 'shirt01', 'armleft', 'armright', 'pants01', 'dress']);
 
 // ---- look kustom per aktor ------------------------------------------------
@@ -92,7 +92,7 @@ const TEX_MESHES = new Set(['face0', 'shirt01', 'armleft', 'armright', 'pants01'
 const LOOKS = new Map();
 const SKINS = ['#f6d0a6', '#e8b98d', '#c68642', '#a1662f', '#6b4423'];
 const HAIRS = MESH_GROUPS.hair;
-const HATS = HAT_ROTATION;
+const HATS = ['hat04', 'hat05', 'hat06', 'hat08'];
 // Atlas bergantung pada (warna kulit + outfit + topi), jadi disimpan per kunci.
 const atlases = new Map();
 const primaryAtlas = new Map();      // skin -> kunci atlas pertama (aksesor lama)
@@ -130,7 +130,7 @@ function prewarm() {
   // Pelanggan bisa memakai topi mana pun di HAT_ROTATION, jadi atlasnya dibangun
   // untuk semua kombinasi; staf tetap memakai topi preset masing-masing.
   for (const [role, preset] of Object.entries(ROLES)) {
-    const hats = role === 'customer' ? HAT_ROTATION : [hatOf(preset.meshes)];
+    const hats = role === 'customer' ? [null, ...HAT_ROTATION] : [hatOf(preset.meshes)];
     for (const o of OUTFITS) for (const hm of hats) ensureAtlas(preset.skin, o, hm);
   }
 }
@@ -161,10 +161,15 @@ function variant(preset, seed, look = null, role = null) {
   let outfit = OUTFITS[(seed ? ((h ^ (h >>> 16)) >>> 0) : 0) % OUTFITS.length];
   const isCustomer = role === 'customer' || (role == null && preset === DEFAULT_AVATAR);
   if (seed && isCustomer) {
-    // Hanya pelanggan acak yang memakai topi acak; chef tetap memakai topi chef putih (hat06) & staf lain tanpa topi acak
-    const hat = HAT_ROTATION[(h >>> 12) % HAT_ROTATION.length];
+    // Hanya sebagian pelanggan acak yang memakai topi terverifikasi (hat05/hat08);
+    // mayoritas tampil dengan gaya rambut masing-masing seperti RC asli.
     const i = meshes.findIndex(m => m.startsWith('hat'));
-    if (i >= 0) meshes[i] = hat; else meshes.push(hat);
+    if (((h >>> 12) % 3) === 0) {
+      const hat = HAT_ROTATION[(h >>> 14) % HAT_ROTATION.length];
+      if (i >= 0) meshes[i] = hat; else meshes.push(hat);
+    } else if (i >= 0) {
+      meshes.splice(i, 1);
+    }
   }
   let yaw = 0.3 + ((h >>> 8) % 100) / 100 * 0.4;
   if (look) {
@@ -175,9 +180,21 @@ function variant(preset, seed, look = null, role = null) {
     if (look.hat !== undefined) {
       const i = meshes.findIndex(m => m.startsWith('hat'));
       if (i >= 0) meshes.splice(i, 1);
-      if (look.hat && MESH_GROUPS.hat.includes(look.hat)) meshes.push(look.hat);
+      if (look.hat && HATS.includes(look.hat)) meshes.push(look.hat);
     }
     if (Number.isInteger(look.outfit) && OUTFITS[look.outfit]) outfit = OUTFITS[look.outfit];
+    // Pakai nama kelas tekstur SWF asli dari Wardrobe bila tersedia
+    if (look.shirtCls || look.pantsCls || look.skirtCls || look.Eyes || look.Mouth || look.Eyebrows) {
+      outfit = {
+        ...outfit,
+        brow: look.Eyebrows || outfit.brow,
+        eyes: look.Eyes || outfit.eyes,
+        mouth: look.Mouth || outfit.mouth,
+        shirt: look.shirtCls || outfit.shirt,
+        pants: look.skirtCls || look.pantsCls || outfit.pants,
+        dress: Boolean(look.skirtCls || (look.pantsCls ? false : outfit.dress)),
+      };
+    }
     if (Number.isFinite(look.yaw)) yaw = look.yaw;
   }
   // Mesh `dress` hanya menutup area rok (z=[690,1319]), bukan torso (shirt01) maupun kaki (pants01).
@@ -219,13 +236,11 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
   // composer.extent() hanya dari mesh inti; topi/held lebih tinggi, jadi hitung
   // span sendiri lalu turunkan fit + cy supaya avatar utuh dalam 0..256.
   const e = composer.extent();
-  let zTop = e.z1;
-  for (const n of meshes) {
-    const g = composer.mesh.meshes[n];
-    if (!g) continue;
-    for (const v of g.v) if (v[2] > zTop) zTop = v[2];
-  }
-  const span = Math.max(zTop - e.z0, 1);
+  // Normalisasi ke batas tinggi global tetap (REF_Z_TOP=9000) agar karakter
+  // bertopi tinggi (chef hat06, top hat hat08, hat05, hat04) memiliki ukuran
+  // kepala & tubuh 1:1 sama persis dengan karakter tanpa topi.
+  const REF_Z_TOP = 9000;
+  const span = Math.max(REF_Z_TOP - e.z0, 1);
   const fit = ((BOTTOM - TOP) / span) * e.h;
   const cy = BOTTOM - fit / 2;     // project(): kaki = cy + fit/2
   const col = {
