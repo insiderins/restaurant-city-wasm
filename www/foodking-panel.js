@@ -198,7 +198,7 @@
       fn: () => {
         if (!cur) return;
         const sim = window.RC_SIM?.sim;
-        const gp = sim?.sellIngredientToGp?.(cur.name, cur.need, cur.gp / cur.need);
+        const gp = sim?.tradeIngredient?.(cur.name, cur.need, cur.gp / cur.need);
         if (gp > 0) {
           try { window.RC_SIM?.save?.(); } catch {}
           toast = `Delivered ${cur.name} for +${Math.round(gp)} GP!`;

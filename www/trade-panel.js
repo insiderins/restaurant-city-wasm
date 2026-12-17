@@ -181,7 +181,7 @@
         hits.push({
           x: btnX, y: btnY, w: btnW, h: btnH,
           fn: () => {
-            const got = sim?.sellIngredientToGp?.(row.name, 1, row.gp);
+            const got = sim?.tradeIngredient?.(row.name, 1, row.gp);
             if (got > 0) {
               try { window.RC_SIM?.save?.(); } catch {}
               toast = `Traded 1 ${row.name} for +${Math.round(got)} GP!`;
