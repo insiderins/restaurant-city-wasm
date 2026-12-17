@@ -39,7 +39,7 @@
   let tab = 'shop';
   let cat = 'Shirt';
   let page = 0;
-  let rotAngle = 0;
+  let rotAngle = 2;
   let catalog = null;
   let sp = null;
   let hits = [];
@@ -536,7 +536,7 @@
     cat = onboardingMode ? 'Hair' : 'Shirt';
     tab = 'shop';
     page = 0;
-    rotAngle = 0;
+    rotAngle = 2;
     activeField = null;
     const sim0 = window.RC_SIM?.sim;
     const st0 = sim0?.state;
