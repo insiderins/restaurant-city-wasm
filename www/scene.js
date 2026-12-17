@@ -35,8 +35,7 @@
       scene.push({ cls, x, y, s, flip, depth, frame });
     }
 
-    /* Lantai: ubin putih keramik (FloorTile4), border mozaik (FloorTile15) di sepanjang dinding,
-     * dan ubin checker gelap (FloorTile2) di area kompor kanan. */
+    /* Layer 1 (-3000..-2600): Lantai dasar (selalu di paling belakang). */
     const cookX0 = Math.max(4, TW - 3);
     const cookX1 = Math.max(cookX0 + 1, TW - 1);
     const cookY0 = 1;
@@ -50,23 +49,23 @@
         } else if (gx === 0 || gy === 0) {
           tile = 'FloorTile15';
         }
-        push(tile, t.x, t.y, (gx + gy) * 100, 1, 0);
+        push(tile, t.x, t.y, -3000 + (gx + gy) * 10 + gx * 0.01, 1, 0);
       }
     }
 
-    /* Dinding belakang: Wall13 (40x136.9). WALL_DY = -117 agar 100% rata dengan tepi lantai. */
+    /* Layer 2 (-2000..-1800): Dinding belakang (selalu di atas lantai, di bawah jendela & barang). */
     const WALL_DY = -117;
     const WALL_H = 137;
     for (let gy = 0; gy < TH; gy++) {
       const t = T(0, gy);
-      push('Wall13', t.x, t.y + WALL_DY, gy * 100 - 50, 1, 0);
+      push('Wall13', t.x, t.y + WALL_DY, -2000 + gy * 10, 1, 0);
     }
     for (let gx = 0; gx < TW; gx++) {
       const t = T(gx, 0);
-      push('Wall13', t.x + 80, t.y + WALL_DY, gx * 100 - 50, -1, 0);
+      push('Wall13', t.x + 80, t.y + WALL_DY, -2000 + gx * 10, -1, 0);
     }
 
-    /* Dekor menempel di dinding (jendela, pintu, penghargaan) */
+    /* Layer 3 (-1000..-600): Dekor dinding (selalu di atas dinding, di belakang karpet & furnitur). */
     function wallDecor(cls, side, i, up = 24, s = 1) {
       const idx = Math.max(0, Math.min((side === 'left' ? TH : TW) - 1, i));
       const t = side === 'left' ? T(0, idx) : T(idx, 0);
@@ -75,10 +74,10 @@
       const x = side === 'left'
         ? t.x + 20 - w / 2
         : t.x + 60 + w / 2;
-      push(cls, x, baseY - h, idx * 100 - 49, side === 'left' ? 1 : -1, 0, s);
+      push(cls, x, baseY - h, -1000 + idx * 10, side === 'left' ? 1 : -1, 0, s);
     }
 
-    /* Dinding kiri: 1 pintu putih (indoor_asset:960) di gy=4 (sim.door) diapit 2 jendela kecil */
+    /* Dinding kiri: 1 pintu utama dari sim.state.items diapit 2 jendela kecil */
     const doorGy = Math.min(4, Math.max(2, Math.floor(TH / 2)));
     wallDecor('WindowInside11', 'left', Math.max(1, doorGy - 2), 32, 0.94);
     /* Pintu utama kini berasal dari sim.state.items agar bisa dipindah/diganti di mode Decorate */
@@ -87,7 +86,7 @@
     /* Dinding kanan: 1 bingkai penghargaan emas (AwardRatingGold) */
     wallDecor('AwardRatingGold', 'right', Math.min(TW - 2, 2), 42, 0.94);
 
-    /* Dekor lantai menempel rapi di dinding kanan — ikut bergeser saat ruangan melebar */
+    /* Layer 5 (>= 20): Dekor lantai menempel rapi di dinding kanan — ikut bergeser saat ruangan melebar */
     function place(cls, gx, gy, dx = 0, dy = 0, bias = 25) {
       if (gx < 0 || gx >= TW || gy < 0 || gy >= TH) return;
       const t = T(gx, gy);

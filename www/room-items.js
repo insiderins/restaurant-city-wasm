@@ -1,14 +1,11 @@
 /* room-items.js — furnitur ruangan dirender dari sim.state.items.
  *
- * Alasan: sebelumnya scene.js menggambar 8 meja + 16 kursi + 3 kompor secara
- * hardcoded, sedangkan sim hanya punya 2 meja + 2 kursi + 1 kompor. Akibatnya
- * membeli furnitur tidak pernah terlihat, dan kursi yang dipakai pelanggan
- * (sim.seats) tidak sama dengan kursi di layar. Sekarang scene = base statis
- * (dinding + dekor) + furnitur dari gameplay, jadi beli -> taruh -> tampil.
- *
- * Proyeksi memakai rumus scene.js (T(gx,gy)=((gx-gy)*40,(gx+gy)*20)), ukuran
- * sprite diukur dari wasm lewat __rcBox (bukan tabel tebakan), dan footprint
- * diimpor dari sim.mjs supaya area gambar = area validasi simulasi.
+ * Hierarki depth 5-layer:
+ * -3000..-2600 : lantai (FloorTile*)
+ * -2000..-1800 : dinding (Wall13 / Wall*)
+ * -1000..-600  : jendela, pintu, dekor dinding (selalu di belakang karpet & barang)
+ *  -500..-100  : karpet / rug / mat lantai (di atas lantai, di bawah furnitur berdiri)
+ *    >= 20     : furnitur & prop berdiri (urut back-to-front per diagonal isometrik)
  */
 (function () {
   'use strict';
@@ -44,8 +41,9 @@
     'SaloonDoubleDoor', 'ShipDoor', 'VdayDoor',
     'DoorNorenAnimation', 'SpaceDoorAnimation',
   ]);
-  const isDoorClass = (cls) => DOOR_CLASSES.has(cls) || /^(?:Doord*|.*Door.*)$/i.test(String(cls || "")) && !/Outdoor/i.test(String(cls || ""));
-  const isWallItemClass = (cls) => DOOR_CLASSES.has(cls) || WALL_DECOR_CLASSES.has(cls);
+  const isDoorClass = (cls) => DOOR_CLASSES.has(cls) || (/^(?:Door\d*|.*Door.*)$/i.test(String(cls || '')) && !/Outdoor/i.test(String(cls || '')));
+  const isWallItemClass = (cls) => isDoorClass(cls) || WALL_DECOR_CLASSES.has(cls);
+  const isFloorMatClass = (cls) => /rug|carpet|doormat|floormat|floortile/i.test(String(cls || '')) && !/wall/i.test(String(cls || ''));
 
   const ANIM_PROP_MAP = {
     FishTankSmall: { cls: 'indoor_asset:1153', flipMul: 1 },
@@ -124,7 +122,7 @@
       const x = (side === 'left' ? t.x + 20 : t.x + 60) - flip * cx;
       const up = isDoorClass(it.name) ? 0 : (fpBody ? 2 : 28);
       const y = t.y + 20 - up - y1;
-      const depth = maxDiag * 100 + 5 + ax * 0.01;
+      const depth = -1000 + maxDiag * 10 + ax * 0.01;
       const out = [makeLine(renderCls, x, y, flip, frame, depth)];
       if (fpBody) {
         out.push(makeLine('indoor_asset:18', x + flip * 21.5, y + 19.95, flip, null, depth + 0.01));
@@ -148,7 +146,9 @@
     const cx = isStove ? (x0 + 40) : (x0 + x1) / 2;
     const x = t.x + 40 - flip * cx;
     const y = isStove ? (t.y + 60 - y1) : (maxDiag * 20 + 32 - y1);
-    const depth = (maxDiag + (isStove ? 1 : 0)) * 100 + 30 + ax * 0.01;
+    const depth = isFloorMatClass(it.name)
+      ? (-500 + maxDiag * 10 + ax * 0.01)
+      : (maxDiag * 100 + 30 + ax * 0.01);
     return [makeLine(renderCls, x, y, flip, frame, depth)];
   }
 
