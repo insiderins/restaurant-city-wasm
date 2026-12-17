@@ -197,9 +197,9 @@
     const f = av.sprite(staff.role || 'waiter', seed);
     if (!f) return;
     if (headOnly) {
-      ctx.drawImage(f, 22, 6, 84, 68, cx - size / 2, cy - size / 2, size, size);
+      ctx.drawImage(f, 26, 24, 76, 62, cx - size / 2, cy - size / 2, size, size);
     } else {
-      ctx.drawImage(f, 0, 0, f.width, f.height, cx - size / 2, cy - size / 2, size, size);
+      ctx.drawImage(f, 14, 16, 100, 108, cx - size / 2, cy - size / 2, size, size);
     }
   }
 
@@ -458,12 +458,14 @@
     }
 
     // 1f. Top-left wallet: Coins (CashIcon) + Fish Cash (game_asset:141) cleanly to the right of system stack
-    if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 60, 24, 0.9, 0.9);
-    S.text(g, String(Math.floor(st.coins ?? 0)), 86, 24, { size: 16, align: 'left' });
+    const coinStr = String(Math.floor(st.coins ?? 0));
+    const pfX = Math.max(168, 92 + coinStr.length * 10 + 26);
+    if (sp.cashIcon) S.drawFit(g, sp.cashIcon, 58, 24, 28, 28);
+    S.text(g, coinStr, 86, 24, { size: 16, align: 'left' });
 
-    if (sp.pfCash) S.drawCenter(g, sp.pfCash, 174, 24, 0.95, 0.95);
-    S.text(g, String(st.cash ?? 0), 194, 24, { size: 16, align: 'left' });
-    addHit(154, 8, 72, 34, 'cash', 'Cash Shop', () => {
+    if (sp.pfCash) S.drawFit(g, sp.pfCash, pfX, 24, 24, 24);
+    S.text(g, String(st.cash ?? 0), pfX + 20, 24, { size: 16, align: 'left' });
+    addHit(pfX - 20, 8, 72, 34, 'cash', 'Cash Shop', () => {
       const openFurnCash = () => { if (window.RC_FURN?.open) window.RC_FURN.open('cash'); };
       if (window.RC_CASH && typeof window.RC_CASH.open === 'function') {
         const res = window.RC_CASH.open(openFurnCash);
@@ -499,7 +501,7 @@
     }
     g.restore();
 
-    if (sp.levelIcon) S.drawCenter(g, sp.levelIcon, barLeft - 6, barTop + barHt / 2, 1.0, 1.0);
+    if (sp.levelIcon) S.drawFit(g, sp.levelIcon, barLeft - 8, barTop + barHt / 2, 28, 28);
     const xpLabel = li && li.next != null
       ? `${li.points} / ${li.next}`
       : String(Math.floor(li ? li.points : (st.points ?? 0)));
@@ -510,8 +512,8 @@
     // 3. Top-right: Popularity (clamped 0..50)
     const popNum = Number(st.popularity);
     const pop = (Number.isFinite(popNum) ? Math.max(0, Math.min(50, popNum)) : 20.0).toFixed(1);
-    if (sp.popIcon) S.drawCenter(g, sp.popIcon, W - 102, 24, 0.72, 0.72);
-    S.text(g, `${pop} / 50`, W - 46, 24, { size: 15 });
+    if (sp.popIcon) S.drawFit(g, sp.popIcon, W - 104, 24, 26, 26);
+    S.text(g, `${pop} / 50`, W - 48, 24, { size: 15 });
     addHit(W - 125, 6, 118, 36, 'pop', 'Popularity', () => callAction('RC_INFO', ['toggle', 'open']));
 
     // 4. Left-edge Gift & Ribbon buttons (cleanly tucked at far-left edge below system stack, clear of wall & dock)
@@ -617,8 +619,8 @@
       if (!b.spr) continue;
       const sx = b.sx;
       const sy = by - 8 * scale;
-      const hs = hoverId === b.id ? scale * 0.92 : scale * 0.82;
-      S.drawCenter(g, b.spr, sx, sy, hs, hs);
+      const btnBox = (hoverId === b.id ? 46 : 41) * scale;
+      S.drawFit(g, b.spr, sx, sy, btnBox, btnBox);
       if (b.sale) {
         drawSaleBadge(g, S, sx, sy + 18 * scale, scale);
       }

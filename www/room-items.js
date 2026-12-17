@@ -5,7 +5,7 @@
  * -2000..-1800 : dinding (Wall13 / Wall*)
  * -1000..-600  : jendela, pintu, dekor dinding (selalu di belakang karpet & barang)
  *  -500..-100  : karpet / rug / mat lantai (di atas lantai, di bawah furnitur berdiri)
- *    >= 20     : furnitur & prop berdiri (urut back-to-front per diagonal isometrik)
+ *    >= 20     : furnitur & prop berdiri (urut back-to-front secara topologis isometrik)
  */
 (function () {
   'use strict';
@@ -42,7 +42,7 @@
     'DoorNorenAnimation', 'SpaceDoorAnimation',
   ]);
   const isDoorClass = (cls) => DOOR_CLASSES.has(cls) || (/^(?:Door\d*|.*Door.*)$/i.test(String(cls || '')) && !/Outdoor/i.test(String(cls || '')));
-  const isWallItemClass = (cls) => isDoorClass(cls) || WALL_DECOR_CLASSES.has(cls);
+  const isWallItemClass = (cls) => isDoorClass(cls) || WALL_DECOR_CLASSES.has(cls) || /^Award[A-Z]/.test(String(cls || '').replace(/^.*\./, ''));
   const isFloorMatClass = (cls) => /rug|carpet|doormat|floormat|floortile/i.test(String(cls || '')) && !/wall/i.test(String(cls || ''));
 
   const ANIM_PROP_MAP = {
@@ -90,11 +90,99 @@
     try { return footprintFn(it); } catch (e) { return [{ x: it.x, y: it.y }]; }
   }
 
-  function makeLine(cls, x, y, flip, frame, depth) {
-    return {
+  function footprintBounds(cells, fallbackX, fallbackY) {
+    if (!Array.isArray(cells) || !cells.length) {
+      return { minX: fallbackX, maxX: fallbackX, minY: fallbackY, maxY: fallbackY };
+    }
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const c of cells) {
+      if (c.x < minX) minX = c.x;
+      if (c.x > maxX) maxX = c.x;
+      if (c.y < minY) minY = c.y;
+      if (c.y > maxY) maxY = c.y;
+    }
+    return { minX, maxX, minY, maxY };
+  }
+
+  /* Urutkan Layer 5 standing items secara deterministik dengan Kahn's algorithm.
+   * Edge A -> B berarti A harus dirender SEBELUM B (A di belakang B). */
+  function topoSortStanding(standingLines) {
+    const n = standingLines.length;
+    if (n <= 1) {
+      if (n === 1) standingLines[0].depth = 20;
+      return standingLines;
+    }
+    const nodes = standingLines.map((ln, idx) => {
+      const fp = ln.fp;
+      const key = (fp.minX + fp.minY + fp.maxX + fp.maxY) * 100 + fp.minX;
+      return { ln, fp, key, idx };
+    });
+    const cmpNode = (a, b) => {
+      if (a.key !== b.key) return a.key - b.key;
+      if (a.fp.minY !== b.fp.minY) return a.fp.minY - b.fp.minY;
+      return a.idx - b.idx;
+    };
+
+    const adj = Array.from({ length: n }, () => []);
+    const indeg = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const A = nodes[i].fp;
+      for (let j = 0; j < n; j++) {
+        if (i === j) continue;
+        const B = nodes[j].fp;
+        if ((A.maxX < B.minX && A.minY <= B.maxY) || (A.maxY < B.minY && A.minX <= B.maxX)) {
+          adj[i].push(j);
+          indeg[j]++;
+        }
+      }
+    }
+
+    const placed = new Uint8Array(n);
+    const ready = [];
+    for (let i = 0; i < n; i++) {
+      if (indeg[i] === 0) ready.push(i);
+    }
+    ready.sort((i, j) => cmpNode(nodes[i], nodes[j]));
+
+    const sorted = [];
+    while (sorted.length < n) {
+      let u;
+      if (ready.length > 0) {
+        u = ready.shift();
+      } else {
+        let best = -1;
+        for (let i = 0; i < n; i++) {
+          if (placed[i]) continue;
+          if (best === -1 || cmpNode(nodes[i], nodes[best]) < 0) best = i;
+        }
+        u = best;
+      }
+      if (u < 0 || placed[u]) break;
+      placed[u] = 1;
+      const ln = nodes[u].ln;
+      ln.depth = 20 + sorted.length * 10;
+      sorted.push(ln);
+      let added = false;
+      for (const v of adj[u]) {
+        if (placed[v]) continue;
+        indeg[v]--;
+        if (indeg[v] === 0) {
+          ready.push(v);
+          added = true;
+        }
+      }
+      if (added) ready.sort((i, j) => cmpNode(nodes[i], nodes[j]));
+    }
+    return sorted;
+  }
+
+  function makeLine(cls, x, y, flip, frame, depth, fp = null) {
+    const ln = {
       cls, x, y, s: 1, flip, frame, depth,
       text: `${cls};${num(x)};${num(y)};1;${flip}` + (frame === null ? '' : ';' + frame),
     };
+    if (fp) ln.fp = fp;
+    return ln;
   }
 
   /* satu atau lebih baris scene untuk satu item: dasar sprite di tengah tile footprint atau menempel dinding */
@@ -146,10 +234,13 @@
     const cx = isStove ? (x0 + 40) : (x0 + x1) / 2;
     const x = t.x + 40 - flip * cx;
     const y = isStove ? (t.y + 60 - y1) : (maxDiag * 20 + 32 - y1);
-    const depth = isFloorMatClass(it.name)
-      ? (-500 + maxDiag * 10 + ax * 0.01)
-      : (maxDiag * 100 + 30 + ax * 0.01);
-    return [makeLine(renderCls, x, y, flip, frame, depth)];
+    if (isFloorMatClass(it.name)) {
+      const depth = -500 + maxDiag * 10 + ax * 0.01;
+      return [makeLine(renderCls, x, y, flip, frame, depth)];
+    }
+    const fp = footprintBounds(cells, it.x, it.y);
+    const depth = maxDiag * 100 + 30 + ax * 0.01;
+    return [makeLine(renderCls, x, y, flip, frame, depth, fp)];
   }
 
   let lastDimW = 0;
@@ -187,24 +278,50 @@
         skinApplying = false;
       }
     }
+    const playerItems = items();
     const doorGy = Math.min(4, Math.max(2, Math.floor(rh / 2)));
-    const hasCustomEntryDoor = items().some((it) => it && isDoorClass(it.name) && it.x === 0 && it.y === doorGy);
+    const hasCustomEntryDoor = playerItems.some((it) => it && isDoorClass(it.name) && it.x === 0 && it.y === doorGy);
+
+    const occupiedWallTiles = new Set();
+    const occupiedFloorTiles = new Set();
+    for (const it of playerItems) {
+      if (!it || !it.name) continue;
+      const targetSet = isWallItemClass(it.name) ? occupiedWallTiles : occupiedFloorTiles;
+      for (const c of cellsOf(it)) targetSet.add(`${c.x},${c.y}`);
+    }
+
     const base = R.RC_SCENE_BASE || [];
-    const lines = [];
+    const nonStanding = [];
+    const standing = [];
     for (const o of base) {
       if (hasCustomEntryDoor && o.cls === 'indoor_asset:960') continue;
-      lines.push({
+      if (o.baseDecor && Number.isFinite(o.gx) && Number.isFinite(o.gy)) {
+        const k = `${o.gx},${o.gy}`;
+        if (o.isWallDecor ? occupiedWallTiles.has(k) : occupiedFloorTiles.has(k)) continue;
+      }
+      const ln = {
         cls: o.cls, x: o.x, y: o.y, s: o.s, flip: o.flip, frame: o.frame, depth: o.depth,
         text: `${o.cls};${num(o.x)};${num(o.y)};${o.s};${o.flip}` +
           (o.frame === null || o.frame === undefined ? '' : ';' + o.frame),
-      });
+      };
+      if (o.depth >= 20 && Number.isFinite(o.gx) && Number.isFinite(o.gy)) {
+        ln.fp = { minX: o.gx, maxX: o.gx, minY: o.gy, maxY: o.gy };
+        standing.push(ln);
+      } else {
+        nonStanding.push(ln);
+      }
     }
-    for (const it of items()) {
+    for (const it of playerItems) {
       if (!it || !it.name) continue;
-      for (const ln of linesFor(it)) lines.push(ln);
+      for (const ln of linesFor(it)) {
+        if (ln.fp) standing.push(ln);
+        else nonStanding.push(ln);
+      }
     }
     // Floor mess rendered crisply on actors.js canvas via ingredient_asset
-    lines.sort((a, b) => a.depth - b.depth);
+    nonStanding.sort((a, b) => a.depth - b.depth);
+    const sortedStanding = topoSortStanding(standing);
+    const lines = nonStanding.concat(sortedStanding);
 
     const text = lines.map((l) => l.text).join('\n');
     try {
@@ -219,7 +336,7 @@
       try { R.RCView.fit(); } catch (e) {}
     }
     document.dispatchEvent(new CustomEvent('rc-room-items', {
-      detail: { items: items().length, lines: lines.length },
+      detail: { items: playerItems.length, lines: lines.length },
     }));
     return true;
   }

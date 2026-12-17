@@ -31,8 +31,10 @@
     const TW = Math.max(6, Math.min(20, Math.round(Number(tw) || 8)));
     const TH = Math.max(6, Math.min(20, Math.round(Number(th) || 8)));
     const scene = [];
-    function push(cls, x, y, depth, flip = 1, frame = null, s = 1) {
-      scene.push({ cls, x, y, s, flip, depth, frame });
+    function push(cls, x, y, depth, flip = 1, frame = null, s = 1, meta = null) {
+      const obj = { cls, x, y, s, flip, depth, frame };
+      if (meta) Object.assign(obj, meta);
+      scene.push(obj);
     }
 
     /* Layer 1 (-3000..-2600): Lantai dasar (selalu di paling belakang). */
@@ -68,13 +70,17 @@
     /* Layer 3 (-1000..-600): Dekor dinding (selalu di atas dinding, di belakang karpet & furnitur). */
     function wallDecor(cls, side, i, up = 24, s = 1) {
       const idx = Math.max(0, Math.min((side === 'left' ? TH : TW) - 1, i));
-      const t = side === 'left' ? T(0, idx) : T(idx, 0);
+      const gx = side === 'left' ? 0 : idx;
+      const gy = side === 'left' ? idx : 0;
+      const t = T(gx, gy);
       const w = WB[cls][0] * s, h = WB[cls][1] * s;
       const baseY = t.y + WALL_DY + WALL_H - up;
       const x = side === 'left'
         ? t.x + 20 - w / 2
         : t.x + 60 + w / 2;
-      push(cls, x, baseY - h, -1000 + idx * 10, side === 'left' ? 1 : -1, 0, s);
+      push(cls, x, baseY - h, -1000 + idx * 10, side === 'left' ? 1 : -1, 0, s, {
+        gx, gy, baseDecor: true, isWallDecor: true,
+      });
     }
 
     /* Dinding kiri: 1 pintu utama dari sim.state.items diapit 2 jendela kecil */
@@ -91,7 +97,9 @@
       if (gx < 0 || gx >= TW || gy < 0 || gy >= TH) return;
       const t = T(gx, gy);
       const w = (WB[cls] || [80, 40])[0], h = (WB[cls] || [80, 40])[1];
-      push(cls, t.x + 40 - w / 2 + dx, t.y + 32 - h + dy, (gx + gy) * 100 + bias, 1, 0);
+      push(cls, t.x + 40 - w / 2 + dx, t.y + 32 - h + dy, (gx + gy) * 100 + bias, 1, 0, 1, {
+        gx, gy, baseDecor: true, isWallDecor: false,
+      });
     }
 
     const menuGx = Math.max(2, TW - 4);

@@ -76,6 +76,18 @@ export const MULTI_TILE_DIMS={
   Tiger:[2,1],
   BasicMattressBedRed:[2,1],
   FanStatue:[2,1],
+  LargeSheild:[1,2],
+  ChestnutPicture:[1,2],
+  FallWreath:[1,2],
+  WindowInside17:[1,2],
+  WindowInside18:[1,2],
+  PirateFlag:[1,2],
+  SwordsWallDecor:[1,2],
+  ShojiFoldingScreen:[1,2],
+  FoldingScreen2:[1,2],
+  DragonDecor:[2,1],
+  AirGeyser:[2,2],
+  RomanticChocolateFountain:[2,2],
 };
 export const ENTERTAINMENT_ITEM_RE=/^(?:[A-Za-z0-9_]+\.)?(ClawMachine|PinballMachine|GiantTV|Arcade|WishingWell|WaterFountain|FishTank|Toilet)/i;
 export function isDoorItem(name){
@@ -87,6 +99,7 @@ export function isWallItem(name){
   if(!base||/^(wallpaper|wall13)$/i.test(base))return false;
   if(isDoorItem(base))return false;
   return /window|picture|painting|fireplace|clock|vent|wall|poster|mirror|^shelf/i.test(base)
+    ||/^Award[A-Z]/.test(base)
     ||(/lamp$/i.test(base)&&!/tablelamp|floorlamp/i.test(base));
 }
 export function stoveMatCell(x,y,rot=0){

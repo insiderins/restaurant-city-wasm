@@ -1234,6 +1234,61 @@
   ];
   let lastPedT = performance.now();
 
+  function drawPedestrian(ctx, toScreen, vs, av, p, now) {
+    const wy = -0.5 * p.x + p.lane;
+    const [sx, sy] = toScreen(p.x, wy);
+    if (sx < -60 || sx > W + 60 || sy < -80 || sy > H + 80) return;
+
+    const walking = now >= p.pauseUntil;
+    const bob = walking ? Math.abs(Math.sin(Math.PI * p.phase)) * 2.0 * vs : 0;
+
+    // Ground shadow
+    ctx.save();
+    ctx.fillStyle = 'rgba(40, 32, 24, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + 2 * vs, 13 * vs, 5.5 * vs, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Isometric avatar sprite (dir 5 = NE up-right along sidewalk, dir 1 = SW down-left)
+    // Size 98 * vs matches actors.js (w = 98 * k, h = 98 * k) so pedestrians match indoor characters 1:1
+    const faceDir = p.dir > 0 ? 5 : 1;
+    let spr = null;
+    if (av) {
+      const posed = typeof av.posed === 'function'
+        ? av.posed(p.role, p.seed, walking ? 'walk' : 'idle', p.phase, faceDir)
+        : null;
+      if (posed) {
+        spr = posed;
+        p._lastSpr = posed;
+        p._lastFaceDir = faceDir;
+      } else if (p._lastSpr && p._lastFaceDir === faceDir) {
+        spr = p._lastSpr;
+      } else if (typeof av.sprite === 'function') {
+        spr = av.sprite(p.role, p.seed, undefined, null, '', false, { dir: faceDir });
+        if (spr) {
+          p._lastSpr = spr;
+          p._lastFaceDir = faceDir;
+        }
+      }
+    }
+    if (spr) {
+      const size = 98 * vs;
+      ctx.translate(sx, sy - bob);
+      ctx.drawImage(spr, -size / 2, -size * 0.86, size, size);
+    } else {
+      // Fallback capsule while avatar atlas warms up
+      ctx.fillStyle = '#4f86c6';
+      ctx.beginPath();
+      ctx.roundRect(sx - 7 * vs, sy - 26 * vs - bob, 14 * vs, 24 * vs, 6 * vs);
+      ctx.fill();
+      ctx.fillStyle = '#f5cfa0';
+      ctx.beginPath();
+      ctx.arc(sx, sy - 32 * vs - bob, 7.5 * vs, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function updateAndDrawPedestrians(ctx, toScreen, vs, now) {
     const dt = Math.min(0.1, Math.max(0, (now - lastPedT) / 1000));
     lastPedT = now;
@@ -1243,7 +1298,7 @@
     for (const p of PEDESTRIANS) {
       if (now < p.pauseUntil) continue;
       p.x += p.dir * p.speed * dt;
-      p.phase += p.speed * dt * 0.14;
+      p.phase += (p.speed / 28) * dt * 1.15;
       // Occasionally pause briefly near the ingredient vendor stall (x ~ 115..145)
       if (p.lane > -100 && Math.abs(p.x - 128) < 2.2 && Math.random() < 0.03) {
         p.pauseUntil = now + 2200 + Math.random() * 1800;
@@ -1252,204 +1307,20 @@
       if (p.x < -760) { p.x = -760; p.dir = 1; }
     }
 
-    // Sort back-to-front by world y
-    const sorted = PEDESTRIANS.slice().sort((a, b) => (-0.5 * a.x + a.lane) - (-0.5 * b.x + b.lane));
-    for (const p of sorted) {
-      const wy = -0.5 * p.x + p.lane;
-      const [sx, sy] = toScreen(p.x, wy);
-      if (sx < -60 || sx > W + 60 || sy < -80 || sy > H + 80) continue;
-
-      const walking = now >= p.pauseUntil;
-      const bob = walking ? Math.abs(Math.sin(p.phase)) * 3.5 * vs : 0;
-      const lean = walking ? Math.sin(p.phase) * 0.045 : 0;
-
-      // Ground shadow
-      ctx.save();
-      ctx.fillStyle = 'rgba(40, 32, 24, 0.28)';
-      ctx.beginPath();
-      ctx.ellipse(sx, sy + 2 * vs, 13 * vs, 5.5 * vs, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Isometric avatar sprite (dir 7 = NE up-right along sidewalk, dir 3 = SW down-left)
-      // Size 98 * vs matches actors.js (w = 98 * k, h = 98 * k) so pedestrians match indoor characters 1:1
-      const faceDir = p.dir > 0 ? 7 : 3;
-      const spr = av && (
-        (typeof av.posed === 'function' && av.posed(p.role, p.seed, walking ? 'walk' : 'idle', p.phase, faceDir))
-        || (typeof av.sprite === 'function' && av.sprite(p.role, p.seed, undefined, null, '', false, { dir: faceDir }))
-      );
-      if (spr) {
-        const size = 98 * vs;
-        ctx.translate(sx, sy - bob);
-        ctx.rotate(lean);
-        ctx.drawImage(spr, -size / 2, -size * 0.86, size, size);
-      } else {
-        // Fallback capsule while avatar atlas warms up
-        ctx.fillStyle = '#4f86c6';
-        ctx.beginPath();
-        ctx.roundRect(sx - 7 * vs, sy - 26 * vs - bob, 14 * vs, 24 * vs, 6 * vs);
-        ctx.fill();
-        ctx.fillStyle = '#f5cfa0';
-        ctx.beginPath();
-        ctx.arc(sx, sy - 32 * vs - bob, 7.5 * vs, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-  }
-
-  // ---- Animated Stylized Isometric Cars passing along the road ----
-  // Road spans wy = -0.5*x - 192 (far curb) to -0.5*x - 82 (near curb); dashed center = -137.
-  // Keep cars well clear of near sidewalk pedestrians (lane -32..-48) and far sidewalk (-222).
-  const STREET_CARS = [
-    { x: -720, dir:  1, speed: 84, lane: -164, body: '#ff7b7b', roof: '#ffa8a8', shade: '#e05757', len: 58, wid: 28, h: 19 },
-    { x:  240, dir:  1, speed: 84, lane: -164, body: '#ffd166', roof: '#ffe599', shade: '#e0ad38', len: 54, wid: 27, h: 20 },
-    { x:  600, dir: -1, speed: 74, lane: -110, body: '#74c0fc', roof: '#a5d8ff', shade: '#4d9ee0', len: 60, wid: 29, h: 19 },
-  ];
-  let lastCarT = performance.now();
-
-  function drawIsoCar(ctx, toScreen, vs, c) {
-    const hl = c.len / 2;
-    const hw = c.wid / 2;
-    const pt = (lx, ly, z) => {
-      const wx = c.x + lx;
-      const wy = -0.5 * (c.x + lx) + c.lane + ly;
-      const [sx, sy] = toScreen(wx, wy);
-      return [sx, sy - z * vs];
-    };
-
-    // Quick offscreen cull using center
-    const [cx, cy] = pt(0, 0, 0);
-    if (cx < -160 || cx > W + 160 || cy < -160 || cy > H + 160) return;
-
-    const bh = c.h * 0.56;
-    const rh = c.h;
-
-    // Soft ground shadow
-    ctx.save();
-    ctx.fillStyle = 'rgba(34, 28, 22, 0.24)';
-    ctx.beginPath();
-    const sh = [
-      pt(-hl - 4, -hw - 2, -1),
-      pt( hl + 4, -hw - 2, -1),
-      pt( hl + 4,  hw + 4, -1),
-      pt(-hl - 4,  hw + 4, -1),
+    // Depth-sort pedestrians and sidewalk props back-to-front by world y
+    const drawList = [
+      { wy: WORLD_ANCHORS.trashBin.y, draw: () => drawOutdoorTrashBin(ctx, toScreen, vs) },
+      { wy: WORLD_ANCHORS.vendor.y, draw: () => drawVendorStall(ctx, toScreen, vs) },
+      { wy: WORLD_ANCHORS.billboard.y, draw: () => drawTvBillboard(ctx, toScreen, vs) },
     ];
-    ctx.moveTo(sh[0][0], sh[0][1]);
-    for (let i = 1; i < 4; i++) ctx.lineTo(sh[i][0], sh[i][1]);
-    ctx.closePath();
-    ctx.fill();
-
-    // Helper for filled crisp iso quad
-    const quad = (pts, fill, stroke, lw = 1) => {
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-      ctx.closePath();
-      ctx.fillStyle = fill;
-      ctx.fill();
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = lw;
-        ctx.lineJoin = 'round';
-        ctx.stroke();
-      }
-    };
-
-    const outline = 'rgba(42, 34, 30, 0.38)';
-    const olw = Math.max(0.75, 1.1 * vs);
-
-    // Lower chassis: near-side panel (ly = +hw)
-    quad([pt(-hl, hw, 0), pt(hl, hw, 0), pt(hl, hw, bh), pt(-hl, hw, bh)], c.shade, outline, olw);
-
-    // Front or rear bumper end facing camera depending on direction
-    const frontX = c.dir > 0 ? hl : -hl;
-    const backX = -frontX;
-    // Left-end face (-hl) is always visible from the SE iso camera
-    quad([pt(-hl, -hw, 0), pt(-hl, hw, 0), pt(-hl, hw, bh), pt(-hl, -hw, bh)], c.body, outline, olw);
-
-    // Hood / trunk deck (top of lower body)
-    quad([pt(-hl, -hw, bh), pt(hl, -hw, bh), pt(hl, hw, bh), pt(-hl, hw, bh)], c.body, outline, olw);
-
-    // Upper cabin bounds (slightly inset along length & width)
-    const cabBack = c.dir > 0 ? -hl * 0.68 : -hl * 0.56;
-    const cabFront = c.dir > 0 ? hl * 0.52 : hl * 0.66;
-    const chw = hw * 0.84;
-
-    // Cabin side (near side) + windows
-    quad([pt(cabBack, chw, bh), pt(cabFront, chw, bh), pt(cabFront * 0.82, chw, rh), pt(cabBack * 0.82, chw, rh)], c.shade, outline, olw);
-    const winColor = '#d8eefc';
-    const winStroke = 'rgba(65, 95, 120, 0.45)';
-    quad([
-      pt(cabBack * 0.86, chw + 0.5, bh + 1.5),
-      pt(cabFront * 0.86, chw + 0.5, bh + 1.5),
-      pt(cabFront * 0.72, chw + 0.5, rh - 1.5),
-      pt(cabBack * 0.72, chw + 0.5, rh - 1.5),
-    ], winColor, winStroke, Math.max(0.5, 0.8 * vs));
-
-    // Cabin end windshield / rear glass (always facing -hl side)
-    quad([pt(cabBack, -chw, bh), pt(cabBack, chw, bh), pt(cabBack * 0.82, chw, rh), pt(cabBack * 0.82, -chw, rh)], c.body, outline, olw);
-    quad([
-      pt(cabBack + 0.2, -chw + 2.5, bh + 1.5),
-      pt(cabBack + 0.2,  chw - 2.5, bh + 1.5),
-      pt(cabBack * 0.82 + 0.2,  chw - 2.5, rh - 1.5),
-      pt(cabBack * 0.82 + 0.2, -chw + 2.5, rh - 1.5),
-    ], winColor, winStroke, Math.max(0.5, 0.8 * vs));
-
-    // Cabin roof
-    quad([
-      pt(cabBack * 0.82, -chw, rh),
-      pt(cabFront * 0.82, -chw, rh),
-      pt(cabFront * 0.82,  chw, rh),
-      pt(cabBack * 0.82,  chw, rh),
-    ], c.roof, outline, olw);
-
-    // Headlights (warm cream) on front face, taillights (soft red) on rear face
-    const lightZ = bh * 0.48;
-    const isLeftFront = frontX === -hl;
-    for (const ly of [-hw * 0.58, hw * 0.58]) {
-      const [lx, sy] = pt(-hl, ly, lightZ);
-      ctx.fillStyle = isLeftFront ? '#fff3b0' : '#ff595e';
-      ctx.beginPath();
-      ctx.ellipse(lx, sy, Math.max(1.5, 2.4 * vs), Math.max(1.1, 1.7 * vs), 0, 0, Math.PI * 2);
-      ctx.fill();
+    for (const p of PEDESTRIANS) {
+      drawList.push({
+        wy: -0.5 * p.x + p.lane,
+        draw: () => drawPedestrian(ctx, toScreen, vs, av, p, now),
+      });
     }
-    // Subtle corner lamp wrap on near side at back/front
-    const [bx, by] = pt(backX === hl ? hl - 2 : -hl + 2, hw, lightZ);
-    ctx.fillStyle = backX === hl ? '#ff595e' : '#fff3b0';
-    ctx.beginPath();
-    ctx.ellipse(bx, by, Math.max(1.2, 2 * vs), Math.max(1, 1.5 * vs), 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Near-side wheels with tiny hubcaps
-    for (const wx of [-hl * 0.58, hl * 0.56]) {
-      const [ux, uy] = pt(wx, hw + 0.5, 1.5);
-      ctx.fillStyle = '#343a40';
-      ctx.beginPath();
-      ctx.ellipse(ux, uy, Math.max(2.6, 5.2 * vs), Math.max(2.2, 4.4 * vs), 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#dee2e6';
-      ctx.beginPath();
-      ctx.ellipse(ux, uy, Math.max(1.1, 2.1 * vs), Math.max(0.9, 1.8 * vs), 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function updateAndDrawCars(ctx, toScreen, vs, now) {
-    const dt = Math.min(0.1, Math.max(0, (now - lastCarT) / 1000));
-    lastCarT = now;
-
-    for (const c of STREET_CARS) {
-      c.x += c.dir * c.speed * dt;
-      if (c.dir > 0 && c.x > 1250) c.x = -1250;
-      else if (c.dir < 0 && c.x < -1250) c.x = 1250;
-    }
-
-    // Sort back-to-front by world y
-    const sorted = STREET_CARS.slice().sort((a, b) => (-0.5 * a.x + a.lane) - (-0.5 * b.x + b.lane));
-    for (const c of sorted) {
-      drawIsoCar(ctx, toScreen, vs, c);
-    }
+    drawList.sort((a, b) => a.wy - b.wy);
+    for (const item of drawList) item.draw();
   }
 
   // ---- Ambient Floating Leaves & Pollen Motes near lawn/trees ----
@@ -1580,15 +1451,6 @@
     // Top-right white-fenced garden bed with authentic GardenPlot sprites
     drawGardenBed(sg, toScreen, vs);
 
-    // Outdoor brushed-metal street trash bin on upper sidewalk
-    drawOutdoorTrashBin(sg, toScreen, vs);
-
-    // Upper-middle sidewalk Ingredient Vendor Stall (IngredientsStand + IngredientSeller)
-    drawVendorStall(sg, toScreen, vs);
-
-    // Left sidewalk TV Billboard (RestaurantBillBoard + BillBoardGeneric01 + Huggable text)
-    drawTvBillboard(sg, toScreen, vs);
-
     // Front-left lawn ON SALE yard sign (or unlocked patio)
     drawSaleYardSign(sg, toScreen, vs);
 
@@ -1639,7 +1501,6 @@
     g.drawImage(staticCv, 0, 0);
     if (window.RC_MODE !== 'outdoor') {
       g.setTransform(DPR, 0, 0, DPR, 0, 0);
-      updateAndDrawCars(g, toScreen, vs, ts);
       updateAndDrawPedestrians(g, toScreen, vs, ts);
       updateAndDrawMotes(g, toScreen, vs, ts);
     }

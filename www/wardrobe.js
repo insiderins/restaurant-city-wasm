@@ -301,10 +301,12 @@
     g.fillRect(0, 0, W, H);
 
     // Top-left Wallet (clean CashIcon + Fish Cash)
-    if (sp.cashIcon) S.drawCenter(g, sp.cashIcon, 34, 24, 0.9, 0.9);
-    S.text(g, String(Math.floor(st.coins ?? 0)), 62, 24, { size: 16, align: 'left' });
-    if (sp.pfCash) S.drawCenter(g, sp.pfCash, 154, 24, 0.95, 0.95);
-    S.text(g, String(st.cash ?? 0), 174, 24, { size: 16, align: 'left' });
+    const coinStr = String(Math.floor(st.coins ?? 0));
+    const pfX = Math.max(154, 62 + coinStr.length * 10 + 26);
+    if (sp.cashIcon) S.drawFit(g, sp.cashIcon, 34, 24, 28, 28);
+    S.text(g, coinStr, 60, 24, { size: 16, align: 'left' });
+    if (sp.pfCash) S.drawFit(g, sp.pfCash, pfX, 24, 24, 24);
+    S.text(g, String(st.cash ?? 0), pfX + 20, 24, { size: 16, align: 'left' });
 
     const cx = W / 2;
     S.text(g, onboardingMode ? 'Create Your Chef' : 'Employee Outfit', cx, 32, { size: 22 });
@@ -319,12 +321,23 @@
     g.strokeRect(prX, prY, 54, 54);
     g.restore();
 
+    // Bottom Dock metrics (760x220) computed up front so preview avatar centers cleanly above it
+    const scale = Math.min(1.02, Math.max(0.62, (W - 24) / 760));
+    const pw = 760 * scale, ph = 220 * scale;
+    const bx = (W - pw) / 2;
+    const by = H - ph - 8;
+    const px = (x) => bx + x * scale;
+    const py = (y) => by + y * scale;
+    const hit = (x, y, w, h, fn) => hits.push({ x: px(x), y: py(y), w: w * scale, h: h * scale, fn });
+
     const av = window.RC_AVATAR;
-    const avY = onboardingMode ? Math.min(182, H * 0.27) : Math.min(205, H * 0.34);
+    const stageTop = 56;
+    const stageBottom = onboardingMode ? (by - 114) : (by - 58 * scale);
+    const avY = Math.max(122, Math.min(stageBottom - 70, (stageTop + stageBottom) / 2));
     if (av?.sprite) {
       const portraitFr = av.sprite(emp.role || 'waiter', seed);
       if (portraitFr) {
-        g.drawImage(portraitFr, 22, 6, 84, 68, prX + 4, prY + 4, 46, 46);
+        g.drawImage(portraitFr, 26, 24, 76, 62, prX + 4, prY + 4, 46, 46);
       }
       const rotFr = av.sprite(emp.role || 'waiter', seed, undefined, null, '', false, { dir: rotAngle }) || portraitFr;
       if (rotFr) {
@@ -359,15 +372,6 @@
         syncLook(emp, seed, next);
       });
     }
-
-    // Bottom Dock (760x220)
-    const scale = Math.min(1.02, Math.max(0.62, (W - 24) / 760));
-    const pw = 760 * scale, ph = 220 * scale;
-    const bx = (W - pw) / 2;
-    const by = H - ph - 8;
-    const px = (x) => bx + x * scale;
-    const py = (y) => by + y * scale;
-    const hit = (x, y, w, h, fn) => hits.push({ x: px(x), y: py(y), w: w * scale, h: h * scale, fn });
 
     if (onboardingMode) {
       const boxW = Math.min(210, Math.max(130, (W - 280) / 2));
@@ -440,7 +444,8 @@
       const arr = sp.cats[c.key] || [];
       const spr = arr[active ? 2 : 0] || arr[0];
       if (active) drawGoldRing(g, px(cxTab), py(22), 18 * scale);
-      if (spr) S.drawCenter(g, spr, px(cxTab), py(22), scale * (active ? 0.94 : 0.80), scale * (active ? 0.94 : 0.80));
+      const catBox = (active ? 34 : 30) * scale;
+      if (spr) S.drawFit(g, spr, px(cxTab), py(22), catBox, catBox);
       hit(cxTab - 22, 0, 44, 44, () => { cat = c.key; page = 0; });
     });
 
@@ -478,7 +483,7 @@
       if (owned && (it.cost > 0 || it.cashCost > 0)) {
         S.text(g, 'Owned', px(ix), py(iy + 24), { size: Math.round(12 * scale), color: '#8ef576' });
       } else if (it.cashCost > 0) {
-        if (sp.pfCash) S.drawCenter(g, sp.pfCash, px(ix - 18), py(iy + 24), scale * 0.55, scale * 0.55);
+        if (sp.pfCash) S.drawFit(g, sp.pfCash, px(ix - 18), py(iy + 24), 16 * scale, 16 * scale);
         S.text(g, String(it.cashCost), px(ix + 6), py(iy + 24), { size: Math.round(12 * scale) });
       } else {
         S.text(g, it.cost === 0 ? 'Free' : String(it.cost), px(ix), py(iy + 24), { size: Math.round(12 * scale) });
