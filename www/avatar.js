@@ -180,6 +180,7 @@ export class AvatarComposer {
     const view = { yaw: opt.yaw ?? 0, fit: opt.fit ?? 220, cx: opt.cx, cy: opt.cy };
     const colors = opt.colors || {};
     const atlas = opt.atlas || this.atlas || null;
+    const meshAtlases = opt.meshAtlases || null;
     const base = ctx.getTransform();   // skala kanvas sprite (mis. 128/256) harus dipertahankan
     const texSet = opt.texMeshes || null;
     ctx.save();
@@ -190,14 +191,15 @@ export class AvatarComposer {
       if (!pr) continue;
       const mat = this.mesh.meshes[name].mat;
       const col = colors[name] || colors[mat] || '#8aa';
-      const useTex = atlas && (!texSet || texSet.has(name));
+      const mAtlas = (meshAtlases && meshAtlases[name]) || atlas;
+      const useTex = mAtlas && (!texSet || texSet.has(name)) ? mAtlas : null;
       for (let t = 0; t < pr.idx.length; t += 3) tris.push([this.triDepth(pr, t), pr, t, col, useTex, pr.S[t / 3]]);
     }
     tris.sort((a, b) => a[0] - b[0]);   // painter: jauh dulu
     // Tekstur: tempel atlas ke tiap triangle lewat peta affine UV->layar.
     // Triangle digelembungkan ~0,35 px dari centroid supaya tidak ada celah
     // rambut (antialias clip) antar-triangle yang berbagi tepi.
-    const texTri = (pr, t) => {
+    const texTri = (pr, t, texImg) => {
       const i = pr.idx;
       const ia = i[t], ib = i[t + 1], ic = i[t + 2];
       const ax = pr.P[ia * 3], ay = pr.P[ia * 3 + 1];
@@ -223,7 +225,7 @@ export class AvatarComposer {
       ctx.clip();
       ctx.setTransform(base);
       ctx.transform(m11, m12, m21, m22, tx, ty);
-      ctx.drawImage(atlas, 0, 0);
+      ctx.drawImage(texImg, 0, 0);
       ctx.restore();
     };
     // Pass 1: isi solid (siluet tubuh/pakaian) supaya mesh tetap utuh.
@@ -241,7 +243,7 @@ export class AvatarComposer {
     // pola engine asli: siluet diisi `textureColour`, lalu bitmap item ditimpa.
     if (atlas) {
       ctx.globalCompositeOperation = 'source-over';
-      for (const [, pr, t, , useTex] of tris) if (useTex) texTri(pr, t);
+      for (const [, pr, t, , useTex] of tris) if (useTex) texTri(pr, t, useTex);
       // Pass 3: subtle directional shading over textured tris so faces/clothes keep 3D volume
       for (const [, pr, t, , useTex, sh] of tris) {
         if (!useTex || Math.abs(sh - 1) < 0.08) continue;

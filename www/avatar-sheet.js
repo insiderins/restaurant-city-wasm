@@ -131,7 +131,14 @@ function prewarm() {
   // untuk semua kombinasi; staf tetap memakai topi preset masing-masing.
   for (const [role, preset] of Object.entries(ROLES)) {
     const hats = role === 'customer' ? [null, ...HAT_ROTATION] : [hatOf(preset.meshes)];
-    for (const o of OUTFITS) for (const hm of hats) ensureAtlas(preset.skin, o, hm);
+    for (const o of OUTFITS) {
+      if (o.dress) {
+        for (const hm of hats) ensureAtlas(preset.skin, { ...o, pants: null, dress: false }, hm);
+        ensureAtlas(preset.skin, { brow: null, eyes: null, mouth: null, shirt: null, pants: o.pants, dress: true }, null);
+      } else {
+        for (const hm of hats) ensureAtlas(preset.skin, o, hm);
+      }
+    }
   }
 }
 
@@ -224,8 +231,19 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
   const have = composer.mesh.meshes;
   for (const h of held) if (have[h] && !meshes.includes(h)) meshes.push(h);
   const skinKey = (colors && colors.face0) || lookSkin || preset.skin;
-  const atlas = ensureAtlas(skinKey, outfit, hatMesh);
-  const key = role + '|' + seed + '|' + (atlas ? 'T:' + skinKey + '|' + outfitKey(outfit, hatMesh) : 'C')
+  // Pisahkan atlas untuk outfit bergaun (Pants19/26/34 mencakup x=88..255, y=116..255
+  // sehingga bila digabung satu kanvas akan menimpa sebagian kuadran Shirt/lengan).
+  let atlas = null;
+  let meshAtlases = null;
+  if (outfit.dress) {
+    atlas = ensureAtlas(skinKey, { ...outfit, pants: null, dress: false }, hatMesh);
+    const skirtAtlas = ensureAtlas(skinKey, { brow: null, eyes: null, mouth: null, shirt: null, pants: outfit.pants, dress: true }, null);
+    if (skirtAtlas) meshAtlases = { dress: skirtAtlas, pants01: skirtAtlas };
+  } else {
+    atlas = ensureAtlas(skinKey, outfit, hatMesh);
+  }
+  const skirtReady = !outfit.dress || Boolean(meshAtlases);
+  const key = role + '|' + seed + '|' + (atlas && skirtReady ? 'T:' + skinKey + '|' + outfitKey(outfit, hatMesh) : 'C')
     + '|' + (colors ? JSON.stringify(colors) : '') + '|' + poseKey
     + (normDir !== null ? '|d' + normDir : '')
     + (held.length ? '|h' + held.join('+') : '')
@@ -253,7 +271,7 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
   cv.width = cv.height = SIZE;
   const c = cv.getContext('2d');
   c.scale(SIZE / SPACE, SIZE / SPACE);
-  composer.render(c, meshes, { yaw, fit, cx: 128, cy, colors: col, atlas, texMeshes: texMeshesFor(hatMesh), pose });
+  composer.render(c, meshes, { yaw, fit, cx: 128, cy, colors: col, atlas, meshAtlases, texMeshes: texMeshesFor(hatMesh), pose });
   cache.set(key, cv);
   return cv;
 }
