@@ -92,12 +92,16 @@ export class AvatarComposer {
     // UV: v[6] = u, v[7] = v; ruang atlas 256x256 dengan v=0 di BAWAH
     // (sumbu shape SWF y ke bawah), jadi baris atlas = (1 - v) * 256.
     const UV = new Float32Array(n * 2);
+    const off = MESH_OFFSET[meshName];
     for (let i = 0; i < n; i++) {
       const v = g.v[i];
-      const rx = v[0] * ca - v[1] * sa;   // yaw mengelilingi sumbu Z (tinggi)
+      const vx = v[0] + (off ? off.x : 0);
+      const vy = v[1] + (off ? off.y : 0);
+      const vz = v[2] + (off ? off.z : 0);
+      const rx = vx * ca - vy * sa;   // yaw mengelilingi sumbu Z (tinggi)
       P[i * 3] = cx + (rx - e.cx) * k;
-      P[i * 3 + 1] = baseY - (v[2] - e.z0) * k;
-      P[i * 3 + 2] = v[2];
+      P[i * 3 + 1] = baseY - (vz - e.z0) * k;
+      P[i * 3 + 2] = vz;
       UV[i * 2] = v[6] * ATLAS;
       UV[i * 2 + 1] = (1 - v[7]) * ATLAS;
     }
@@ -282,6 +286,13 @@ const MESH_OFFSET = {
   tray: { x: -850, y: -780, z: 2150 },
   brush: { x: 0, y: -620, z: 1650 },
   repair: { x: 0, y: -560, z: 1850 },
+  // 6 topi ini diekspor dekat origin lokal, bukan ruang kepala (face0/hair01: X~0, Y~-250, crown Z~5900-6200).
+  hat01: { x: 788, y: -251, z: 7756 },   // Z:[5950, 8784], center (0, -250)
+  hat02: { x: 0, y: -250, z: 5504 },     // Z:[6050, 8504], center (0, -250)
+  hat03: { x: 0, y: -250, z: 6100 },     // Z:[6100, 8163], center (0, -250)
+  hat07: { x: -124, y: -402, z: 9513 },  // Z:[5900, 9259], center (0, -250) (UV rusak; tidak dirotasi)
+  hat09: { x: 0, y: -260, z: 6100 },     // Z:[6100, 8681], center (0, -250)
+  hat10: { x: 719, y: 346, z: 6346 },    // Z:[6150, 6935], center (0, -250)
 };
 const CORE = ['face0', 'pants01', 'shirt01', 'dress', 'armleft', 'armright', 'hair01'];
 

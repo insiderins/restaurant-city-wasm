@@ -1297,6 +1297,226 @@
     }
   }
 
+  // ---- Animated Stylized Isometric Cars passing along the road ----
+  // Road spans wy = -0.5*x - 192 (far curb) to -0.5*x - 82 (near curb); dashed center = -137.
+  // Keep cars well clear of near sidewalk pedestrians (lane -32..-48) and far sidewalk (-222).
+  const STREET_CARS = [
+    { x: -720, dir:  1, speed: 84, lane: -164, body: '#ff7b7b', roof: '#ffa8a8', shade: '#e05757', len: 58, wid: 28, h: 19 },
+    { x:  240, dir:  1, speed: 84, lane: -164, body: '#ffd166', roof: '#ffe599', shade: '#e0ad38', len: 54, wid: 27, h: 20 },
+    { x:  600, dir: -1, speed: 74, lane: -110, body: '#74c0fc', roof: '#a5d8ff', shade: '#4d9ee0', len: 60, wid: 29, h: 19 },
+  ];
+  let lastCarT = performance.now();
+
+  function drawIsoCar(ctx, toScreen, vs, c) {
+    const hl = c.len / 2;
+    const hw = c.wid / 2;
+    const pt = (lx, ly, z) => {
+      const wx = c.x + lx;
+      const wy = -0.5 * (c.x + lx) + c.lane + ly;
+      const [sx, sy] = toScreen(wx, wy);
+      return [sx, sy - z * vs];
+    };
+
+    // Quick offscreen cull using center
+    const [cx, cy] = pt(0, 0, 0);
+    if (cx < -160 || cx > W + 160 || cy < -160 || cy > H + 160) return;
+
+    const bh = c.h * 0.56;
+    const rh = c.h;
+
+    // Soft ground shadow
+    ctx.save();
+    ctx.fillStyle = 'rgba(34, 28, 22, 0.24)';
+    ctx.beginPath();
+    const sh = [
+      pt(-hl - 4, -hw - 2, -1),
+      pt( hl + 4, -hw - 2, -1),
+      pt( hl + 4,  hw + 4, -1),
+      pt(-hl - 4,  hw + 4, -1),
+    ];
+    ctx.moveTo(sh[0][0], sh[0][1]);
+    for (let i = 1; i < 4; i++) ctx.lineTo(sh[i][0], sh[i][1]);
+    ctx.closePath();
+    ctx.fill();
+
+    // Helper for filled crisp iso quad
+    const quad = (pts, fill, stroke, lw = 1) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+    };
+
+    const outline = 'rgba(42, 34, 30, 0.38)';
+    const olw = Math.max(0.75, 1.1 * vs);
+
+    // Lower chassis: near-side panel (ly = +hw)
+    quad([pt(-hl, hw, 0), pt(hl, hw, 0), pt(hl, hw, bh), pt(-hl, hw, bh)], c.shade, outline, olw);
+
+    // Front or rear bumper end facing camera depending on direction
+    const frontX = c.dir > 0 ? hl : -hl;
+    const backX = -frontX;
+    // Left-end face (-hl) is always visible from the SE iso camera
+    quad([pt(-hl, -hw, 0), pt(-hl, hw, 0), pt(-hl, hw, bh), pt(-hl, -hw, bh)], c.body, outline, olw);
+
+    // Hood / trunk deck (top of lower body)
+    quad([pt(-hl, -hw, bh), pt(hl, -hw, bh), pt(hl, hw, bh), pt(-hl, hw, bh)], c.body, outline, olw);
+
+    // Upper cabin bounds (slightly inset along length & width)
+    const cabBack = c.dir > 0 ? -hl * 0.68 : -hl * 0.56;
+    const cabFront = c.dir > 0 ? hl * 0.52 : hl * 0.66;
+    const chw = hw * 0.84;
+
+    // Cabin side (near side) + windows
+    quad([pt(cabBack, chw, bh), pt(cabFront, chw, bh), pt(cabFront * 0.82, chw, rh), pt(cabBack * 0.82, chw, rh)], c.shade, outline, olw);
+    const winColor = '#d8eefc';
+    const winStroke = 'rgba(65, 95, 120, 0.45)';
+    quad([
+      pt(cabBack * 0.86, chw + 0.5, bh + 1.5),
+      pt(cabFront * 0.86, chw + 0.5, bh + 1.5),
+      pt(cabFront * 0.72, chw + 0.5, rh - 1.5),
+      pt(cabBack * 0.72, chw + 0.5, rh - 1.5),
+    ], winColor, winStroke, Math.max(0.5, 0.8 * vs));
+
+    // Cabin end windshield / rear glass (always facing -hl side)
+    quad([pt(cabBack, -chw, bh), pt(cabBack, chw, bh), pt(cabBack * 0.82, chw, rh), pt(cabBack * 0.82, -chw, rh)], c.body, outline, olw);
+    quad([
+      pt(cabBack + 0.2, -chw + 2.5, bh + 1.5),
+      pt(cabBack + 0.2,  chw - 2.5, bh + 1.5),
+      pt(cabBack * 0.82 + 0.2,  chw - 2.5, rh - 1.5),
+      pt(cabBack * 0.82 + 0.2, -chw + 2.5, rh - 1.5),
+    ], winColor, winStroke, Math.max(0.5, 0.8 * vs));
+
+    // Cabin roof
+    quad([
+      pt(cabBack * 0.82, -chw, rh),
+      pt(cabFront * 0.82, -chw, rh),
+      pt(cabFront * 0.82,  chw, rh),
+      pt(cabBack * 0.82,  chw, rh),
+    ], c.roof, outline, olw);
+
+    // Headlights (warm cream) on front face, taillights (soft red) on rear face
+    const lightZ = bh * 0.48;
+    const isLeftFront = frontX === -hl;
+    for (const ly of [-hw * 0.58, hw * 0.58]) {
+      const [lx, sy] = pt(-hl, ly, lightZ);
+      ctx.fillStyle = isLeftFront ? '#fff3b0' : '#ff595e';
+      ctx.beginPath();
+      ctx.ellipse(lx, sy, Math.max(1.5, 2.4 * vs), Math.max(1.1, 1.7 * vs), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Subtle corner lamp wrap on near side at back/front
+    const [bx, by] = pt(backX === hl ? hl - 2 : -hl + 2, hw, lightZ);
+    ctx.fillStyle = backX === hl ? '#ff595e' : '#fff3b0';
+    ctx.beginPath();
+    ctx.ellipse(bx, by, Math.max(1.2, 2 * vs), Math.max(1, 1.5 * vs), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Near-side wheels with tiny hubcaps
+    for (const wx of [-hl * 0.58, hl * 0.56]) {
+      const [ux, uy] = pt(wx, hw + 0.5, 1.5);
+      ctx.fillStyle = '#343a40';
+      ctx.beginPath();
+      ctx.ellipse(ux, uy, Math.max(2.6, 5.2 * vs), Math.max(2.2, 4.4 * vs), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#dee2e6';
+      ctx.beginPath();
+      ctx.ellipse(ux, uy, Math.max(1.1, 2.1 * vs), Math.max(0.9, 1.8 * vs), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function updateAndDrawCars(ctx, toScreen, vs, now) {
+    const dt = Math.min(0.1, Math.max(0, (now - lastCarT) / 1000));
+    lastCarT = now;
+
+    for (const c of STREET_CARS) {
+      c.x += c.dir * c.speed * dt;
+      if (c.dir > 0 && c.x > 1250) c.x = -1250;
+      else if (c.dir < 0 && c.x < -1250) c.x = 1250;
+    }
+
+    // Sort back-to-front by world y
+    const sorted = STREET_CARS.slice().sort((a, b) => (-0.5 * a.x + a.lane) - (-0.5 * b.x + b.lane));
+    for (const c of sorted) {
+      drawIsoCar(ctx, toScreen, vs, c);
+    }
+  }
+
+  // ---- Ambient Floating Leaves & Pollen Motes near lawn/trees ----
+  const AMBIENT_MOTES = [
+    // Bottom-left lawn & tree cluster
+    { bx: -560, by: 280, x: -560, y: 280, dx: 9,  dy: 5,  r: 2.2, kind: 'pollen', phase: 0.2, freq: 1.1 },
+    { bx: -510, by: 345, x: -510, y: 345, dx: 11, dy: 4,  r: 3.8, kind: 'leaf',   phase: 1.4, freq: 0.9, color: 'rgba(130, 194, 72, 0.56)' },
+    { bx: -465, by: 385, x: -465, y: 385, dx: 7,  dy: 6,  r: 1.8, kind: 'pollen', phase: 2.6, freq: 1.3 },
+    { bx: -410, by: 325, x: -410, y: 325, dx: 12, dy: 5,  r: 3.4, kind: 'leaf',   phase: 3.9, freq: 0.85, color: 'rgba(168, 212, 92, 0.52)' },
+    { bx: -345, by: 270, x: -345, y: 270, dx: 8,  dy: 4,  r: 2.0, kind: 'pollen', phase: 5.1, freq: 1.2 },
+    { bx: -290, by: 165, x: -290, y: 165, dx: 10, dy: 4,  r: 1.9, kind: 'pollen', phase: 0.8, freq: 1.0 },
+    { bx: -495, by: 235, x: -495, y: 235, dx: 10, dy: 5,  r: 3.2, kind: 'leaf',   phase: 2.1, freq: 0.78, color: 'rgba(232, 206, 98, 0.50)' },
+    // Bottom-right lawn & tree cluster
+    { bx: 455,  by: 345, x: 455,  y: 345, dx: 10, dy: 5,  r: 3.6, kind: 'leaf',   phase: 1.1, freq: 0.88, color: 'rgba(130, 194, 72, 0.55)' },
+    { bx: 515,  by: 275, x: 515,  y: 275, dx: 8,  dy: 4,  r: 2.1, kind: 'pollen', phase: 2.9, freq: 1.25 },
+    { bx: 555,  by: 225, x: 555,  y: 225, dx: 9,  dy: 5,  r: 1.7, kind: 'pollen', phase: 4.3, freq: 1.15 },
+    { bx: 480,  by: 410, x: 480,  y: 410, dx: 11, dy: 6,  r: 3.5, kind: 'leaf',   phase: 5.6, freq: 0.82, color: 'rgba(168, 212, 92, 0.50)' },
+    { bx: 430,  by: 290, x: 430,  y: 290, dx: 7,  dy: 4,  r: 2.0, kind: 'pollen', phase: 0.5, freq: 1.05 },
+    // Upper garden edge
+    { bx: 340,  by: 20,  x: 340,  y: 20,  dx: 9,  dy: 4,  r: 1.8, kind: 'pollen', phase: 3.3, freq: 1.2 },
+    { bx: 415,  by: 130, x: 415,  y: 130, dx: 11, dy: 4,  r: 3.1, kind: 'leaf',   phase: 4.8, freq: 0.92, color: 'rgba(232, 206, 98, 0.48)' },
+  ];
+  let lastMoteT = performance.now();
+
+  function updateAndDrawMotes(ctx, toScreen, vs, now) {
+    const dt = Math.min(0.1, Math.max(0, (now - lastMoteT) / 1000));
+    lastMoteT = now;
+
+    ctx.save();
+    for (const m of AMBIENT_MOTES) {
+      m.phase += dt * m.freq;
+      m.x += m.dx * dt + Math.sin(m.phase * 1.1) * 4 * dt;
+      m.y += m.dy * dt + Math.cos(m.phase) * 3.5 * dt;
+      // Wrap gently back to home cluster bounds
+      if (m.x - m.bx > 95 || m.y - m.by > 70) {
+        m.x = m.bx - 35;
+        m.y = m.by - 20;
+      }
+
+      const [sx, sy] = toScreen(m.x, m.y);
+      if (sx < -16 || sx > W + 16 || sy < -16 || sy > H + 16) continue;
+      const lift = (14 + Math.sin(m.phase * 0.9) * 8) * vs;
+
+      if (m.kind === 'pollen') {
+        const alpha = 0.26 + 0.16 * (0.5 + 0.5 * Math.sin(m.phase * 1.5));
+        ctx.fillStyle = `rgba(255, 249, 196, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy - lift, Math.max(1.1, m.r * vs), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = m.color;
+        ctx.beginPath();
+        ctx.ellipse(
+          sx,
+          sy - lift,
+          Math.max(1.8, m.r * vs),
+          Math.max(0.9, m.r * 0.48 * vs),
+          Math.sin(m.phase) * 0.9 + 0.4,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   // Offscreen cache for static world background so animating pedestrians costs near-zero CPU
   const staticCv = document.createElement('canvas');
   const sg = staticCv.getContext('2d');
@@ -1419,7 +1639,9 @@
     g.drawImage(staticCv, 0, 0);
     if (window.RC_MODE !== 'outdoor') {
       g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      updateAndDrawCars(g, toScreen, vs, ts);
       updateAndDrawPedestrians(g, toScreen, vs, ts);
+      updateAndDrawMotes(g, toScreen, vs, ts);
     }
   }
 

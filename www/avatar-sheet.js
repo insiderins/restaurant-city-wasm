@@ -1,8 +1,9 @@
 // RC_AVATAR — sprite avatar 3D (mesh COLLADA asli) untuk renderer wasm.
 //
-// Lapisan tipis di atas AvatarComposer: render sekali per (role, seed) ke canvas
-// 128x128, cache, lalu renderer tinggal drawImage. Sengaja bukan engine animasi;
-// animasi jalan/duduk belum dipetakan di docs/AVATAR.md.
+// Lapisan sprite di atas AvatarComposer: merender avatar 128x128 ke canvas dan
+// meng-cache per (role, seed, atlas, poseKey, dir, held, look) untuk drawImage.
+// Mendukung animasi pose prosedural (walk/work/sit/eat/clean/idle), arah 8-dir/4-dir,
+// properti pegangan, serta kustomisasi look wardrobe dengan anggaran build lazy per frame.
 //
 // Pakai:
 //   <script type="module" src="avatar-sheet.js"></script>
@@ -82,7 +83,7 @@ const HAT_TEX = {
 // Topi yang boleh dipakai NPC acak. Diambil dari uji coverage UV tiap mesh topi
 // terhadap tiap kelas Hat* di library asli: hat07 DIBUANG karena UV-nya tidak
 // tercakup kelas mana pun (maks 70%, topi akan bolong/transparan). Sisanya 100%.
-const HAT_ROTATION = ['hat05', 'hat08'];
+const HAT_ROTATION = ['hat01', 'hat02', 'hat03', 'hat05', 'hat08', 'hat09', 'hat10'];
 const TEX_MESHES = new Set(['face0', 'shirt01', 'armleft', 'armright', 'pants01', 'dress']);
 
 // ---- look kustom per aktor ------------------------------------------------
@@ -92,7 +93,7 @@ const TEX_MESHES = new Set(['face0', 'shirt01', 'armleft', 'armright', 'pants01'
 const LOOKS = new Map();
 const SKINS = ['#f6d0a6', '#e8b98d', '#c68642', '#a1662f', '#6b4423'];
 const HAIRS = MESH_GROUPS.hair;
-const HATS = ['hat04', 'hat05', 'hat06', 'hat08'];
+const HATS = ['hat01', 'hat02', 'hat03', 'hat04', 'hat05', 'hat06', 'hat08', 'hat09', 'hat10'];
 // Atlas bergantung pada (warna kulit + outfit + topi), jadi disimpan per kunci.
 const atlases = new Map();
 const primaryAtlas = new Map();      // skin -> kunci atlas pertama (aksesor lama)
@@ -168,7 +169,7 @@ function variant(preset, seed, look = null, role = null) {
   let outfit = OUTFITS[(seed ? ((h ^ (h >>> 16)) >>> 0) : 0) % OUTFITS.length];
   const isCustomer = role === 'customer' || (role == null && preset === DEFAULT_AVATAR);
   if (seed && isCustomer) {
-    // Hanya sebagian pelanggan acak yang memakai topi terverifikasi (hat05/hat08);
+    // Hanya sebagian pelanggan acak yang memakai topi terverifikasi di HAT_ROTATION;
     // mayoritas tampil dengan gaya rambut masing-masing seperti RC asli.
     const i = meshes.findIndex(m => m.startsWith('hat'));
     if (((h >>> 12) % 3) === 0) {

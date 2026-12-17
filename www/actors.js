@@ -7,17 +7,18 @@
  *   tile center            = T + (40, 20)
  *   layar (css px)         = art * view.s + view.x  , dibagi rasio DPR kanvas
  *
- * ANIMASI (sejak sprint parity):
+ * ANIMASI:
  *
- *   avatar-sheet.js hanya menyimpan SATU render statis per (role,seed) —
- *   jadi animasi tidak bisa "memilih frame", harus DISINTESIS di sini:
+ *   avatar-sheet.js mendukung animasi berpose 8-arah per (role,seed) melalui
+ *   av.posed(role, seed, mode, phase, faceDir), dengan fallback otomatis ke
+ *   sprite statis (dan mirror arah) selagi frame belum selesai dibangun:
  *
  *   1. Posisi render diinterpolasi eksponensial (`render += (target-render)*rate`),
  *      sehingga lompatan grid 4×/detik dari sim.tick(dt=0.25) berubah jadi glide.
  *   2. Kecepatan nyata (grid/detik) menentukan state: walk / work / eat / idle.
  *   3. Fase langkah menumpuk dari JARAK tempuh (bukan waktu) → kaki tidak
  *      "berenang" saat aktor berhenti, konsisten di semua fps.
- *   4. Pose = geser vertikal (bob), squash-stretch, lean, dan mirror arah.
+ *   4. Pose sekunder = geser vertikal (bob), squash-stretch, dan lean.
  *
  * Urutan gambar: painter (x+y asc) memakai POSISI RENDER, supaya aktor yang
  * sedang menyeberang tidak tertukar depth-nya dengan yang diam.
@@ -513,7 +514,26 @@
       const po = pose(st, k, h);
       const fx = p.x, fy = p.y - po.bobY;
 
-      shadow(p.x, p.y, k * 1.15, po.shadow);
+      const isSpawning = a.role === 'customer' && st.t < 0.6;
+      const spawnProg = isSpawning ? Math.max(0, Math.min(1, st.t / 0.6)) : 1;
+      if (isSpawning) {
+        ctx.save();
+        const ringR = (8 + 20 * spawnProg) * k;
+        ctx.globalAlpha = (1 - spawnProg) * 0.5;
+        ctx.strokeStyle = '#fff8e1';
+        ctx.lineWidth = Math.max(1.2, (2.6 - 1.4 * spawnProg) * k);
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, ringR, ringR * 0.48, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = (1 - spawnProg) * 0.28;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, ringR * 0.72, ringR * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      shadow(p.x, p.y, k * 1.15, po.shadow * spawnProg);
 
       let drew = false;
       if (av && av.composer) {
@@ -534,6 +554,7 @@
           const sprite = posedSprite || av.sprite(a.role, seed);
           if (sprite) {
             ctx.save();
+            if (isSpawning) ctx.globalAlpha = 0.2 + 0.8 * spawnProg;
             ctx.translate(fx, fy);
             // Sprite berpose sudah memuat arah asli; mirror hanya untuk fallback statis.
             if (!posedSprite && st.dir < 0) ctx.scale(-1, 1);
@@ -658,6 +679,27 @@
           }
           ctx.restore();
         }
+        // Indikator lelah/energi rendah berkedip halus di atas staf
+        if (a.energy != null && a.energy < 25 && a.role !== 'rest') {
+          const pulse = 0.55 + 0.45 * Math.sin(st.t * 5.2);
+          const indY = fy - h * 0.92 - (a.name ? 15 * k : 4 * k);
+          const indR = Math.max(5.5, 6.5 * k) * (0.94 + 0.1 * pulse);
+          ctx.save();
+          ctx.globalAlpha = 0.65 + 0.35 * pulse;
+          ctx.beginPath();
+          ctx.arc(fx, indY, indR, 0, Math.PI * 2);
+          ctx.fillStyle = a.energy < 10 ? '#e0443c' : '#f59e0b';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = Math.max(1.2, 1.6 * k);
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `700 ${Math.max(8, Math.round(9 * k))}px ${bubbleFace()}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('!', fx, indY + 0.5);
+          ctx.restore();
+        }
         // Pegawai istirahat: animasi Zzz mengambang
         if (a.role === 'rest') {
           const prog = (st.t * 0.6) % 1;
@@ -778,31 +820,34 @@
     return lastPatienceRect;
   }
 
-  /* Popup koin "+N": RC_SIM tidak punya .on(), jadi event `paid` di
-   * sim.events dipolling tiap frame dan ditandai WeakSet supaya satu event
-   * hanya jadi satu popup. Posisi memakai kursi terakhir yang ditempati
-   * (pay() mengosongkan c.table/c.chair, jadi posisi pasca-pay tidak valid). */
+  /* Popup & efek event sim (paid, tip, gp, cleaned, levelup, expand):
+   * RC_SIM tidak punya .on(), jadi sim.events dipolling tiap frame dan ditandai
+   * WeakSet `seenEvents` supaya satu event hanya memicu satu efek. Posisi world
+   * memakai `sitPos` (saat duduk) atau artCenter(ev.x, ev.y) -> project(...),
+   * jatuh ke lastSitPos atau tengah layar bila ev.x/ev.y null. */
   const sitPos = new Map();        // 'c:<id>' → posisi render terakhir saat duduk
   let lastSitPos = null;
-  const popups = [];               // { x, baseY, value, t, life }
-  const seenPaid = new WeakSet();
+  const popups = [];               // { kind, x, baseY, text, value, fill, stroke, fontSize, rise, t, life, shimmer }
+  const particles = [];            // { kind: 'sparkle'|'star'|'confetti', x, y, vx, vy, rot, vrot, size, color, t, life }
+  const seenEvents = new WeakSet();
   let lastCoinValue = 0;
 
-  function spawnCoinPopup(value, ev = null) {
-    const v = Number(value);
-    if (!Number.isFinite(v) || v <= 0) return null;
-    let base = null;
+  function resolveEventPos(ev, yOffset = -40) {
     if (ev && ev.id != null && sitPos.has('c:' + ev.id)) {
-      base = sitPos.get('c:' + ev.id);
-    } else if (ev && Number.isFinite(ev.x) && Number.isFinite(ev.y)) {
+      return sitPos.get('c:' + ev.id);
+    }
+    if (ev && Number.isFinite(ev.x) && Number.isFinite(ev.y)) {
       const tArt = artCenter(ev.x, ev.y);
       const tp = project(tArt.x, tArt.y);
-      if (tp) base = { x: tp.x, y: tp.y - 40 * Math.max(0.35, Math.min(2.2, tp.k)) };
+      if (tp) {
+        const k = Math.max(0.35, Math.min(2.2, tp.k));
+        return { x: tp.x, y: tp.y + yOffset * k, k };
+      }
     }
-    if (!base) base = lastSitPos || { x: innerWidth / 2, y: innerHeight / 2 };
-    const p = { x: base.x, baseY: base.y, value: Math.round(v), t: 0, life: 1.2 };
-    popups.push(p);
-    lastCoinValue = p.value;
+    return lastSitPos || { x: innerWidth / 2, y: innerHeight / 2 };
+  }
+
+  function flushPopupsNow() {
     /* Gambar seketika: pada GPU software satu frame bisa 400 ms, jadi tanpa ini
      * popup bisa lahir setelah frame terakhir dan belum pernah tampak saat
      * diperiksa. Frame berikutnya tetap menggambar ulang seperti biasa. */
@@ -810,7 +855,165 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawPopups();
     } catch { /* kanvas belum siap: biarkan frame berikutnya */ }
+  }
+
+  function spawnSparkles(x, y, count, colors, speed = 36, life = 0.75, kind = 'sparkle') {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+      const spd = speed * (0.65 + Math.random() * 0.65);
+      particles.push({
+        kind,
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (kind === 'sparkle' ? 14 : 6),
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 4,
+        size: kind === 'star' ? (4 + Math.random() * 3) : (2.2 + Math.random() * 1.8),
+        color: colors[i % colors.length],
+        t: 0,
+        life: life * (0.8 + Math.random() * 0.35),
+      });
+    }
+  }
+
+  function spawnConfetti(cx, cy, count = 24) {
+    const palette = ['#ffb703', '#fb8500', '#219ebc', '#38c46a', '#ef476f', '#ffd166'];
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+      const spd = 70 + Math.random() * 110;
+      particles.push({
+        kind: 'confetti',
+        x: cx + (Math.random() - 0.5) * 60,
+        y: cy + (Math.random() - 0.5) * 16,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 9,
+        size: 5 + Math.random() * 4,
+        color: palette[i % palette.length],
+        t: 0,
+        life: 1.8 + Math.random() * 0.7,
+      });
+    }
+  }
+
+  function spawnCoinPopup(value, ev = null) {
+    const v = Number(value);
+    if (!Number.isFinite(v) || v <= 0) return null;
+    const base = resolveEventPos(ev);
+    const p = {
+      kind: 'paid',
+      x: base.x, baseY: base.y,
+      value: Math.round(v),
+      text: '+' + Math.round(v),
+      fill: '#f5a623', stroke: '#ffffff',
+      fontSize: 18, rise: 28, t: 0, life: 1.2,
+    };
+    popups.push(p);
+    lastCoinValue = p.value;
+    flushPopupsNow();
     return p;
+  }
+
+  function spawnTipPopup(ev) {
+    const v = Number(ev && ev.coins);
+    if (!Number.isFinite(v) || v <= 0) return null;
+    const base = resolveEventPos(ev);
+    const p = {
+      kind: 'tip',
+      x: base.x, baseY: base.y - 20,
+      value: Math.round(v),
+      text: '+' + Math.round(v) + ' Tip',
+      fill: '#ffb703', stroke: '#ffffff',
+      fontSize: 16, rise: 34, t: 0, life: 1.4,
+    };
+    popups.push(p);
+    spawnSparkles(base.x, base.y - 24, 6, ['#ffd54f', '#ffb703', '#fff8e1'], 34, 0.7, 'sparkle');
+    flushPopupsNow();
+    return p;
+  }
+
+  function spawnGpPopup(ev) {
+    const d = Number(ev && ev.delta);
+    if (!Number.isFinite(d) || d <= 0) return null;
+    const base = resolveEventPos(ev);
+    const fmt = Number.isInteger(d) ? String(d) : d.toFixed(1).replace(/\.0$/, '');
+    const p = {
+      kind: 'gp',
+      x: base.x + 24, baseY: base.y - 8,
+      value: d,
+      text: '+' + fmt + ' GP',
+      fill: '#0ea5e9', stroke: '#ffffff',
+      fontSize: 14, rise: 32, t: 0, life: 1.35,
+    };
+    popups.push(p);
+    flushPopupsNow();
+    return p;
+  }
+
+  function spawnCleanedFx(ev) {
+    const base = resolveEventPos(ev, -6);
+    spawnSparkles(base.x, base.y, 8, ['#b3e5fc', '#ffffff', '#ffd54f', '#4fc3f7'], 46, 0.8, 'star');
+    flushPopupsNow();
+  }
+
+  function spawnLevelUpPopup(ev) {
+    const lvl = Number(ev && ev.level);
+    const label = Number.isFinite(lvl) ? `LEVEL ${lvl}!` : 'LEVEL UP!';
+    const base = resolveEventPos(ev);
+    const p = {
+      kind: 'levelup',
+      x: base.x, baseY: base.y - 10,
+      value: lvl,
+      text: label,
+      fill: '#ff9f1c', stroke: '#ffffff',
+      fontSize: 24, rise: 36, t: 0, life: 2.2,
+      shimmer: true,
+    };
+    popups.push(p);
+    spawnConfetti(base.x, base.y - 16, 26);
+    flushPopupsNow();
+    return p;
+  }
+
+  function spawnExpandPopup(ev) {
+    const base = resolveEventPos(ev);
+    const p = {
+      kind: 'expand',
+      x: base.x, baseY: base.y - 18,
+      value: 0,
+      text: 'EXPANDED!',
+      fill: '#f5b700', stroke: '#ffffff',
+      fontSize: 22, rise: 30, t: 0, life: 1.9,
+      shimmer: true,
+    };
+    popups.push(p);
+    spawnSparkles(base.x, base.y - 16, 10, ['#ffe082', '#ffd54f', '#ffffff'], 58, 1.0, 'star');
+    flushPopupsNow();
+    return p;
+  }
+
+  function stepPopups(dt) {
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.t += dt;
+      if (p.t >= p.life) popups.splice(i, 1);
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.t += dt;
+      if (pt.t >= pt.life) { particles.splice(i, 1); continue; }
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.rot += pt.vrot * dt;
+      if (pt.kind === 'confetti') {
+        pt.vy += 170 * dt;
+        pt.vx *= Math.max(0, 1 - 1.1 * dt);
+      } else {
+        pt.vx *= Math.max(0, 1 - 2.6 * dt);
+        pt.vy *= Math.max(0, 1 - 2.6 * dt);
+      }
+    }
   }
 
   function pollPaid(dt) {
@@ -818,33 +1021,91 @@
     const evs = s && s.events;
     if (Array.isArray(evs)) {
       for (const ev of evs) {
-        if (!ev || ev.type !== 'paid') continue;
-        if (seenPaid.has(ev)) continue;
-        seenPaid.add(ev);
-        spawnCoinPopup(ev.coins, ev);
+        if (!ev || seenEvents.has(ev)) continue;
+        seenEvents.add(ev);
+        if (ev.type === 'paid') spawnCoinPopup(ev.coins, ev);
+        else if (ev.type === 'tip') spawnTipPopup(ev);
+        else if (ev.type === 'gp') spawnGpPopup(ev);
+        else if (ev.type === 'cleaned') spawnCleanedFx(ev);
+        else if (ev.type === 'levelup') spawnLevelUpPopup(ev);
+        else if (ev.type === 'expand') spawnExpandPopup(ev);
       }
     }
-    for (let i = popups.length - 1; i >= 0; i--) {
-      const p = popups[i];
-      p.t += dt;
-      if (p.t >= p.life) popups.splice(i, 1);
+    stepPopups(dt);
+  }
+
+  function drawStar(x, y, r, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const rad = i % 2 === 0 ? r : r * 0.38;
+      const a = (Math.PI * i) / 4;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
     }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   function drawPopups() {
-    if (!popups.length) return;
+    if (!popups.length && !particles.length) return;
     ctx.save();
+
+    // Partikel (sparkle, star burst clean, confetti level-up)
+    for (const pt of particles) {
+      const k = Math.max(0, Math.min(1, pt.t / pt.life));
+      const a = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      ctx.fillStyle = pt.color;
+      if (pt.kind === 'confetti') {
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+        ctx.fillRect(-pt.size / 2, -pt.size * 0.3, pt.size, pt.size * 0.6);
+        ctx.restore();
+      } else if (pt.kind === 'star') {
+        drawStar(pt.x, pt.y, pt.size * (1 - 0.35 * k), pt.rot);
+      } else {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size * (1 - 0.4 * k), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Teks popup
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `700 18px ${bubbleFace()}`;
+    const face = bubbleFace();
     for (const p of popups) {
       const k = Math.max(0, Math.min(1, p.t / p.life));
-      const y = p.baseY - 12 - 28 * k;                  // naik ±30 px
-      const a = k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;   // pudar di 35% terakhir
+      const y = p.baseY - 12 - (p.rise || 28) * k;
+      const a = k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;
+      const popScale = (p.shimmer && k < 0.18) ? (0.7 + 0.42 * (k / 0.18)) : (p.shimmer && k < 0.28) ? (1.12 - 0.12 * ((k - 0.18) / 0.1)) : 1;
+      ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, a));
-      ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff';
-      ctx.strokeText('+' + p.value, p.x, y);
-      ctx.fillStyle = '#f5a623';
-      ctx.fillText('+' + p.value, p.x, y);
+      ctx.translate(p.x, y);
+      if (popScale !== 1) ctx.scale(popScale, popScale);
+      if (p.shimmer) {
+        const ringR = 16 + 44 * k;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, (1 - k) * 0.32);
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, ringR, ringR * 0.45, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.font = `700 ${p.fontSize || 18}px ${face}`;
+      const label = p.text != null ? p.text : ('+' + p.value);
+      ctx.lineWidth = p.shimmer ? 4 : 3;
+      ctx.strokeStyle = p.stroke || '#ffffff';
+      ctx.strokeText(label, 0, 0);
+      ctx.fillStyle = p.fill || '#f5a623';
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -972,12 +1233,7 @@
      * rAF di GPU software bisa hanya ~2,5 fps sehingga sampel piksel tidak
      * deterministik; jalur gambar yang diuji tetap drawPopups() yang sama. */
     coinPopupStep: (seconds) => {
-      const adv = Number(seconds) || 0;
-      for (let i = popups.length - 1; i >= 0; i--) {
-        const p = popups[i];
-        p.t += adv;
-        if (p.t >= p.life) popups.splice(i, 1);
-      }
+      stepPopups(Number(seconds) || 0);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
