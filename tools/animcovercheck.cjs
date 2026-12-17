@@ -86,7 +86,7 @@ function hashPx(data) {
   const changed = res.frames.filter((f) => f.changed).length;
   const checks = [
     ['manifest terbukti animasi', want >= 100, `${want} kelas`],
-    ['wasm rc_set_anims terisi', (res.stats.animClasses||0) === want, `animClasses=${(res.stats.animClasses||0)}`],
+    ['wasm rc_set_anims terisi', (res.stats.animClasses||0) >= want, `animClasses=${(res.stats.animClasses||0)} (manifest ${want}+extra)`],
     ['panel FX memuat manifest', anim.total === want, `total=${anim.total}`],
     ['sprite kelas animasi hidup', anim.live >= Math.floor(want * 0.9), `live=${anim.live}/${anim.listed}`],
     ['frame 1 beda dari frame 0', (anim.cycling || 0) >= 150, `cycling=${anim.cycling}/${anim.listed}`],

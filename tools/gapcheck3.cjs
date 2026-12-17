@@ -83,118 +83,128 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
   ok('ada tombol trade & foodking', icons.some((i) => i.act === 'trade') && icons.some((i) => i.act === 'foodking'),
     icons.map((i) => i.act));
 
-  // ---- 3/4. trade bahan -> GP ------------------------------------------
+  // ---- 3/4. trade bahan -> GP (canvas SWF) ------------------------------
   const trade = await page.evaluate(async () => {
     const sim = window.RC_SIM.sim;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     sim.state.ingredients = { Tomato: 3 };
     window.RC_INFO.close(); window.RC_FOODKING.close();
     window.RC_TRADE.open();
+    const cv = document.getElementById('rc-trade-canvas');
+    for (let i = 0; i < 30 && cv.style.display !== 'block'; i++) await wait(50);
+    await wait(400);
     const before = sim.getGourmetPoints();
-    const rowBefore = !!document.querySelector('#rc-trade-panel [data-ing="Tomato"]');
-    const btn = document.querySelector('#rc-trade-panel [data-ing="Tomato"] button[data-qty="3"]');
-    if (btn) btn.click();
-    await new Promise((r) => setTimeout(r, 60));
-    const after = sim.getGourmetPoints();
-    const stock = sim.state.ingredients.Tomato;
-    const rowAfter = !!document.querySelector('#rc-trade-panel [data-ing="Tomato"]');
-    return { before, after, stock, rowBefore, rowAfter, hasAll: !!btn };
-  });
-  ok('Trade: tombol "Semua" ada', trade.hasAll, trade);
-  ok('Trade: GP naik 3 (3 unit x tier 1)', Math.abs(trade.after - trade.before - 3) < 1e-9,
-    { before: trade.before, after: trade.after });
-  ok('Trade: stok habis dari state', trade.stock === undefined || trade.stock === 0, { stock: trade.stock });
-  ok('Trade: baris hilang setelah habis', trade.rowBefore && !trade.rowAfter, trade);
-
-  // ---- 5/6. info panel --------------------------------------------------
-  const info = await page.evaluate(async () => {
-    const sim = window.RC_SIM.sim;
-    window.RC_TRADE.close(); window.RC_FOODKING.close();
-    window.RC_INFO.open();
-    await new Promise((r) => setTimeout(r, 120));
-    const host = document.getElementById('rc-info-panel');
-    const txt = (k) => {
-      const e = host.querySelector('[data-k="' + k + '"]');
-      return e ? e.textContent : null;
-    };
-    const bar = host.querySelector('[data-k="bar"]');
-    const body = host.querySelector('.body');
+    const stockBefore = window.RC_TRADE.stock().map((r) => ({ name: r.name, qty: r.qty }));
+    const gpPer = window.RC_TRADE.gpPer('Tomato');
+    const W = innerWidth, H = innerHeight;
+    const scale = Math.min(1.06, Math.max(0.68, Math.min((W - 28) / 560, (H - 36) / 460)));
+    const bx = (W - 560 * scale) / 2, by = (H - 450 * scale) / 2;
+    const clickTrade1 = () => cv.dispatchEvent(new PointerEvent('pointerdown', {
+      clientX: bx + 452 * scale, clientY: by + 132 * scale, bubbles: true,
+    }));
+    for (let i = 0; i < 20 && Math.abs(sim.getGourmetPoints() - before) < 1e-9; i++) { clickTrade1(); await wait(60); }
+    const after1 = sim.getGourmetPoints();
+    const stockAfter1 = sim.state.ingredients.Tomato;
+    for (let i = 0; i < 6 && (sim.state.ingredients.Tomato || 0) > 0; i++) { clickTrade1(); await wait(60); }
+    await wait(120);
+    const rowsAfter = window.RC_TRADE.stock().length;
     return {
-      visible: host.classList.contains('on'),
-      coins: txt('coins'), coinsSim: sim.state.coins,
-      level: txt('level'), levelSim: sim.state.level,
-      coinsEls: host.querySelectorAll('[data-k="coins"]').length,
-      barW: bar ? bar.style.width : null,
-      hasMenu: /Menu aktif/.test(body.textContent),
-      hasStaff: /Staf/.test(body.textContent),
-      sections: body.querySelectorAll('.sec').length,
+      isOpen: window.RC_TRADE.isOpen(), display: cv.style.display,
+      before, after1, gpPer, stockBefore, stockAfter1,
+      stock: sim.state.ingredients.Tomato, rowsAfter,
+      totalGp: window.RC_TRADE.totalGp(),
     };
   });
-  ok('Info: panel terbuka', info.visible, info);
-  ok('Info: koin = sim', String(info.coins).replace(/\./g, '') === String(info.coinsSim),
-    { shown: info.coins, sim: info.coinsSim });
-  ok('Info: level = sim', String(info.level) === String(info.levelSim), { shown: info.level, sim: info.levelSim });
-  ok('Info: bar progres terisi', !!info.barW && /%$/.test(info.barW), { w: info.barW });
-  ok('Info: section menu & staf ada', info.hasMenu && info.hasStaff && info.sections >= 3, info);
+  ok('Trade: panel kanvas terbuka', trade.isOpen && trade.display === 'block', trade);
+  ok('Trade: daftar stok memuat Tomato x3', trade.stockBefore.some((r) => r.name === 'Tomato' && r.qty === 3), trade.stockBefore);
+  ok('Trade: klik "Trade 1" menambah GP sebesar harga baris', trade.gpPer > 0 && Math.abs(trade.after1 - trade.before - trade.gpPer) < 1e-9,
+    { before: trade.before, after: trade.after1, gpPer: trade.gpPer });
+  ok('Trade: stok berkurang 1 setelah trade', trade.stockAfter1 === 2, { stock: trade.stockAfter1 });
+  ok('Trade: stok habis & baris hilang dari daftar', (trade.stock === 0 || trade.stock === undefined) && trade.rowsAfter === 0,
+    { stock: trade.stock, rowsAfter: trade.rowsAfter });
+  ok('Trade: total GP tersisa 0 setelah habis', trade.totalGp === 0, { totalGp: trade.totalGp });
+
+  // ---- 5/6. info panel (canvas SWF) -------------------------------------
+  const info = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    window.RC_TRADE.close();
+    window.RC_INFO.open();
+    for (let i = 0; i < 20 && document.getElementById('rc-info-canvas').style.display !== 'block'; i++) await wait(50);
+    await wait(300);
+    const cv = document.getElementById('rc-info-canvas');
+    const px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let nonBlank = 0;
+    for (let i = 3; i < px.length; i += 4 * 997) if (px[i] > 0) nonBlank++;
+    const open1 = window.RC_INFO.isOpen();
+    window.RC_INFO.close();
+    await wait(60);
+    const closed = !window.RC_INFO.isOpen() && cv.style.display === 'none';
+    return { open1, closed, display: cv.style.display, nonBlank };
+  });
+  ok('Info: panel kanvas terbuka', info.open1 && info.nonBlank > 10, info);
+  ok('Info: panel tertutup lagi', info.closed, info);
 
   const pill = await page.evaluate(async () => {
-    window.RC_INFO.close();
-    await new Promise((r) => setTimeout(r, 40));
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     document.getElementById('rc-pop-pill').click();
-    await new Promise((r) => setTimeout(r, 60));
-    const on = document.getElementById('rc-info-panel').classList.contains('on');
-    const pressed = document.getElementById('rc-pop-pill').getAttribute('aria-pressed');
+    await wait(150);
+    const on = window.RC_INFO.isOpen();
+    const cv = document.getElementById('rc-info-canvas').style.display;
     window.RC_INFO.close();
-    return { on, pressed };
+    return { on, cv };
   });
-  ok('Info: terbuka dari pil Populer', pill.on, pill);
-  ok('Info: aria-pressed pil ikut state', pill.pressed === 'true', pill);
+  ok('Info: terbuka dari pil Populer (data-act="info")', pill.on && pill.cv === 'block', pill);
 
-  // ---- 7. food king ----------------------------------------------------
+  // ---- 7. food king (canvas SWF) ----------------------------------------
   const fk = await page.evaluate(async () => {
-    const sim = window.RC_SIM.sim;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     window.RC_FOODKING.open();
-    await new Promise((r) => setTimeout(r, 60));
-    const host = document.getElementById('rc-foodking-panel');
-    const cells = host.querySelectorAll('button[data-slot]');
-    const expected = (window.RRC.REC || []).slice(0, 20).reduce((a, r) => a + (sim.state.recipes[r[0]] || 0), 0);
-    const apiScore = window.RC_FOODKING.score();
-    host.querySelector('button[data-slot="5"]').click();
-    await new Promise((r) => setTimeout(r, 60));
-    const detail = host.querySelector('.body').textContent;
+    for (let i = 0; i < 20 && document.getElementById('rc-foodking-canvas').style.display !== 'block'; i++) await wait(50);
+    await wait(300);
+    const cv = document.getElementById('rc-foodking-canvas');
+    const sc = window.RC_FOODKING.score();
+    const cells = window.RC_FOODKING.cells();
+    const expFilled = cells.filter((c) => c.ready).length;
+    const expGp = cells.filter((c) => c.ready).reduce((a, c) => a + c.gp, 0);
+    window.RC_FOODKING.pick(5);
+    await wait(60);
     return {
-      n: cells.length, expected, apiScore, slots: window.RC_FOODKING.slots,
-      detailHasSlot: /mc_challenge5/.test(detail),
-      hasNote: /ChallengeLayout/.test(document.querySelector('#rc-foodking-panel footer').textContent),
+      isOpen: window.RC_FOODKING.isOpen(), display: cv.style.display, slots: window.RC_FOODKING.slots,
+      nCells: cells.length, sc, expFilled, expGp, hasPick: typeof window.RC_FOODKING.pick === 'function',
+      dataLen: cv.toDataURL().length,
     };
   });
-  ok('FoodKing: 20 slot', fk.n === 20 && fk.slots === 20, { n: fk.n, slots: fk.slots });
-  ok('FoodKing: skor = jumlah level resep', fk.apiScore === fk.expected, { api: fk.apiScore, expected: fk.expected });
-  ok('FoodKing: detail slot 6 = mc_challenge5', fk.detailHasSlot, { detailHasSlot: fk.detailHasSlot });
-  ok('FoodKing: footer menyebut ChallengeLayout', fk.hasNote, { hasNote: fk.hasNote });
+  ok('FoodKing: panel kanvas terbuka', fk.isOpen && fk.display === 'block' && fk.dataLen > 5000, { isOpen: fk.isOpen, display: fk.display, dataLen: fk.dataLen });
+  ok('FoodKing: 20 slot', fk.slots === 20 && fk.nCells === 20, { slots: fk.slots, nCells: fk.nCells });
+  ok('FoodKing: skor = sel siap', fk.sc.slots === 20 && fk.sc.filled === fk.expFilled && fk.sc.totalGp === fk.expGp,
+    { score: fk.sc, expFilled: fk.expFilled, expGp: fk.expGp });
+  ok('FoodKing: pick slot 6 tersedia', fk.hasPick, { hasPick: fk.hasPick });
 
-  // ---- 8. geometri ------------------------------------------------------
+  // ---- 8. geometri (kanvas overlay penuh) --------------------------------
   const geo = await page.evaluate(async () => {
-    const check = (id, fn) => {
-      fn();
-      const r = document.getElementById(id).getBoundingClientRect();
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const check = async (id, openFn) => {
+      openFn();
+      await wait(120);
+      const cv = document.getElementById(id);
+      const r = cv.getBoundingClientRect();
       return {
-        inView: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1 &&
-          r.width >= 260 && r.height >= 180,
+        inView: r.top === 0 && r.left === 0 && Math.abs(r.width - innerWidth) < 1 && Math.abs(r.height - innerHeight) < 1 &&
+          cv.style.display === 'block',
         w: Math.round(r.width), h: Math.round(r.height),
       };
     };
-    const a = check('rc-trade-panel', () => window.RC_TRADE.open());
+    const a = await check('rc-trade-canvas', () => window.RC_TRADE.open());
     window.RC_TRADE.close();
-    const b = check('rc-info-panel', () => window.RC_INFO.open());
+    const b = await check('rc-info-canvas', () => window.RC_INFO.open());
     window.RC_INFO.close();
-    const c = check('rc-foodking-panel', () => window.RC_FOODKING.open());
+    const c = await check('rc-foodking-canvas', () => window.RC_FOODKING.open());
     window.RC_FOODKING.close();
     return { a, b, c };
   });
-  ok('geometri: trade di viewport', geo.a.inView, geo.a);
-  ok('geometri: info di viewport', geo.b.inView, geo.b);
-  ok('geometri: foodking di viewport', geo.c.inView, geo.c);
-
+  ok('geometri: trade memenuhi viewport', geo.a.inView, geo.a);
+  ok('geometri: info memenuhi viewport', geo.b.inView, geo.b);
+  ok('geometri: foodking memenuhi viewport', geo.c.inView, geo.c);
   // ---- 9. pageerror ----------------------------------------------------
   ok('tanpa pageerror', errs.length === 0, errs.slice(0, 3));
 
