@@ -426,8 +426,13 @@
         drawSysBtn(g, sysX, y, sysSize, { bg: '#d93c35', border: '#6b1c18', hovered: hoverId === 'sys_full' });
       }
       addHit(sysX - 12, y - 12, 24, 24, 'sys_full', 'Fullscreen', () => {
-        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-        else document.exitFullscreen?.();
+        if (!document.fullscreenElement) {
+          const p = document.documentElement.requestFullscreen?.();
+          if (p && p.catch) p.catch(() => {});
+        } else {
+          const p = document.exitFullscreen?.();
+          if (p && p.catch) p.catch(() => {});
+        }
       });
     }
 
