@@ -331,32 +331,47 @@
     const hit = (x, y, w, h, fn) => hits.push({ x: px(x), y: py(y), w: w * scale, h: h * scale, fn });
 
     const av = window.RC_AVATAR;
-    const stageTop = 56;
-    const stageBottom = onboardingMode ? (by - 114) : (by - 58 * scale);
-    const avY = Math.max(122, Math.min(stageBottom - 70, (stageTop + stageBottom) / 2));
+    const stageTop = 48;
+    const stageBottom = onboardingMode ? (by - 108) : (by - 58 * scale);
+    const stageH = Math.max(210, stageBottom - stageTop);
+    const avSize = Math.round(Math.min(380, Math.max(220, stageH * (onboardingMode ? 0.96 : 1.04))));
+    const avHalf = avSize / 2;
+    const avY = Math.round(stageTop + stageH * 0.50);
     if (av?.sprite) {
       const portraitFr = av.sprite(emp.role || 'waiter', seed);
       if (portraitFr) {
         g.drawImage(portraitFr, 26, 24, 76, 62, prX + 4, prY + 4, 46, 46);
       }
-      const rotFr = av.sprite(emp.role || 'waiter', seed, undefined, null, '', false, { dir: rotAngle }) || portraitFr;
+      const rotFr = av.sprite(emp.role || 'waiter', seed, undefined, null, '', false, { dir: rotAngle, size: 320 }) || portraitFr;
       if (rotFr) {
+        // Soft studio floor shadow under feet
+        g.save();
+        g.fillStyle = 'rgba(40, 42, 48, 0.18)';
+        g.beginPath();
+        g.ellipse(cx, avY + avHalf * 0.90, avSize * 0.22, avSize * 0.055, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+
         g.save();
         g.translate(cx, avY);
-        g.drawImage(rotFr, 0, 0, rotFr.width, rotFr.height, -76, -76, 152, 152);
+        g.drawImage(rotFr, 0, 0, rotFr.width, rotFr.height, -avHalf, -avHalf, avSize, avSize);
         g.restore();
       }
     }
     S.text(g, (onboardingMode ? chefNameVal : emp.name) || 'Chef', prX + 27, prY + 68, { size: 13 });
 
     // Clean Curved Grey Rotate Left/Right Arrows (8-dir 3D rotation)
-    drawCurvedArrow(g, cx - 86, avY + 46, -1);
-    hits.push({ x: cx - 116, y: avY + 22, w: 58, h: 46, fn: () => { rotAngle = (rotAngle + 7) % 8; } });
-    drawCurvedArrow(g, cx + 86, avY + 46, 1);
-    hits.push({ x: cx + 58, y: avY + 22, w: 58, h: 46, fn: () => { rotAngle = (rotAngle + 1) % 8; } });
+    const arrowDx = Math.round(avSize * 0.38);
+    const arrowY = Math.round(avY + avHalf * 0.54);
+    drawCurvedArrow(g, cx - arrowDx, arrowY, -1);
+    hits.push({ x: cx - arrowDx - 30, y: arrowY - 24, w: 60, h: 48, fn: () => { rotAngle = (rotAngle + 7) % 8; } });
+    drawCurvedArrow(g, cx + arrowDx, arrowY, 1);
+    hits.push({ x: cx + arrowDx - 30, y: arrowY - 24, w: 60, h: 48, fn: () => { rotAngle = (rotAngle + 1) % 8; } });
     if (sp.photo) {
-      S.drawCenter(g, sp.photo, cx + 114, avY - 6, 0.9, 0.9);
-      hits.push({ x: cx + 92, y: avY - 28, w: 44, h: 44, fn: () => window.RC_PHOTO?.open?.() });
+      const photoX = cx + Math.round(avSize * 0.46);
+      const photoY = avY - Math.round(avHalf * 0.06);
+      S.drawCenter(g, sp.photo, photoX, photoY, 1.0, 1.0);
+      hits.push({ x: photoX - 24, y: photoY - 24, w: 48, h: 48, fn: () => window.RC_PHOTO?.open?.() });
     }
 
     if (onboardingMode) {

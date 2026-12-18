@@ -244,7 +244,8 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
     atlas = ensureAtlas(skinKey, outfit, hatMesh);
   }
   const skirtReady = !outfit.dress || Boolean(meshAtlases);
-  const key = role + '|' + seed + '|' + (atlas && skirtReady ? 'T:' + skinKey + '|' + outfitKey(outfit, hatMesh) : 'C')
+  const outSize = (opts && Number.isFinite(opts.size) && opts.size > 0) ? Math.round(opts.size) : SIZE;
+  const key = role + '|' + seed + (outSize !== SIZE ? '|sz' + outSize : '') + '|' + (atlas && skirtReady ? 'T:' + skinKey + '|' + outfitKey(outfit, hatMesh) : 'C')
     + '|' + (colors ? JSON.stringify(colors) : '') + '|' + poseKey
     + (normDir !== null ? '|d' + normDir : '')
     + (held.length ? '|h' + held.join('+') : '')
@@ -269,9 +270,9 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
     ...colors,
   };
   const cv = document.createElement('canvas');
-  cv.width = cv.height = SIZE;
+  cv.width = cv.height = outSize;
   const c = cv.getContext('2d');
-  c.scale(SIZE / SPACE, SIZE / SPACE);
+  c.scale(outSize / SPACE, outSize / SPACE);
   composer.render(c, meshes, { yaw, fit, cx: 128, cy, colors: col, atlas, meshAtlases, texMeshes: texMeshesFor(hatMesh), pose });
   cache.set(key, cv);
   return cv;
