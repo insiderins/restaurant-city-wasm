@@ -92,7 +92,15 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     window.RC_TRADE.open();
     const cv = document.getElementById('rc-trade-canvas');
     for (let i = 0; i < 30 && cv.style.display !== 'block'; i++) await wait(50);
-    await wait(400);
+    // render() belum menggambar kartu/hit sampai ensureLibs selesai; di live
+    // (CDN) itu bisa jauh >400 ms. Tunggu piksel kartu benar-benar terlihat.
+    let painted = false;
+    for (let i = 0; i < 150; i++) {
+      const d = cv.getContext('2d').getImageData(
+        Math.round(cv.width / 2), Math.round(cv.height * 0.6), 1, 1).data;
+      if (d[3] > 200 && d[0] > 180 && d[1] > 180 && d[2] > 180) { painted = true; break; }
+      await wait(100);
+    }
     const before = sim.getGourmetPoints();
     const stockBefore = window.RC_TRADE.stock().map((r) => ({ name: r.name, qty: r.qty }));
     const gpPer = window.RC_TRADE.gpPer('Tomato');
@@ -109,7 +117,7 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     await wait(120);
     const rowsAfter = window.RC_TRADE.stock().length;
     return {
-      isOpen: window.RC_TRADE.isOpen(), display: cv.style.display,
+      isOpen: window.RC_TRADE.isOpen(), display: cv.style.display, painted,
       before, after1, gpPer, stockBefore, stockAfter1,
       stock: sim.state.ingredients.Tomato, rowsAfter,
       totalGp: window.RC_TRADE.totalGp(),
@@ -130,11 +138,15 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     window.RC_TRADE.close();
     window.RC_INFO.open();
     for (let i = 0; i < 20 && document.getElementById('rc-info-canvas').style.display !== 'block'; i++) await wait(50);
-    await wait(300);
     const cv = document.getElementById('rc-info-canvas');
-    const px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
     let nonBlank = 0;
-    for (let i = 3; i < px.length; i += 4 * 997) if (px[i] > 0) nonBlank++;
+    for (let t = 0; t < 150; t++) {
+      const px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+      nonBlank = 0;
+      for (let i = 3; i < px.length; i += 4 * 997) if (px[i] > 0) nonBlank++;
+      if (nonBlank > 10) break;
+      await wait(100);
+    }
     const open1 = window.RC_INFO.isOpen();
     window.RC_INFO.close();
     await wait(60);
@@ -160,8 +172,13 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     window.RC_FOODKING.open();
     for (let i = 0; i < 20 && document.getElementById('rc-foodking-canvas').style.display !== 'block'; i++) await wait(50);
-    await wait(300);
     const cv = document.getElementById('rc-foodking-canvas');
+    let dataLen = 0;
+    for (let t = 0; t < 150; t++) {
+      dataLen = cv.toDataURL().length;
+      if (dataLen > 5000) break;
+      await wait(100);
+    }
     const sc = window.RC_FOODKING.score();
     const cells = window.RC_FOODKING.cells();
     const expFilled = cells.filter((c) => c.ready).length;
@@ -171,7 +188,7 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     return {
       isOpen: window.RC_FOODKING.isOpen(), display: cv.style.display, slots: window.RC_FOODKING.slots,
       nCells: cells.length, sc, expFilled, expGp, hasPick: typeof window.RC_FOODKING.pick === 'function',
-      dataLen: cv.toDataURL().length,
+      dataLen,
     };
   });
   ok('FoodKing: panel kanvas terbuka', fk.isOpen && fk.display === 'block' && fk.dataLen > 5000, { isOpen: fk.isOpen, display: fk.display, dataLen: fk.dataLen });
