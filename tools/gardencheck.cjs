@@ -43,6 +43,15 @@ const ok = (name, cond, extra) => { OUT.push({ name, pass: !!cond, extra }); if 
   }, [gx, gy]);
 
   let p = await at(8, 9);
+  /* Bekukan jam halaman selama urutan tanam->siram->panen. Di mesin lambat
+   * (SwiftShader + CPU tinggi) satu evaluate bisa memakan >9 s sehingga
+   * tanaman sudah melewati tahap sebelum klik berikutnya; transisi tahap
+   * tetap diuji dengan memundurkan q.t di bawah. */
+  await page.evaluate(() => {
+    window.__rcRealDateNow = Date.now;
+    const T = Date.now();
+    Date.now = () => T;
+  });
   await page.mouse.click(p.x, p.y); await page.waitForTimeout(250);
   const planted = await page.evaluate(() => ({ crop: window.RC_GARDEN.state.plots[0].c, seed: (window.RC_SCENE_TEXT || '').includes('Seed;') }));
   ok('plot: tanam', planted.crop && planted.seed, planted);
@@ -70,6 +79,9 @@ const ok = (name, cond, extra) => { OUT.push({ name, pass: !!cond, extra }); if 
     return r;
   });
   ok('plot: panen -> koin + FX', harv.coins > 0 && harv.fx && harv.clear, harv);
+  await page.evaluate(() => {
+    if (window.__rcRealDateNow) { Date.now = window.__rcRealDateNow; delete window.__rcRealDateNow; }
+  });
 
   p = await at(0, 4); await page.mouse.click(p.x, p.y); await page.waitForTimeout(300);
   const night = await page.evaluate(() => document.body.classList.contains('garden-night'));

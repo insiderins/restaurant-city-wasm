@@ -220,13 +220,23 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
   const more = await page.evaluate(() => {
     const sim = window.RC_SIM.sim;
     sim.state.coins = 5000;
+    const countClasses = () => {
+      const out = {};
+      for (const ln of (window.RC_SCENE || [])) {
+        const cls = String(ln.text || ln.cls || '').split(';')[0];
+        out[cls] = (out[cls] || 0) + 1;
+      }
+      return out;
+    };
+    const before = countClasses();
     const bought = [];
     for (const cls of ['Chair02', 'Chair03', 'WhiteTable1x1', 'WhiteTable1x1']) {
       const r = sim.buyFurniture(cls);
-      if (r.ok) bought.push(r.id);
+      if (r.ok) bought.push({ id: r.id, cls });
     }
     let placedN = 0;
-    for (const id of bought) {
+    const wanted = {};
+    for (const { id, cls } of bought) {
       const it = sim.state.inventory.find((v) => v.id === id);
       if (!it) continue;
       for (let y = 0; y < sim.state.height; y++) {
@@ -238,12 +248,22 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
         }
         if (done) break;
       }
+      if (sim.state.items.some((v) => v.id === id)) wanted[cls] = (wanted[cls] || 0) + 1;
     }
     window.RC_ROOM.rebuild();
-    return { bought: bought.length, placedN, items: sim.state.items.length, lines: (window.RC_SCENE || []).length, base: (window.RC_SCENE_BASE || []).length };
+    const after = countClasses();
+    return {
+      bought: bought.length, placedN, wanted, before, after,
+      items: sim.state.items.length, lines: (window.RC_SCENE || []).length,
+      base: (window.RC_SCENE_BASE || []).length,
+    };
   });
   await page.waitForTimeout(400);
-  ok('beli+taruh berulang ikut tergambar', more.placedN >= 3 && more.lines === more.base + more.items, more);
+  // base + items tidak lagi berlaku sejak baseDecor yang tertutup item
+  // disembunyikan; buktikan langsung tiap item baru punya baris scene.
+  const repeatedDrawn = Object.entries(more.wanted).every(([cls, n]) =>
+    (more.after[cls] || 0) - (more.before[cls] || 0) >= n);
+  ok('beli+taruh berulang ikut tergambar', more.placedN >= 3 && more.bought === 4 && repeatedDrawn, more);
 
   fs.writeFileSync('docs/gap5-furniture.png', await page.screenshot({ fullPage: false }));
   await page.evaluate(() => window.RC_FURN.close());

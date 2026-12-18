@@ -179,11 +179,13 @@ function head(t) { console.log(`\n[${t}]`); }
       // putaran supaya observasi ulang jalan bila mesin sedang lambat.
       // Saat suite menjalankan 20+ Chromium berurutan, memuat 6 library SWF bisa
       // >60 s, jadi anggaran tunggu dibuat 75 s (300 x 250 ms) bukan 30 s.
-      const list = document.querySelector('.rcg-list') || document.scrollingElement;
+      // Root IntersectionObserver adalah .rcg-body (bukan dokumen); scroll
+      // container yang salah membuat hanya kartu awal yang pernah di-queue.
+      const list = document.querySelector('.rcg-body') || document.querySelector('.rcg-list') || document.scrollingElement;
       for (let i = 0; i < 300; i++) {
         const s = G.stats();
         if (s.rendered >= 16) break;
-        if (list) list.scrollTop = (i % 2 ? 0 : 240);
+        if (list) list.scrollTop = (i * 180) % Math.max(1, list.scrollHeight - list.clientHeight + 1);
         await wait(250);
       }
       const s = G.stats();
