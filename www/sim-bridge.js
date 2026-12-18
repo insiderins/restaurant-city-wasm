@@ -175,7 +175,7 @@
   };
 
   (async () => {
-    const mod = await import('./sim.mjs');
+    const mod = await import('./sim.mjs?v=20261218a');
     Simulation = mod.Simulation;
     sim = load();
     if (!syncLooks()) {

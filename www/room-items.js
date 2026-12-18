@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   let footprintFn = null;
-  import('./sim.mjs?v=20261215c').then((m) => {
+  import('./sim.mjs?v=20261218a').then((m) => {
     footprintFn = m.footprint;
     rebuild();
   }).catch(() => {});
