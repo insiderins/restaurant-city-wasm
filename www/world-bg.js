@@ -35,27 +35,35 @@
     return { ox: (w - 1) * 40 - 20, oy: (w - 1) * 20 - 155, u: [105, 52.5], v: [100, -50], size: 2.2 };
   }
 
-  // World-space anchor coordinates (synced 1:1 with RCView / WebGL #c)
+  // World-space anchor coordinates (synced 1:1 with RCView / WebGL #c & original RC layout)
   const WORLD_ANCHORS = {
-    vendor: { x: 158, y: -102, scale: 0.56 },
-    billboard: { x: -388, y: 154, scale: 0.56 },
+    vendor: { x: 168, y: -62, scale: 0.60 },
+    billboard: { x: -392, y: 158, scale: 0.58 },
     saleSign: { x: -358, y: 238, scale: 1.15 },
-    trashBin: { x: -312, y: 120, scale: 0.54 },
+    trashBin: { x: -308, y: 122, scale: 0.50 },
+    fireHydrants: [
+      { x: 248, y: -98, scale: 0.62 },
+      { x: -508, y: 204, scale: 0.62 },
+    ],
     garden: { ox: 260, oy: -15, u: [105, 52.5], v: [100, -50], size: 2.2 },
-    flowerBeds: [
-      { id: 'flowerbed_ul', x: -295, y: 146, len: 92, wid: 26, seed: 11 },
-      { id: 'flowerbed_br', x: 468, y: 248, len: 84, wid: 26, seed: 29 },
+    grassTufts: [
+      { x: -435, y: 318, scale: 0.42 },
+      { x: -330, y: 345, scale: 0.38 },
+      { x: -210, y: 360, scale: 0.36 },
+      { x: 415, y: 268, scale: 0.40 },
+      { x: 478, y: 356, scale: 0.44 },
+      { x: 328, y: 348, scale: 0.36 },
+      { x: 542, y: 192, scale: 0.40 },
     ],
     drains: [
-      { x: -530, y: 176 },
-      { x: -30, y: -74 },
-      { x: 450, y: -314 },
+      { x: -360, y: -2 },
+      { x: 35, y: -114 },
+      { x: -520, y: 164 },
+      { x: 450, y: -321 },
     ],
     trees: [
       { id: 'tree_bl_pine', key: 'tree1', x: -575, y: 315, scale: 0.68 },
       { id: 'tree_bl_round', key: 'tree2', x: -485, y: 405, scale: 0.78 },
-      { id: 'bush_bl', key: 'greenBush', x: -395, y: 390, scale: 0.52 },
-      { id: 'bush_br', key: 'greenBush', x: 560, y: 215, scale: 0.52 },
       { id: 'tree_br_round', key: 'tree2', x: 515, y: 310, scale: 0.86 },
       { id: 'tree_br_pine', key: 'tree1', x: 455, y: 430, scale: 0.72 },
     ],
@@ -112,9 +120,11 @@
       sprites = {
         tree1: safeSprite(S, 'Tree1', 0, 1.0) || safeSprite(S, 'PineTree', 0, 1.0),
         tree2: safeSprite(S, 'Tree2', 0, 1.0),
-        greenBush: safeSprite(S, 'Bushes', 0, 1.0) || safeSprite(S, 'GreenBush', 0, 1.0),
+        grass: safeSprite(S, 'Grass', 0, 1.0),
+        fireHydrant: safeSprite(S, 'FireHydrantRoom', 0, 1.0),
         ingredientsStand: safeSprite(S, 'IngredientsStand', 0, 1.0),
         ingredientSeller: safeSprite(S, 'IngredientSeller', 0, 1.0),
+        ingredientCrate: safeSprite(S, 'game_asset:301', 0, 1.0),
         restaurantBillboard: safeSprite(S, 'RestaurantBillBoard', 0, 1.0),
         billboardGeneric: safeSprite(S, 'BillBoardGeneric01', 0, 1.0),
         becomeFanBillboard: safeSprite(S, 'BecomeFanBillboard', 0, 1.0),
@@ -578,8 +588,8 @@
 
   function drawStormDrain(ctx, toScreen, vs, wx, wy) {
     // Isometric storm drain grate aligned along the -0.5 road curb
-    const u = [22, -11];
-    const v = [14, 7];
+    const u = [18, -9];
+    const v = [10, 5];
     const p = (a, b) => toScreen(wx + a * u[0] + b * v[0], wy + a * u[1] + b * v[1]);
     const outer = [p(-1, -1), p(1, -1), p(1, 1), p(-1, 1)];
     isoPoly(ctx, outer, '#5a5d62', '#3d4045', 1.4 * vs);
@@ -732,32 +742,39 @@
         [scrBL[0] - pad, scrBL[1] + pad * 1.1],
       ], '#34373c', '#1e2024', Math.max(1.5, 2.5 * sc));
 
-      // Authentic sky-blue isometric ingredient-sale screen (BillBoardGeneric01) fitted inside bezel
-      if (sprites.billboardGeneric) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(scrTL[0], scrTL[1]);
-        ctx.lineTo(scrTR[0], scrTR[1]);
-        ctx.lineTo(scrBR[0], scrBR[1]);
-        ctx.lineTo(scrBL[0], scrBL[1]);
-        ctx.closePath();
-        ctx.clip();
-        const gen = sprites.billboardGeneric;
-        const gw = (scrR - scrL) * 1.06;
-        const gh = gw * (gen.h / gen.w);
-        ctx.drawImage(gen.cv, scrL - gw * 0.03, scrTR[1] - gh * 0.14, gw, gh);
-        ctx.restore();
-      } else {
-        isoPoly(ctx, [scrTL, scrTR, scrBR, scrBL], '#7bc4f2', '#2b5f87', 1.5 * sc);
+      // Authentic sky-blue isometric ingredient-sale screen matching original RC
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(scrTL[0], scrTL[1]);
+      ctx.lineTo(scrTR[0], scrTR[1]);
+      ctx.lineTo(scrBR[0], scrBR[1]);
+      ctx.lineTo(scrBL[0], scrBL[1]);
+      ctx.closePath();
+      const scrGrad = ctx.createLinearGradient(scrTL[0], scrTR[1], scrBR[0], scrBL[1]);
+      scrGrad.addColorStop(0, '#8dd5ff');
+      scrGrad.addColorStop(1, '#58aae8');
+      ctx.fillStyle = scrGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#245880';
+      ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+      ctx.stroke();
+      ctx.clip();
+
+      // Authentic SWF wooden ingredient crate (already isometric in SWF) + skewed Huggable text
+      const cx = (scrL + scrR) * 0.5;
+      const cy = (scrTL[1] + scrBR[1]) * 0.5;
+      if (sprites.ingredientCrate) {
+        const cr = sprites.ingredientCrate;
+        const ch = 66 * sc;
+        const cw = ch * (cr.w / Math.max(1, cr.h));
+        ctx.drawImage(cr.cv, cx - 18 * sc - cw * 0.5, cy + 2 * sc - ch * 0.5, cw, ch);
       }
 
-      // Isometric-skewed Huggable text matching screenshot 14.32.01
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.transform(1, -0.5, 0, 1, 0, 0);
+
       if (S && S.text) {
-        const cx = (scrL + scrR) * 0.5;
-        const cy = (scrTL[1] + scrBR[1]) * 0.5;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.transform(1, -0.5, 0, 1, 0, 0);
         S.text(ctx, 'Ingredient sale!', 0, -40 * sc, {
           size: Math.max(8, 17 * sc),
           color: '#ffffff',
@@ -769,55 +786,29 @@
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = Math.max(1, 1.8 * sc);
         ctx.beginPath();
-        ctx.roundRect(14 * sc, -14 * sc, 72 * sc, 20 * sc, 4 * sc);
+        ctx.roundRect(18 * sc, -13 * sc, 72 * sc, 20 * sc, 4 * sc);
         ctx.fill();
         ctx.stroke();
-        S.text(ctx, 'CLICK HERE!', 50 * sc, -4 * sc, {
+        S.text(ctx, 'CLICK HERE!', 54 * sc, -3 * sc, {
           size: Math.max(6, 10.5 * sc),
           color: '#ffffff',
           stroke: '#255211',
           strokeWidth: Math.max(1.2, 2.2 * sc),
         });
-        S.text(ctx, 'up to 50% off on cash', 0, 26 * sc, {
+        S.text(ctx, 'up to 50% off on cash', 0, 27 * sc, {
           size: Math.max(7, 13.5 * sc),
-          color: '#fff9d6',
+          color: '#ffffff',
           stroke: '#1d4d73',
           strokeWidth: Math.max(1.5, 2.8 * sc),
         });
-        S.text(ctx, 'ingredients!', 0, 43 * sc, {
+        S.text(ctx, 'ingredients!', 0, 44 * sc, {
           size: Math.max(7, 13.5 * sc),
-          color: '#fff9d6',
+          color: '#ffffff',
           stroke: '#1d4d73',
           strokeWidth: Math.max(1.5, 2.8 * sc),
         });
-        ctx.restore();
       }
-
-      // Red chef-hat ribbon badge at bottom-left corner of billboard
-      const rx = scrBL[0] + 18 * sc;
-      const ry = scrBL[1] - 10 * sc;
-      ctx.save();
-      ctx.translate(rx, ry);
-      ctx.rotate(-0.42);
-      ctx.fillStyle = '#c81d25';
-      ctx.strokeStyle = '#6e0d12';
-      ctx.lineWidth = Math.max(1.2, 2.2 * sc);
-      ctx.beginPath();
-      ctx.moveTo(-13 * sc, -13 * sc);
-      ctx.lineTo(13 * sc, -13 * sc);
-      ctx.lineTo(13 * sc, 23 * sc);
-      ctx.lineTo(0, 13 * sc);
-      ctx.lineTo(-13 * sc, 23 * sc);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(-4 * sc, -3 * sc, 3.8 * sc, 0, Math.PI * 2);
-      ctx.arc(0, -6 * sc, 4.2 * sc, 0, Math.PI * 2);
-      ctx.arc(4 * sc, -3 * sc, 3.8 * sc, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(-5.2 * sc, -1 * sc, 10.4 * sc, 4.8 * sc);
+      ctx.restore();
       ctx.restore();
     } else if (sprites.becomeFanBillboard && S) {
       ctx.save();
@@ -1313,6 +1304,19 @@
       { wy: WORLD_ANCHORS.vendor.y, draw: () => drawVendorStall(ctx, toScreen, vs) },
       { wy: WORLD_ANCHORS.billboard.y, draw: () => drawTvBillboard(ctx, toScreen, vs) },
     ];
+    for (const fh of WORLD_ANCHORS.fireHydrants) {
+      drawList.push({
+        wy: fh.y,
+        draw: () => {
+          if (!sprites.fireHydrant) return;
+          const [fx, fy] = toScreen(fh.x, fh.y);
+          const sc = fh.scale * vs;
+          const dw = sprites.fireHydrant.w * sc;
+          const dh = sprites.fireHydrant.h * sc;
+          ctx.drawImage(sprites.fireHydrant.cv, fx - dw * 0.5, fy - dh * 0.88, dw, dh);
+        },
+      });
+    }
     for (const p of PEDESTRIANS) {
       drawList.push({
         wy: -0.5 * p.x + p.lane,
@@ -1519,7 +1523,7 @@
     sg.fillRect(0, 0, W, H);
     if (window.RC_MODE === 'outdoor') return;
 
-    // Far sidewalk on opposite side of road (matching original RC street)
+    // Far sidewalk on opposite side of road with authentic running-bond brick pavers & curb
     const farSw = [
       toScreen(-2400, 956),
       toScreen(1600, -1044),
@@ -1527,6 +1531,42 @@
       toScreen(-2400, 1008),
     ];
     isoPoly(sg, farSw, '#dfadaf');
+    sg.save();
+    sg.beginPath();
+    sg.moveTo(farSw[0][0], farSw[0][1]);
+    for (let i = 1; i < farSw.length; i++) sg.lineTo(farSw[i][0], farSw[i][1]);
+    sg.closePath();
+    sg.clip();
+    const fPt = (wx, off) => toScreen(wx, -0.5 * wx + off);
+    sg.strokeStyle = 'rgba(162, 108, 108, 0.32)';
+    sg.lineWidth = Math.max(0.8, 1.1 * vs);
+    for (let r = 1; r < 3; r++) {
+      const off = -244 + r * 17;
+      const [a1, a2] = fPt(-2400, off);
+      const [b1, b2] = fPt(1600, off);
+      sg.beginPath(); sg.moveTo(a1, a2); sg.lineTo(b1, b2); sg.stroke();
+    }
+    sg.beginPath();
+    for (let r = 0; r < 3; r++) {
+      const o0 = -244 + r * 17, o1 = o0 + 17;
+      const stag = (r % 2) * 22;
+      for (let col = -56; col <= 38; col++) {
+        const bx = col * 44 + stag;
+        const [ax, ay] = fPt(bx, o0);
+        const [ex, ey] = fPt(bx + 17, o1);
+        sg.moveTo(ax, ay); sg.lineTo(ex, ey);
+      }
+    }
+    sg.stroke();
+    sg.restore();
+    // Crisp concrete curb lip on far sidewalk edge
+    const farCurb = [
+      toScreen(-2400, 1002),
+      toScreen(1600, -998),
+      toScreen(1600, -992),
+      toScreen(-2400, 1008),
+    ];
+    isoPoly(sg, farCurb, '#dcd4ce', '#9c938d', Math.max(0.8, 1.15 * vs));
 
     // Isometric road along top-left (slope -0.5, snug to sidewalk & restaurant)
     const roadPts = [
@@ -1550,17 +1590,23 @@
     sg.stroke();
     sg.restore();
 
-    // Road storm drains along curb
+    // Warm pink-tan isometric brick sidewalk strip & crisp curb edging
+    drawSidewalkAndCurb(sg, toScreen, vs);
+
+    // Road storm drains along far and near curbs
     for (const d of WORLD_ANCHORS.drains) {
       drawStormDrain(sg, toScreen, vs, d.x, d.y);
     }
 
-    // Warm pink-tan isometric brick sidewalk strip & crisp curb edging
-    drawSidewalkAndCurb(sg, toScreen, vs);
-
-    // Perimeter flower bed accents anchored in world isometric coordinates
-    for (const fb of WORLD_ANCHORS.flowerBeds) {
-      drawFlowerBed(sg, toScreen, vs, fb);
+    // Authentic SWF Grass tufts scattered on the green lawn
+    if (sprites.grass) {
+      for (const gt of WORLD_ANCHORS.grassTufts) {
+        const [gx, gy] = toScreen(gt.x, gt.y);
+        const sc = gt.scale * vs;
+        const dw = sprites.grass.w * sc;
+        const dh = sprites.grass.h * sc;
+        sg.drawImage(sprites.grass.cv, gx - dw * 0.5, gy - dh * 0.65, dw, dh);
+      }
     }
 
     // Top-right white-fenced garden bed with authentic GardenPlot sprites
