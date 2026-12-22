@@ -130,14 +130,14 @@ export function defaultChallenges(){
     {id:'ch_delivery',title:'Complete 1 Delivery',target:1,progress:0,rewardCoins:400,rewardGp:10,claimed:false,kind:'delivery'},
   ];
 }
-export function newGame(){return {version:SAVE_VERSION,name:'My Restaurant',width:8,height:8,coins:1000,points:0,gpRaw:0,level:1,popularity:20,time:0,spawn:0.5,nextId:30,open:true,outsideAreaUnlocked:false,menu:['Tomato and Basil Soup'],recipes:{'Tomato and Basil Soup':2,'Garden Salad':2},ingredients:{Tomato:3,Salad:2,Egg:2},inventory:[],items:[{id:1,name:'Bench',x:1,y:3,rotation:0},{id:2,name:'WhiteTable1x1',x:2,y:3,rotation:0},{id:3,name:'Bench',x:3,y:3,rotation:0},{id:4,name:'Chair01',x:1,y:2,rotation:0},{id:5,name:'Chair01',x:2,y:2,rotation:0},{id:6,name:'Chair01',x:3,y:2,rotation:0},{id:7,name:'Chair01',x:2,y:4,rotation:1},{id:8,name:'WhiteTable1x1',x:2,y:6,rotation:0},{id:9,name:'Chair01',x:2,y:5,rotation:0},{id:10,name:'Chair01',x:3,y:6,rotation:1},{id:11,name:'Door7',x:0,y:4,rotation:0},{id:18,name:'Stove01',x:5,y:2,rotation:0},{id:19,name:'Stove01',x:5,y:4,rotation:0}],staff:[{id:20,name:'Akira',role:'cook',energy:100,stamina:100,x:6,y:2,path:[],job:null},{id:21,name:'Agustina',role:'waiter',energy:100,stamina:100,x:4,y:3,path:[],job:null},{id:22,name:'Insider',role:'cook',energy:100,stamina:100,x:6,y:4,path:[],job:null}],customers:[],mess:[],delivery:null,served:0,missed:0,stats:{cooked:0,earned:0},floor:'FloorTile4',wall:'Wall13',skin:{...SKIN_DEFAULT},skinOwned:Object.keys(SKIN_DEFAULT).map(k=>k+':'+SKIN_DEFAULT[k]),perks:{owned:[],active:[]},challenges:defaultChallenges()};}
+export function newGame(){return {version:SAVE_VERSION,name:'My Restaurant',width:7,height:7,coins:1000,points:0,gpRaw:0,level:1,popularity:20,time:0,spawn:0.5,nextId:30,open:true,outsideAreaUnlocked:false,menu:['Tomato and Basil Soup'],recipes:{'Tomato and Basil Soup':2,'Garden Salad':2},ingredients:{Tomato:3,Salad:2,Egg:2},inventory:[],items:[{id:2,name:'WhiteTable1x1',x:2,y:2,rotation:0},{id:4,name:'Chair01',x:2,y:1,rotation:0},{id:5,name:'Chair01',x:3,y:2,rotation:1},{id:8,name:'WhiteTable1x1',x:2,y:5,rotation:0},{id:9,name:'Chair01',x:2,y:4,rotation:0},{id:10,name:'Chair01',x:3,y:5,rotation:1},{id:11,name:'Door7',x:0,y:3,rotation:0},{id:18,name:'Stove01',x:4,y:2,rotation:0}],staff:[{id:20,name:'Akira',role:'cook',energy:100,stamina:100,x:5,y:2,path:[],job:null},{id:21,name:'Agustina',role:'waiter',energy:100,stamina:100,x:3,y:3,path:[],job:null}],customers:[],mess:[],delivery:null,served:0,missed:0,stats:{cooked:0,earned:0},floor:'FloorTile4',wall:'Wall13',skin:{...SKIN_DEFAULT},skinOwned:Object.keys(SKIN_DEFAULT).map(k=>k+':'+SKIN_DEFAULT[k]),perks:{owned:[],active:[]},challenges:defaultChallenges()};}
 export class Simulation{
  constructor(state=newGame(),options={}){
   this.state=state;
-  if(!Number.isFinite(state.width)||state.width<1)state.width=8;
+  if(!Number.isFinite(state.width)||state.width<1)state.width=7;
   if(!Array.isArray(state.items))state.items=[];
   if(!state.items.some(i=>i&&isDoorItem(i.name))){const dy=Math.min(4,Math.max(2,Math.floor((state.height||8)/2)));state.items.push({id:state.nextId++,name:'Door7',x:0,y:dy,rotation:0});}
-  if(!Number.isFinite(state.height)||state.height<1)state.height=8;
+  if(!Number.isFinite(state.height)||state.height<1)state.height=7;
   if(typeof state.outsideAreaUnlocked!=='boolean')state.outsideAreaUnlocked=false;
   if(!Number.isFinite(state.coins))state.coins=0;
   if(!Number.isFinite(state.level)||state.level<1)state.level=1;
@@ -182,7 +182,7 @@ export class Simulation{
  }
  emit(type,data={}){this.events.push({type,time:this.state.time,...data});if(this.events.length>100)this.events.shift();}
  inside(x,y){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<this.state.width&&y<this.state.height;}
- get door(){const items=this.state?.items;if(Array.isArray(items)){for(let i=items.length-1;i>=0;i--){if(isDoorItem(items[i].name))return {x:items[i].x,y:items[i].y};}}return {x:0,y:4};}
+ get door(){const items=this.state?.items;if(Array.isArray(items)){for(let i=items.length-1;i>=0;i--){if(isDoorItem(items[i].name))return {x:items[i].x,y:items[i].y};}}return {x:0,y:3};}
  invalidateGrid(){this.grid=null;}
  occupancyGrid(){if(!this.grid){this.grid=new Map();for(const item of this.state.items){if(isWallItem(item.name)||isDoorItem(item.name))continue;for(const p of footprint(item)){const k=key(p.x,p.y);if(!this.grid.has(k))this.grid.set(k,new Set());this.grid.get(k).add(item.id);}}}return this.grid;}
  occupied(x,y,except=null){const ids=this.occupancyGrid().get(key(x,y));return !!ids&&(except===null||ids.size>1||!ids.has(except));}

@@ -3,7 +3,7 @@
  * Basis tile (80x40): T(gx,gy) = ((gx-gy)*40, (gx+gy)*20); tile menempati
  * T + [(0,20),(40,0),(80,20),(40,40)] dan titik tengahnya T + (40,20).
  *
- * Ukuran ruangan dinamis mengikuti level pemain (Level 1 = 8x8, naik bertahap tiap level).
+ * Ukuran ruangan dinamis mengikuti level pemain (Level 1 = 7x7, naik bertahap tiap level).
  */
 (function () {
   'use strict';
@@ -27,9 +27,9 @@
     Stove02: [123, 84],
   };
 
-  function buildSceneBase(tw = 8, th = 8) {
-    const TW = Math.max(6, Math.min(20, Math.round(Number(tw) || 8)));
-    const TH = Math.max(6, Math.min(20, Math.round(Number(th) || 8)));
+  function buildSceneBase(tw = 7, th = 7) {
+    const TW = Math.max(6, Math.min(20, Math.round(Number(tw) || 7)));
+    const TH = Math.max(6, Math.min(20, Math.round(Number(th) || 7)));
     const scene = [];
     function push(cls, x, y, depth, flip = 1, frame = null, s = 1, meta = null) {
       const obj = { cls, x, y, s, flip, depth, frame };
@@ -38,10 +38,10 @@
     }
 
     /* Layer 1 (-3000..-2600): Lantai dasar (selalu di paling belakang). */
-    const cookX0 = Math.max(4, TW - 3);
-    const cookX1 = Math.max(cookX0 + 1, TW - 1);
+    const cookX0 = Math.max(3, TW - 3);
+    const cookX1 = Math.min(TW - 1, cookX0 + 1);
     const cookY0 = 1;
-    const cookY1 = Math.min(TH - 2, 5);
+    const cookY1 = Math.min(TH - 2, 3);
     for (let gy = 0; gy < TH; gy++) {
       for (let gx = 0; gx < TW; gx++) {
         const t = T(gx, gy);
@@ -89,10 +89,7 @@
     /* Pintu utama kini berasal dari sim.state.items agar bisa dipindah/diganti di mode Decorate */
     wallDecor('WindowInside11', 'left', Math.min(TH - 1, doorGy + 2), 32, 0.94);
 
-    /* Dinding kanan: 1 bingkai penghargaan emas (AwardRatingGold) */
-    wallDecor('AwardRatingGold', 'right', Math.min(TW - 2, 2), 42, 0.94);
-
-    /* Layer 5 (>= 20): Dekor lantai menempel rapi di dinding kanan — ikut bergeser saat ruangan melebar */
+    /* Layer 5 (>= 20): Perlengkapan dasar fungsional di dinding kanan (Menu & Kotak Surat saja di awal) */
     function place(cls, gx, gy, dx = 0, dy = 0, bias = 25) {
       if (gx < 0 || gx >= TW || gy < 0 || gy >= TH) return;
       const t = T(gx, gy);
@@ -102,13 +99,9 @@
       });
     }
 
-    const menuGx = Math.max(2, TW - 4);
-    const pineEndGx = Math.max(menuGx + 1, TW - 3);
-    const mailGx = Math.max(pineEndGx + 1, TW - 2);
-    place('ElegantPine', 1, 0, 8, -4, 20);
-    if (menuGx > 3) place('ElegantPine', 3, 0, 8, -4, 20);
+    const menuGx = Math.max(2, TW - 3);
+    const mailGx = Math.max(menuGx + 1, TW - 2);
     place('indoor_asset:1870', menuGx, 0, 6, -4, 22);
-    place('ElegantPine', pineEndGx, 0, 8, -4, 20);
     place('LetterBox', mailGx, 0, 2, -2, 24);
 
     scene.sort((a, b) => a.depth - b.depth);
@@ -127,5 +120,5 @@
   }
 
   window.RC_BUILD_SCENE_BASE = buildSceneBase;
-  buildSceneBase(8, 8);
+  buildSceneBase(7, 7);
 })();
