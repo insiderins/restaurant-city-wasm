@@ -552,7 +552,7 @@
 
     // Restaurant preview centered in preview box
     const rx = pvX + pvW / 2;
-    const bw = 216 * s, bh = 104 * s;
+    const bw = 212 * s, bh = 94 * s;
     const bx0 = rx - bw / 2, by0 = horizonY - bh + 2 * s;
     g.fillStyle = '#d8b47c';
     g.strokeStyle = '#6f5a40';
@@ -576,19 +576,23 @@
     const signSpr = getSpriteCached(ext.sign);
 
     if (winSpr) {
-      S.drawFit(g, winSpr, rx - 68 * s, horizonY - 40 * s, 34 * s, 44 * s);
-      S.drawFit(g, winSpr, rx + 68 * s, horizonY - 40 * s, 34 * s, 44 * s);
+      S.drawFit(g, winSpr, rx - 68 * s, horizonY - 38 * s, 34 * s, 44 * s);
+      S.drawFit(g, winSpr, rx + 68 * s, horizonY - 38 * s, 34 * s, 44 * s);
     }
     if (doorSpr) {
-      S.drawFit(g, doorSpr, rx, horizonY - 28 * s, 58 * s, 68 * s);
+      const dScale = Math.min((60 * s) / Math.max(1, doorSpr.w), (64 * s) / Math.max(1, doorSpr.h));
+      const dw = doorSpr.w * dScale, dh = doorSpr.h * dScale;
+      g.drawImage(doorSpr.cv, rx - dw / 2, horizonY + 2 * s - dh, dw, dh);
     }
     if (roofSpr) {
-      S.drawFit(g, roofSpr, rx, horizonY - 110 * s, 246 * s, 76 * s);
+      const rScale = Math.min((238 * s) / Math.max(1, roofSpr.w), (68 * s) / Math.max(1, roofSpr.h));
+      const rw = roofSpr.w * rScale, rh = roofSpr.h * rScale;
+      g.drawImage(roofSpr.cv, rx - rw / 2, by0 + 8 * s - rh, rw, rh);
     }
 
     // Restaurant sign banner
     if (signSpr) {
-      S.drawFit(g, signSpr, rx, horizonY - 84 * s, 140 * s, 38 * s);
+      S.drawFit(g, signSpr, rx, horizonY - 76 * s, 132 * s, 30 * s);
     } else {
       g.fillStyle = '#f5d97e';
       g.strokeStyle = '#7c5321';
@@ -598,7 +602,7 @@
       g.fill();
       g.stroke();
     }
-    S.text(g, st.name || 'My Restaurant', rx, horizonY - 84 * s, {
+    S.text(g, st.name || 'My Restaurant', rx, horizonY - 76 * s, {
       size: Math.round(12 * s),
       color: '#4a2e10',
       stroke: '#fff7de',

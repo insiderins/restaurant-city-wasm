@@ -51,9 +51,76 @@
     FishTankHuge: { cls: 'indoor_asset:1141', flipMul: -1 },
     GiantTV: { cls: 'indoor_asset:1428', flipMul: -1 },
     ClawMachine: { cls: 'indoor_asset:831', flipMul: -1 },
-    InDoor10: { cls: 'DoorNorenAnimation', flipMul: 1 },
-    SpaceDoor: { cls: 'SpaceDoorAnimation', flipMul: 1 },
   };
+  const DOOR_ANIM_MAP = {
+    Door: { cls: 'indoor_asset_fla.DoorAnimation_763', frames: 39 },
+    Door2: { cls: 'indoor_asset_fla.DoorAnimation2_818', frames: 36 },
+    Door3: { cls: 'indoor_asset_fla.DarkWoodDoubleDoorsAnim_824', frames: 36 },
+    Door4: { cls: 'indoor_asset_fla.DoorAnimationMedieval_772', frames: 39 },
+    Door5: { cls: 'indoor_asset_fla.DoorGreenAnimation_780', frames: 39 },
+    Door6: { cls: 'indoor_asset_fla.DoorRedAnimation_784', frames: 39 },
+    Door7: { cls: 'indoor_asset_fla.DoorGlassAnimation_788', frames: 39 },
+    Door8: { cls: 'indoor_asset_fla.DoorBrownAnimation_792', frames: 39 },
+    Door9: { cls: 'DoorSolidGlassnAnimation', frames: 39 },
+    InDoor10: { cls: 'DoorNorenAnimation', frames: 39 },
+    DoubleGlassDoor: { cls: 'indoor_asset_fla.DoubleGlassDoorAnim_846', frames: 36 },
+    SaloonDoubleDoor: { cls: 'DoubleSaloonDoorAnim', frames: 36 },
+    GingerbreadDoubleDoors: { cls: 'GingerbreadDoubleDoorAnim', frames: 36 },
+    HalloweenDoor: { cls: 'HalloweenDoorAnimation', frames: 39 },
+    MetalDoubleDoor: { cls: 'indoor_asset_fla.MetalDoubleDoorsAnim_841', frames: 36 },
+    ShipDoor: { cls: 'indoor_asset_fla.pirateDoorAnimation_800', frames: 39 },
+    RedRetailDoubleDoors: { cls: 'indoor_asset_fla.RedRetailDoubleDoorsAnim_835', frames: 36 },
+    VdayDoor: { cls: 'indoor_asset_fla.VdayDoorsAnim_830', frames: 36 },
+    MorrocanDoorway: { cls: 'MoroccanDoorAnimation', frames: 39 },
+    SpaceDoor: { cls: 'SpaceDoorAnimation', frames: 39 },
+  };
+  const doorAnims = new Map(); // doorId -> { start, frames, fps, frame }
+  let doorAnimRaf = 0;
+
+  function stepDoorAnims() {
+    doorAnimRaf = 0;
+    if (!doorAnims.size) return;
+    const now = performance.now();
+    let changed = false;
+    for (const [id, st] of doorAnims) {
+      const f = Math.floor(((now - st.start) / 1000) * st.fps);
+      if (f >= st.frames) {
+        doorAnims.delete(id);
+        changed = true;
+      } else if (f !== st.frame) {
+        st.frame = f;
+        changed = true;
+      }
+    }
+    if (changed) rebuild();
+    if (doorAnims.size) doorAnimRaf = requestAnimationFrame(stepDoorAnims);
+  }
+
+  function triggerDoorAnim(doorId = null) {
+    const list = items();
+    let target = doorId != null ? list.find((i) => i && i.id === doorId && isDoorClass(i.name)) : null;
+    if (!target) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i] && isDoorClass(list[i].name)) { target = list[i]; break; }
+      }
+    }
+    if (!target) return false;
+    const info = DOOR_ANIM_MAP[target.name];
+    if (!info) return false;
+    const now = performance.now();
+    const cur = doorAnims.get(target.id);
+    // Jika pintu sedang terbuka lebar/menutup, tahan sebentar di puncak terbuka agar tidak patah
+    if (cur && cur.frame > 10 && cur.frame < info.frames - 4) {
+      const holdFrame = Math.min(cur.frame, Math.floor(info.frames * 0.45));
+      cur.start = now - (holdFrame / cur.fps) * 1000;
+      cur.frame = holdFrame;
+    } else if (!cur) {
+      doorAnims.set(target.id, { start: now, frames: info.frames, fps: 28, frame: 1 });
+      rebuild();
+    }
+    if (!doorAnimRaf) doorAnimRaf = requestAnimationFrame(stepDoorAnims);
+    return true;
+  }
   const FIREPLACE_BODY = {
     ClassicFireplace: 'indoor_asset:794',
     ClassicWhiteFireplace: 'indoor_asset:810',
@@ -196,16 +263,19 @@
     const t = { x: (ax - ay) * 40, y: (ax + ay) * 20 };
 
     if (isWallItemClass(it.name)) {
-      const anim = ANIM_PROP_MAP[it.name];
+      const doorInfo = DOOR_ANIM_MAP[it.name] || null;
+      const anim = doorInfo ? null : ANIM_PROP_MAP[it.name];
       const fpBody = FIREPLACE_BODY[it.name];
-      const renderCls = fpBody || (anim ? anim.cls : it.name);
+      const renderCls = fpBody || (doorInfo ? doorInfo.cls : (anim ? anim.cls : it.name));
       const flipMul = anim ? anim.flipMul : 1;
       let side = (rot === 1 || rot === 2) ? 'right' : 'left';
       if (it.x === 0 && it.y !== 0) side = 'left';
       else if (it.y === 0 && it.x !== 0) side = 'right';
       const flip = (side === 'left' ? 1 : -1) * flipMul;
-      const frame = anim ? null : 0;
-      const [x0, , x1, y1] = boundsOf(renderCls, frame === null ? 0 : frame);
+      const activeDoor = doorInfo ? doorAnims.get(it.id) : null;
+      const frame = doorInfo ? (activeDoor ? activeDoor.frame : 0) : (anim ? null : 0);
+      // Selalu ukur bounds dari frame 0 (pintu tertutup) agar posisi tidak bergeser saat daun pintu berayun
+      const [x0, , x1, y1] = boundsOf(renderCls, 0);
       const cx = (x0 + x1) / 2;
       const x = (side === 'left' ? t.x + 20 : t.x + 60) - flip * cx;
       const up = isDoorClass(it.name) ? 0 : (fpBody ? 2 : 28);
@@ -373,6 +443,8 @@
   window.RC_ROOM = {
     rebuild,
     stats,
+    triggerDoorAnim,
+    doorAnimActive: () => doorAnims.size > 0,
     get items() { return items(); },
   };
   Object.defineProperty(window, '__roomStats', { get: stats, configurable: true });

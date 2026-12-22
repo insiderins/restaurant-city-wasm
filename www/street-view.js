@@ -77,12 +77,29 @@
   window.addEventListener('resize', resize);
   resize();
 
+  const CLEAN_SPRITE_KEY = {
+    GoodRoof: 'outdoor_asset:283',
+    CrapRoof: 'outdoor_asset:28',
+    CupcakeRoof: 'outdoor_asset:32',
+    NestRoof: 'outdoor_asset:574',
+    SpookyRoof: 'outdoor_asset:698',
+    SaloonRoof: 'outdoor_asset:644',
+    EgyptianRoof: 'outdoor_asset:274',
+  };
+  const DEFAULT_EXTERIOR = {
+    roof: 'GoodRoof',
+    door: 'Door01',
+    window: 'Window01',
+    sign: 'Sign01',
+  };
+
   function getExteriorSprite(cls) {
     if (!cls || !window.RC_SWF) return null;
-    if (extSpriteCache.has(cls)) return extSpriteCache.get(cls);
-    const spr = window.RC_SWF.sprite(cls, 0, 1.0);
+    const key = CLEAN_SPRITE_KEY[cls] || cls;
+    if (extSpriteCache.has(key)) return extSpriteCache.get(key);
+    const spr = window.RC_SWF.sprite(key, 0, 1.0);
     const valid = (spr && spr.cv && spr.w > 0 && spr.h > 0) ? spr : null;
-    extSpriteCache.set(cls, valid);
+    extSpriteCache.set(key, valid);
     return valid;
   }
 
@@ -112,10 +129,11 @@
       myRest: S.sprite('game_asset:1216', 0, 0.55),
       randStreet: S.sprite('game_asset:597', 0, 0.95),
       gourmetStreet: S.sprite('game_asset:501', 0, 0.95),
-      customiseBtn: S.sprite('ButtonOutside', 0, 0.95)
-        || S.sprite('ButtonRedecorate', 0, 0.95)
+      // Gunakan sub-sprite bersih (game_asset:582 & game_asset:501) tanpa kotak hitam/latar kotor
+      customiseBtn: S.sprite('game_asset:582', 0, 0.95)
+        || S.sprite('game_asset:605', 0, 0.95)
         || S.sprite('CustomiseBuildingScene', 0, 0.45),
-      themeBtn: S.sprite('ButtonGourmetStreet', 0, 0.9) || S.sprite('game_asset:501', 0, 0.9),
+      themeBtn: S.sprite('game_asset:501', 0, 0.95),
       photo: S.sprite('game_asset:588', 0, 0.95),
       arrowL: S.sprite('Arrow', 0, 1.0),
       arrowR: S.sprite('ArrowRight', 0, 1.0),
@@ -223,34 +241,45 @@
       }
       g.restore();
 
-      // Apply player's customized exterior (roof, door, windows, sign) with clean fallbacks
+      // Apply player's customized exterior (roof, door, windows, sign) matching Customize Exterior defaults
+      const ownExt = { ...DEFAULT_EXTERIOR, ...ext };
       const winSpr = isOwn
-        ? (getExteriorSprite(ext.window) || sp.win2)
+        ? (getExteriorSprite(ownExt.window) || sp.win1)
         : sp.win1;
       const doorSpr = isOwn
-        ? (getExteriorSprite(ext.door) || sp.door)
+        ? (getExteriorSprite(ownExt.door) || sp.door)
         : sp.door;
       const rSpr = isOwn
-        ? (getExteriorSprite(ext.roof) || sp.roofs[data.roof])
+        ? (getExteriorSprite(ownExt.roof) || sp.roofs[data.roof])
         : sp.roofs[data.roof];
-      const signSpr = isOwn ? getExteriorSprite(ext.sign) : null;
+      const signSpr = isOwn ? getExteriorSprite(ownExt.sign) : null;
 
       if (winSpr) {
-        S.drawFit(g, winSpr, x - 64, horizonY - 40, 32, 42);
-        S.drawFit(g, winSpr, x + 64, horizonY - 40, 32, 42);
+        S.drawFit(g, winSpr, x - 64, horizonY - 38, 34, 44);
+        S.drawFit(g, winSpr, x + 64, horizonY - 38, 34, 44);
       }
-      if (doorSpr) S.drawFit(g, doorSpr, x, horizonY - 26, 56, 68);
-      if (rSpr) S.drawFit(g, rSpr, x, horizonY - 108, 232, 72);
+      if (doorSpr) {
+        // Anchor dasar pintu pas di atas trotoar (horizonY + 2)
+        const dScale = Math.min(58 / Math.max(1, doorSpr.w), 64 / Math.max(1, doorSpr.h));
+        const dw = doorSpr.w * dScale, dh = doorSpr.h * dScale;
+        g.drawImage(doorSpr.cv, x - dw / 2, horizonY + 2 - dh, dw, dh);
+      }
+      if (rSpr) {
+        // Anchor dasar atap pas di tepi atas fasad (by0 + 6) agar atap tinggi tidak mengambang/menutupi sign
+        const rScale = Math.min(236 / Math.max(1, rSpr.w), 88 / Math.max(1, rSpr.h));
+        const rw = rSpr.w * rScale, rh = rSpr.h * rScale;
+        g.drawImage(rSpr.cv, x - rw / 2, by0 + 8 - rh, rw, rh);
+      }
 
-      // Restaurant sign on building facade
+      // Restaurant sign on building facade (rapi di bawah cucuran atap, di atas pintu)
       if (signSpr) {
-        S.drawFit(g, signSpr, x, horizonY - 84, 136, 36);
-        S.text(g, data.rest, x, horizonY - 84, {
+        S.drawFit(g, signSpr, x, horizonY - 82, 134, 32);
+        S.text(g, data.rest, x, horizonY - 82, {
           size: 12,
           color: '#4a2e10',
           stroke: '#fff7de',
           strokeWidth: 2,
-          maxWidth: 114,
+          maxWidth: 112,
         });
       } else {
         g.save();
@@ -294,7 +323,7 @@
       g.restore();
       if (av?.sprite) {
         const fr = av.sprite('waiter', seed);
-        if (fr) g.drawImage(fr, 22, 6, 84, 68, x - 24, 26, 48, 48);
+        if (fr) g.drawImage(fr, 26, 24, 76, 62, x - 24, 26, 48, 48);
       }
       if (sp.levelIcon) S.drawCenter(g, sp.levelIcon, x + 36, 68, 0.72, 0.72);
       S.text(g, String(data.level), x + 56, 68, { size: 14 });
@@ -327,7 +356,7 @@
       for (const wk of walkers) {
         const wx = ((wk.base + wk.dir * tWalk * 0.12 + 1) % 1) * W;
         const fr = (typeof av.posed === 'function'
-          ? av.posed(wk.role, wk.seed, 'walk', walkPhase, wk.dir > 0 ? 2 : 6)
+          ? av.posed(wk.role, wk.seed, 'walk', walkPhase, wk.dir > 0 ? 4 : 0)
           : null) || av.sprite(wk.role, wk.seed);
         if (fr) {
           g.save();
@@ -471,7 +500,7 @@
 
       if (av?.sprite) {
         const fr = av.sprite('waiter', i + 2);
-        if (fr) g.drawImage(fr, 22, 6, 84, 68, fx - 21 * scale, cardTop + 37 * scale, 42 * scale, 42 * scale);
+        if (fr) g.drawImage(fr, 26, 24, 76, 62, fx - 21 * scale, cardTop + 37 * scale, 42 * scale, 42 * scale);
       }
 
       if (sp.levelIcon) S.drawCenter(g, sp.levelIcon, fx + 20 * scale, cardTop + 76 * scale, scale * 0.55, scale * 0.55);

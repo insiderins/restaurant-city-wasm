@@ -218,22 +218,57 @@
   /* ------------------------------------------------- state per aktor (id) */
   // key = 'c:<id>' untuk pelanggan, 's:<id>' untuk staff (id bisa bentrok)
   const states = new Map();
+  const exitingActors = new Map(); // key -> { id, role, s, outX, outY, elapsed, maxTime }
   let stamp = 0;
 
-  function stateOf(key, a) {
+  function getDoorInfo(itemsById) {
+    let door = null;
+    if (itemsById) {
+      for (const it of itemsById.values()) {
+        if (it && it.name && !/outdoor/i.test(it.name) && /door/i.test(it.name)) door = it;
+      }
+    }
+    const dx = door ? door.x : 0;
+    const dy = door ? door.y : 4;
+    const rightWall = (dy === 0 && dx !== 0);
+    return {
+      id: door ? door.id : null,
+      x: dx,
+      y: dy,
+      outX: rightWall ? dx : dx - 1.35,
+      outY: rightWall ? dy - 1.35 : dy,
+    };
+  }
+
+  function stateOf(key, a, doorInfo) {
     let s = states.get(key);
     if (!s) {
-      const ix = Number.isFinite(a.x) ? a.x : 0;
-      const iy = Number.isFinite(a.y) ? a.y : 0;
+      let ix = Number.isFinite(a.x) ? a.x : 0;
+      let iy = Number.isFinite(a.y) ? a.y : 0;
+      let enteringDoor = false;
+      let initFaceDir = 2;
+      if (a.role === 'customer' && a.status === 'enter' && doorInfo
+          && Math.hypot(ix - doorInfo.x, iy - doorInfo.y) <= 1.5) {
+        ix = doorInfo.outX;
+        iy = doorInfo.outY;
+        enteringDoor = true;
+        initFaceDir = isoDir(doorInfo.x - ix, doorInfo.y - iy, 2);
+        window.RC_ROOM?.triggerDoorAnim?.(doorInfo.id);
+      }
       s = {
         rx: ix, ry: iy,         // posisi render (grid)
-        tx: ix, ty: iy,         // target terakhir
-        speed: 0,               // grid/detik (diukur dari render, bukan target)
+        tx: Number.isFinite(a.x) ? a.x : ix,
+        ty: Number.isFinite(a.y) ? a.y : iy,
+        speed: enteringDoor ? 1.8 : 0,
         phase: 0,               // fase langkah (menumpuk dari jarak)
         t: 0,                   // waktu hidup (detik) untuk idle/eat
         dir: 1,                 // 1 = hadap kanan, -1 = kiri
-        faceDir: 2,             // 0..7 arah isometris asli
-        mode: 'idle',
+        faceDir: initFaceDir,   // 0..7 arah isometris asli
+        mode: enteringDoor ? 'walk' : 'idle',
+        lastStatus: a.status || '',
+        id: a.id,
+        role: a.role,
+        enteringDoor,
         seen: stamp,
       };
       states.set(key, s);
@@ -244,6 +279,7 @@
   function update(s, a, dt, itemsById, liveMap) {
     s.seen = stamp;
     s.t += dt;
+    s.lastStatus = a.status || s.lastStatus;
 
     const live = a._live;
     const seated = a.role === 'customer' && live && (a.status === 'waiting' || a.status === 'ready' || a.status === 'eating');
@@ -495,11 +531,60 @@
       if (Array.isArray(stAll?.items)) for (const it of stAll.items) itemsById.set(it.id, it);
     } catch { /* abaikan */ }
 
+    const doorInfo = getDoorInfo(itemsById);
     stamp++;
     // 1) update semua state, lalu 2) urutkan pakai POSISI RENDER
     for (const a of list) {
       a._live = live.get(a._key) || null;
-      a._s = update(stateOf(a._key, a), a, dt, itemsById, live);
+      a._s = update(stateOf(a._key, a, doorInfo), a, dt, itemsById, live);
+    }
+    // Deteksi pelanggan yang baru keluar lewat pintu -> pindahkan ke exitingActors agar berjalan mulus ke trotoar
+    for (const [key, s] of states) {
+      if (s.seen === stamp - 1 && key.startsWith('c:') && s.lastStatus === 'leave' && !exitingActors.has(key)) {
+        exitingActors.set(key, {
+          id: s.id,
+          role: 'customer',
+          _key: key,
+          status: 'exiting',
+          s,
+          outX: doorInfo.outX,
+          outY: doorInfo.outY,
+          elapsed: 0,
+          maxTime: 0.95,
+        });
+        window.RC_ROOM?.triggerDoorAnim?.(doorInfo.id);
+        states.delete(key);
+        sitPos.delete(key);
+      }
+    }
+    // Update & gabungkan exitingActors ke daftar render agar depth-sort menyatu
+    for (const [key, ex] of exitingActors) {
+      ex.elapsed += dt;
+      if (ex.elapsed >= ex.maxTime) {
+        exitingActors.delete(key);
+        continue;
+      }
+      const s = ex.s;
+      const kLerp = 1 - Math.exp(-LERP * 0.78 * dt);
+      const px = s.rx, py = s.ry;
+      s.rx += (ex.outX - s.rx) * kLerp;
+      s.ry += (ex.outY - s.ry) * kLerp;
+      const dx = s.rx - px, dy = s.ry - py;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 1e-4) faceToward(s, dx, dy);
+      s.mode = 'walk';
+      s.speed = dt > 0 ? dist / dt : 1.5;
+      s.phase += dist * CADENCE * PHASE0;
+      s.t += dt;
+      list.push({
+        id: ex.id,
+        role: 'customer',
+        status: 'exiting',
+        _key: key,
+        _live: null,
+        _s: s,
+        _exitAlpha: Math.max(0, 1 - Math.max(0, (ex.elapsed - 0.42) / 0.50)),
+      });
     }
     drawFloorMess(snap);
     list.sort((a, b) => (a._s.rx + a._s.ry) - (b._s.rx + b._s.ry));
@@ -514,26 +599,11 @@
       const po = pose(st, k, h);
       const fx = p.x, fy = p.y - po.bobY;
 
-      const isSpawning = a.role === 'customer' && st.t < 0.6;
-      const spawnProg = isSpawning ? Math.max(0, Math.min(1, st.t / 0.6)) : 1;
-      if (isSpawning) {
-        ctx.save();
-        const ringR = (8 + 20 * spawnProg) * k;
-        ctx.globalAlpha = (1 - spawnProg) * 0.5;
-        ctx.strokeStyle = '#fff8e1';
-        ctx.lineWidth = Math.max(1.2, (2.6 - 1.4 * spawnProg) * k);
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, ringR, ringR * 0.48, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.globalAlpha = (1 - spawnProg) * 0.28;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, ringR * 0.72, ringR * 0.34, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
+      const isSpawning = a.role === 'customer' && a.status !== 'exiting' && st.t < 0.4;
+      const spawnProg = isSpawning ? Math.max(0, Math.min(1, st.t / 0.4)) : 1;
+      const actorAlpha = a._exitAlpha != null ? a._exitAlpha : (isSpawning ? (0.18 + 0.82 * spawnProg) : 1);
 
-      shadow(p.x, p.y, k * 1.15, po.shadow * spawnProg);
+      shadow(p.x, p.y, k * 1.15, po.shadow * actorAlpha);
 
       let drew = false;
       if (av && av.composer) {
@@ -554,7 +624,7 @@
           const sprite = posedSprite || av.sprite(a.role, seed);
           if (sprite) {
             ctx.save();
-            if (isSpawning) ctx.globalAlpha = 0.2 + 0.8 * spawnProg;
+            if (actorAlpha < 0.999) ctx.globalAlpha = actorAlpha;
             ctx.translate(fx, fy);
             // Sprite berpose sudah memuat arah asli; mirror hanya untuk fallback statis.
             if (!posedSprite && st.dir < 0) ctx.scale(-1, 1);

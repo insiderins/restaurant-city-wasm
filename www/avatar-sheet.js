@@ -252,7 +252,7 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
     + (look ? '|L' + JSON.stringify(look) : '');
   const hit = cache.get(key);
   if (hit) return hit;
-  if (lazy) { if (spent >= 2) return null; spent++; }   // anggaran build per frame layar
+  if (lazy) { if (spent >= 6) return null; spent++; }   // anggaran build per frame layar
   // composer.extent() hanya dari mesh inti; topi/held lebih tinggi, jadi hitung
   // span sendiri lalu turunkan fit + cy supaya avatar utuh dalam 0..256.
   const e = composer.extent();
@@ -350,7 +350,7 @@ function posed(role, seed = 0, mode = 'walk', phase = 0, dir = 0) {
   }
   const pose = poseFor(mode, i, n);
   return sprite(role, seed, undefined, pose, mode + i, true, { dir: d, held })
-    || sprite(role, seed);
+    || sprite(role, seed, undefined, null, '', false, { dir: d, held });
 }
 
 // ---- animasi asli (port dari bundle) --------------------------------------

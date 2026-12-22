@@ -99,9 +99,10 @@ export class AvatarComposer {
       const vy = v[1] + (off ? off.y : 0);
       const vz = v[2] + (off ? off.z : 0);
       const rx = vx * ca - vy * sa;   // yaw mengelilingi sumbu Z (tinggi)
+      const ry = vx * sa + vy * ca;   // kedalaman kamera (-Y = depan, +Y = belakang)
       P[i * 3] = cx + (rx - e.cx) * k;
       P[i * 3 + 1] = baseY - (vz - e.z0) * k;
-      P[i * 3 + 2] = vz;
+      P[i * 3 + 2] = -ry + vz * 0.35;
       UV[i * 2] = v[6] * ATLAS;
       UV[i * 2 + 1] = (1 - v[7]) * ATLAS;
     }
@@ -153,10 +154,11 @@ export class AvatarComposer {
         const y1 = vy * cs + dz * sn;          // + = maju (arah -Y, ke kamera)
         const z1 = pz - vy * sn + dz * cs;
         const rx = vx * ca - y1 * sa;
+        const ry = vx * sa + y1 * ca;
         const o = t * 3 + j;
         P[o * 3] = cx + (rx - e.cx) * k;
         P[o * 3 + 1] = baseY - (z1 - e.z0) * k;
-        P[o * 3 + 2] = z1;
+        P[o * 3 + 2] = -ry + z1 * 0.35;
         UV[o * 2] = v[6] * ATLAS;
         UV[o * 2 + 1] = (1 - v[7]) * ATLAS;
         idx[o] = o;

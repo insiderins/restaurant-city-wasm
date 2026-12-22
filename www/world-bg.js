@@ -37,10 +37,10 @@
 
   // World-space anchor coordinates (synced 1:1 with RCView / WebGL #c)
   const WORLD_ANCHORS = {
-    vendor: { x: 132, y: -14, scale: 0.54 },
-    billboard: { x: -440, y: 184, scale: 0.62 },
+    vendor: { x: 158, y: -102, scale: 0.56 },
+    billboard: { x: -388, y: 154, scale: 0.56 },
     saleSign: { x: -358, y: 238, scale: 1.15 },
-    trashBin: { x: 18, y: -54, scale: 0.54 },
+    trashBin: { x: -312, y: 120, scale: 0.54 },
     garden: { ox: 260, oy: -15, u: [105, 52.5], v: [100, -50], size: 2.2 },
     flowerBeds: [
       { id: 'flowerbed_ul', x: -295, y: 146, len: 92, wid: 26, seed: 11 },
