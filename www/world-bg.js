@@ -1353,6 +1353,8 @@
     //    agar saat pintu terbuka tembus melihat jalan/trotoar & pejalan kaki di luar).
     const st = window.RC_SIM?.sim?.state;
     const items = Array.isArray(st?.items) ? st.items : [];
+    const wallCls = (st && (st.skin?.wall || st.wall)) || 'Wall2';
+    const isWall2 = (wallCls === 'Wall2');
     const wallSpr = getActiveWallSprite();
     for (const it of items) {
       if (!it || !it.name || /outdoor/i.test(it.name) || !/door/i.test(it.name)) continue;
@@ -1371,7 +1373,10 @@
         ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
         ctx.closePath();
         ctx.clip();
-        if (wallSpr) {
+        if (isWall2) {
+          ctx.fillStyle = '#f7f7f5';
+          ctx.fill();
+        } else if (wallSpr) {
           const [sx, sy] = toScreen(tx, ty + WALL_TOP_Y);
           ctx.drawImage(wallSpr.cv, sx, sy, wallSpr.w * vs, wallSpr.h * vs);
         } else {
@@ -1387,7 +1392,10 @@
         ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
         ctx.closePath();
         ctx.clip();
-        if (wallSpr) {
+        if (isWall2) {
+          ctx.fillStyle = '#f7f7f5';
+          ctx.fill();
+        } else if (wallSpr) {
           const [sx, sy] = toScreen(tx + 80, ty + WALL_TOP_Y);
           ctx.translate(sx, sy);
           ctx.scale(-1, 1);

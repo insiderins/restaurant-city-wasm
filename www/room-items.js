@@ -377,9 +377,18 @@
         const k = `${o.gx},${o.gy}`;
         if (o.isWallDecor ? occupiedWallTiles.has(k) : occupiedFloorTiles.has(k)) continue;
       }
+      // Wall2 (White Walls) memiliki ketebalan 3D bawaan di SWF (bounds [-9,-101..40,40])
+      // dibanding wallpaper datar standar ([0,-96.6..40,40.3]). Kompensasi offset (-9, -4.4)
+      // agar bidang dinding putihnya sejajar 1:1 dengan grid & outline 3D tanpa tampak dobel.
+      let ox = o.x;
+      let oy = o.y;
+      if (o.wallTile && o.cls === 'Wall2') {
+        ox += (o.flip === -1 ? 9 : -9);
+        oy -= 4.4;
+      }
       const ln = {
-        cls: o.cls, x: o.x, y: o.y, s: o.s, flip: o.flip, frame: o.frame, depth: o.depth,
-        text: `${o.cls};${num(o.x)};${num(o.y)};${o.s};${o.flip}` +
+        cls: o.cls, x: ox, y: oy, s: o.s, flip: o.flip, frame: o.frame, depth: o.depth,
+        text: `${o.cls};${num(ox)};${num(oy)};${o.s};${o.flip}` +
           (o.frame === null || o.frame === undefined ? '' : ';' + o.frame),
       };
       if (o.depth >= 20 && Number.isFinite(o.gx) && Number.isFinite(o.gy)) {
