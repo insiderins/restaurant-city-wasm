@@ -60,11 +60,11 @@
     const WALL_H = 137;
     for (let gy = 0; gy < TH; gy++) {
       const t = T(0, gy);
-      push('Wall13', t.x, t.y + WALL_DY, -2000 + gy * 10, 1, 0);
+      push('Wall13', t.x, t.y + WALL_DY, -2000 + gy * 10, 1, 0, 1, { wallTile: true, wallSide: 'left', gx: 0, gy });
     }
     for (let gx = 0; gx < TW; gx++) {
       const t = T(gx, 0);
-      push('Wall13', t.x + 80, t.y + WALL_DY, -2000 + gx * 10, -1, 0);
+      push('Wall13', t.x + 80, t.y + WALL_DY, -2000 + gx * 10, -1, 0, 1, { wallTile: true, wallSide: 'right', gx, gy: 0 });
     }
 
     /* Layer 3 (-1000..-600): Dekor dinding (selalu di atas dinding, di belakang karpet & furnitur). */

@@ -1323,6 +1323,121 @@
     for (const item of drawList) item.draw();
   }
 
+  // ---- White 3D Isometric Wall Thickness Cap & Doorway Upper Lintel ----
+  const wallSpriteCache = new Map();
+  function getActiveWallSprite() {
+    const st = window.RC_SIM?.sim?.state;
+    const cls = (st && (st.skin?.wall || st.wall)) || 'Wall13';
+    if (wallSpriteCache.has(cls)) return wallSpriteCache.get(cls);
+    const S = window.RC_SWF;
+    if (!S || typeof S.sprite !== 'function') return null;
+    const spr = S.sprite(cls, 0, 1.0);
+    if (spr && spr.cv && spr.w > 0 && spr.h > 0) {
+      wallSpriteCache.set(cls, spr);
+      return spr;
+    }
+    return null;
+  }
+
+  function drawWallThicknessAndDoorLintels(ctx, toScreen, vs) {
+    const { w: TW, h: TH } = getRoomDims();
+    const WALL_TOP_Y = -117;
+    const THK_X = 9.5;
+    const THK_Y = 4.75;
+
+    // 1) Gambar lintel dinding atas tepat di atas kusen pintu (karena tile Wall di belakang pintu dilubangi
+    //    agar saat pintu terbuka tembus melihat jalan/trotoar & pejalan kaki di luar).
+    const st = window.RC_SIM?.sim?.state;
+    const items = Array.isArray(st?.items) ? st.items : [];
+    const wallSpr = getActiveWallSprite();
+    for (const it of items) {
+      if (!it || !it.name || /outdoor/i.test(it.name) || !/door/i.test(it.name)) continue;
+      const rightWall = (it.y === 0 && it.x !== 0);
+      const tx = (it.x - it.y) * 40;
+      const ty = (it.x + it.y) * 20;
+      const lintelH = 26; // strip dinding di atas bingkai pintu (Wall tinggi 117, bingkai pintu ~94)
+      ctx.save();
+      ctx.beginPath();
+      if (!rightWall) {
+        // Dinding kiri: dari (tx+40, ty-117) ke (tx, ty-97)
+        const p0 = toScreen(tx + 40, ty + WALL_TOP_Y);
+        const p1 = toScreen(tx, ty + WALL_TOP_Y + 20);
+        const p2 = toScreen(tx, ty + WALL_TOP_Y + 20 + lintelH);
+        const p3 = toScreen(tx + 40, ty + WALL_TOP_Y + lintelH);
+        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
+        ctx.closePath();
+        ctx.clip();
+        if (wallSpr) {
+          const [sx, sy] = toScreen(tx, ty + WALL_TOP_Y);
+          ctx.drawImage(wallSpr.cv, sx, sy, wallSpr.w * vs, wallSpr.h * vs);
+        } else {
+          ctx.fillStyle = '#8b5e34';
+          ctx.fill();
+        }
+      } else {
+        // Dinding kanan: dari (tx+40, ty-117) ke (tx+80, ty-97)
+        const p0 = toScreen(tx + 40, ty + WALL_TOP_Y);
+        const p1 = toScreen(tx + 80, ty + WALL_TOP_Y + 20);
+        const p2 = toScreen(tx + 80, ty + WALL_TOP_Y + 20 + lintelH);
+        const p3 = toScreen(tx + 40, ty + WALL_TOP_Y + lintelH);
+        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
+        ctx.closePath();
+        ctx.clip();
+        if (wallSpr) {
+          const [sx, sy] = toScreen(tx + 80, ty + WALL_TOP_Y);
+          ctx.translate(sx, sy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(wallSpr.cv, 0, 0, wallSpr.w * vs, wallSpr.h * vs);
+        } else {
+          ctx.fillStyle = '#8b5e34';
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 2) Outline / ketebalan tembok 3D putih isometrik (top cap + front end-caps seperti RC original)
+    const backInTop = toScreen(40, WALL_TOP_Y);
+    const backOutTop = toScreen(40, WALL_TOP_Y - THK_Y * 2);
+
+    const flX = 40 - TH * 40;
+    const flY = TH * 20;
+    const flInTop = toScreen(flX, flY + WALL_TOP_Y);
+    const flOutTop = toScreen(flX - THK_X, flY + WALL_TOP_Y - THK_Y);
+    const flInBot = toScreen(flX, flY);
+    const flOutBot = toScreen(flX - THK_X, flY - THK_Y);
+
+    const frX = 40 + TW * 40;
+    const frY = TW * 20;
+    const frInTop = toScreen(frX, frY + WALL_TOP_Y);
+    const frOutTop = toScreen(frX + THK_X, frY + WALL_TOP_Y - THK_Y);
+    const frInBot = toScreen(frX, frY);
+    const frOutBot = toScreen(frX + THK_X, frY - THK_Y);
+
+    const lw = Math.max(1, 1.45 * vs);
+    const edgeCol = '#8a857d';
+
+    // End-cap vertikal kiri depan (sisi terpotong tembok kiri)
+    isoPoly(ctx, [flInTop, flOutTop, flOutBot, flInBot], '#e8e6e1', edgeCol, lw);
+    // End-cap vertikal kanan depan (sisi terpotong tembok kanan)
+    isoPoly(ctx, [frInTop, frOutTop, frOutBot, frInBot], '#dbd8d1', edgeCol, lw);
+    // Top cap putih tembok kiri
+    isoPoly(ctx, [backInTop, flInTop, flOutTop, backOutTop], '#f8f8f5', edgeCol, lw);
+    // Top cap putih tembok kanan
+    isoPoly(ctx, [backInTop, backOutTop, frOutTop, frInTop], '#f8f8f5', edgeCol, lw);
+
+    // Highlight tipis di tepi atas dalam supaya menyatu tajam dengan wallpaper
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = Math.max(1, 1.2 * vs);
+    ctx.beginPath();
+    ctx.moveTo(flInTop[0], flInTop[1]);
+    ctx.lineTo(backInTop[0], backInTop[1]);
+    ctx.lineTo(frInTop[0], frInTop[1]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // ---- Ambient Floating Leaves & Pollen Motes near lawn/trees ----
   const AMBIENT_MOTES = [
     // Bottom-left lawn & tree cluster
@@ -1502,6 +1617,7 @@
     if (window.RC_MODE !== 'outdoor') {
       g.setTransform(DPR, 0, 0, DPR, 0, 0);
       updateAndDrawPedestrians(g, toScreen, vs, ts);
+      drawWallThicknessAndDoorLintels(g, toScreen, vs);
       updateAndDrawMotes(g, toScreen, vs, ts);
     }
   }

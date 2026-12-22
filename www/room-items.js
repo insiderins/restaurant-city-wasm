@@ -354,10 +354,16 @@
 
     const occupiedWallTiles = new Set();
     const occupiedFloorTiles = new Set();
+    const doorCutoutTiles = new Set();
     for (const it of playerItems) {
       if (!it || !it.name) continue;
       const targetSet = isWallItemClass(it.name) ? occupiedWallTiles : occupiedFloorTiles;
-      for (const c of cellsOf(it)) targetSet.add(`${c.x},${c.y}`);
+      const isDoor = isDoorClass(it.name);
+      for (const c of cellsOf(it)) {
+        const k = `${c.x},${c.y}`;
+        targetSet.add(k);
+        if (isDoor) doorCutoutTiles.add(k);
+      }
     }
 
     const base = R.RC_SCENE_BASE || [];
@@ -365,6 +371,8 @@
     const standing = [];
     for (const o of base) {
       if (hasCustomEntryDoor && o.cls === 'indoor_asset:960') continue;
+      // Lubangi dinding tepat di belakang pintu agar saat pintu terbuka tembus melihat jalan & trotoar
+      if (o.wallTile && doorCutoutTiles.has(`${o.gx},${o.gy}`)) continue;
       if (o.baseDecor && Number.isFinite(o.gx) && Number.isFinite(o.gy)) {
         const k = `${o.gx},${o.gy}`;
         if (o.isWallDecor ? occupiedWallTiles.has(k) : occupiedFloorTiles.has(k)) continue;
