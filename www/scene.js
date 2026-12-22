@@ -37,21 +37,11 @@
       scene.push(obj);
     }
 
-    /* Layer 1 (-3000..-2600): Lantai dasar (selalu di paling belakang). */
-    const cookX0 = Math.max(3, TW - 3);
-    const cookX1 = Math.min(TW - 1, cookX0 + 1);
-    const cookY0 = 1;
-    const cookY1 = Math.min(TH - 2, 3);
+    /* Layer 1 (-3000..-2600): Lantai dasar seragam (FloorTile Wood Panel starter original). */
     for (let gy = 0; gy < TH; gy++) {
       for (let gx = 0; gx < TW; gx++) {
         const t = T(gx, gy);
-        let tile = 'FloorTile4';
-        if (gx >= cookX0 && gx <= cookX1 && gy >= cookY0 && gy <= cookY1) {
-          tile = 'FloorTile2';
-        } else if (gx === 0 || gy === 0) {
-          tile = 'FloorTile15';
-        }
-        push(tile, t.x, t.y, -3000 + (gx + gy) * 10 + gx * 0.01, 1, 0);
+        push('FloorTile', t.x, t.y, -3000 + (gx + gy) * 10 + gx * 0.01, 1, 0);
       }
     }
 
@@ -60,11 +50,11 @@
     const WALL_H = 137;
     for (let gy = 0; gy < TH; gy++) {
       const t = T(0, gy);
-      push('Wall13', t.x, t.y + WALL_DY, -2000 + gy * 10, 1, 0, 1, { wallTile: true, wallSide: 'left', gx: 0, gy });
+      push('Wall2', t.x, t.y + WALL_DY, -2000 + gy * 10, 1, 0, 1, { wallTile: true, wallSide: 'left', gx: 0, gy });
     }
     for (let gx = 0; gx < TW; gx++) {
       const t = T(gx, 0);
-      push('Wall13', t.x + 80, t.y + WALL_DY, -2000 + gx * 10, -1, 0, 1, { wallTile: true, wallSide: 'right', gx, gy: 0 });
+      push('Wall2', t.x + 80, t.y + WALL_DY, -2000 + gx * 10, -1, 0, 1, { wallTile: true, wallSide: 'right', gx, gy: 0 });
     }
 
     /* Layer 3 (-1000..-600): Dekor dinding (selalu di atas dinding, di belakang karpet & furnitur). */
@@ -85,9 +75,9 @@
 
     /* Dinding kiri: 1 pintu utama dari sim.state.items diapit 2 jendela kecil */
     const doorGy = Math.min(4, Math.max(2, Math.floor(TH / 2)));
-    wallDecor('WindowInside11', 'left', Math.max(1, doorGy - 2), 32, 0.94);
+    wallDecor('WindowInside', 'left', Math.max(1, doorGy - 2), 32, 0.94);
     /* Pintu utama kini berasal dari sim.state.items agar bisa dipindah/diganti di mode Decorate */
-    wallDecor('WindowInside11', 'left', Math.min(TH - 1, doorGy + 2), 32, 0.94);
+    wallDecor('WindowInside', 'left', Math.min(TH - 1, doorGy + 2), 32, 0.94);
 
     /* Layer 5 (>= 20): Perlengkapan dasar fungsional di dinding kanan (Menu & Kotak Surat saja di awal) */
     function place(cls, gx, gy, dx = 0, dy = 0, bias = 25) {

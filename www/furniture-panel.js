@@ -136,7 +136,7 @@
     if (sk && typeof sk.roleOf === 'function') return sk.roleOf(cls);
     const k = String(cls || '');
     if (/^Wall\d+$/.test(k)) return 'wall';
-    if (/^FloorTile\d+$/.test(k)) return 'floor';
+    if (/^FloorTile\d*$/.test(k)) return 'floor';
     if (/^WindowInside/.test(k)) return 'window';
     return '';
   }

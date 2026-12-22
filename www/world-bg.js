@@ -1331,7 +1331,7 @@
   const wallSpriteCache = new Map();
   function getActiveWallSprite() {
     const st = window.RC_SIM?.sim?.state;
-    const cls = (st && (st.skin?.wall || st.wall)) || 'Wall13';
+    const cls = (st && (st.skin?.wall || st.wall)) || 'Wall2';
     if (wallSpriteCache.has(cls)) return wallSpriteCache.get(cls);
     const S = window.RC_SWF;
     if (!S || typeof S.sprite !== 'function') return null;
