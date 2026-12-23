@@ -80,19 +80,19 @@
     wallDecor('WindowInside', 'left', Math.min(TH - 1, doorGy + 2), 32, 0.94);
 
     /* Layer 5 (>= 20): Perlengkapan dasar fungsional di dinding kanan (Menu & Kotak Surat saja di awal) */
-    function place(cls, gx, gy, dx = 0, dy = 0, bias = 25) {
+    function place(cls, gx, gy, dx = 0, dy = 0, bias = 25, s = 1) {
       if (gx < 0 || gx >= TW || gy < 0 || gy >= TH) return;
       const t = T(gx, gy);
-      const w = (WB[cls] || [80, 40])[0], h = (WB[cls] || [80, 40])[1];
-      push(cls, t.x + 40 - w / 2 + dx, t.y + 32 - h + dy, (gx + gy) * 100 + bias, 1, 0, 1, {
+      const w = (WB[cls] || [80, 40])[0] * s, h = (WB[cls] || [80, 40])[1] * s;
+      push(cls, t.x + 40 - w / 2 + dx, t.y + 32 - h + dy, (gx + gy) * 100 + bias, 1, 0, s, {
         gx, gy, baseDecor: true, isWallDecor: false,
       });
     }
 
     const menuGx = Math.max(2, TW - 3);
-    const mailGx = Math.max(menuGx + 1, TW - 2);
-    place('indoor_asset:1870', menuGx, 0, 6, -4, 22);
-    place('LetterBox', mailGx, 0, 2, -2, 24);
+    const mailGx = Math.min(TW - 1, Math.max(menuGx + 2, TW - 1));
+    place('indoor_asset:1870', menuGx, 0, -2, 2, 22, 0.76);
+    place('LetterBox', mailGx, 0, -10, 6, 24, 0.72);
 
     scene.sort((a, b) => a.depth - b.depth);
 

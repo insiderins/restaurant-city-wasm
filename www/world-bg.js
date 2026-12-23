@@ -26,7 +26,7 @@
   function getSaleSignAnchor() {
     // Placed on the front-left lawn near the bottom-left corner of the restaurant (not on the road)
     const { h } = getRoomDims();
-    return { x: -h * 40 + 48, y: h * 20 + 96, scale: 1.05 };
+    return { x: -h * 40 - 34, y: h * 20 + 62, scale: 0.90 };
   }
 
   function getGardenAnchor() {
@@ -1501,116 +1501,129 @@
     const sc = b.scale * vs;
     const S = window.RC_SWF;
 
-    if (sprites.restaurantBillboard) {
-      const frame = sprites.restaurantBillboard;
-      const fw = frame.w * sc;
-      const fh = frame.h * sc;
-      const left = bx - fw * 0.5;
-      const top = by - fh * 0.88;
+    // Clean 3D isometric TV Billboard matching original Playfish Restaurant City
+    const bw = 200 * sc;
+    const bh = 128 * sc;
+    const rise = bw * 0.5;
+    const left = bx - bw * 0.5;
+    const baseY = by - 8 * sc;
 
-      // Draw authentic RestaurantBillBoard clipped strictly to the dark TV bezel & legs
-      // (clipping out the upper ProFlowers placeholder card)
-      ctx.save();
+    // Soft ground shadow under legs
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(bx - 4 * sc, baseY + 2 * sc, bw * 0.44, 15 * sc, -0.44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Two clean vertical steel support legs anchored on sidewalk
+    const legW = 10 * sc;
+    const leg1X = left + bw * 0.24, leg1Bot = baseY + 12 * sc;
+    const leg2X = left + bw * 0.74, leg2Bot = baseY - 38 * sc;
+    ctx.save();
+    ctx.fillStyle = '#484c52';
+    ctx.strokeStyle = '#23262a';
+    ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+    for (const [lx, lbot] of [[leg1X, leg1Bot], [leg2X, leg2Bot]]) {
       ctx.beginPath();
-      ctx.moveTo(left, top + fh * 0.42);
-      ctx.lineTo(left + fw, top + fh * 0.08);
-      ctx.lineTo(left + fw, top + fh);
-      ctx.lineTo(left, top + fh);
-      ctx.closePath();
-      ctx.clip();
-      ctx.drawImage(frame.cv, left, top, fw, fh);
-      ctx.restore();
-
-      // Clean dark bezel casing framing the isometric screen
-      const scrL = left + fw * 0.14;
-      const scrR = left + fw * 0.93;
-      const scrTL = [scrL, top + fh * 0.41];
-      const scrTR = [scrR, top + fh * 0.145];
-      const scrBR = [scrR, top + fh * 0.545];
-      const scrBL = [scrL, top + fh * 0.81];
-      const pad = 7 * sc;
-      isoPoly(ctx, [
-        [scrTL[0] - pad, scrTL[1] - pad * 0.6],
-        [scrTR[0] + pad, scrTR[1] - pad * 1.2],
-        [scrBR[0] + pad, scrBR[1] + pad * 0.7],
-        [scrBL[0] - pad, scrBL[1] + pad * 1.1],
-      ], '#34373c', '#1e2024', Math.max(1.5, 2.5 * sc));
-
-      // Authentic sky-blue isometric ingredient-sale screen matching original RC
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(scrTL[0], scrTL[1]);
-      ctx.lineTo(scrTR[0], scrTR[1]);
-      ctx.lineTo(scrBR[0], scrBR[1]);
-      ctx.lineTo(scrBL[0], scrBL[1]);
-      ctx.closePath();
-      const scrGrad = ctx.createLinearGradient(scrTL[0], scrTR[1], scrBR[0], scrBL[1]);
-      scrGrad.addColorStop(0, '#8dd5ff');
-      scrGrad.addColorStop(1, '#58aae8');
-      ctx.fillStyle = scrGrad;
+      ctx.roundRect(lx - legW * 0.5, lbot - 42 * sc, legW, 42 * sc, 2 * sc);
       ctx.fill();
-      ctx.strokeStyle = '#245880';
-      ctx.lineWidth = Math.max(1.2, 1.8 * sc);
       ctx.stroke();
-      ctx.clip();
-
-      // Authentic SWF wooden ingredient crate (already isometric in SWF) + skewed Huggable text
-      const cx = (scrL + scrR) * 0.5;
-      const cy = (scrTL[1] + scrBR[1]) * 0.5;
-      if (sprites.ingredientCrate) {
-        const cr = sprites.ingredientCrate;
-        const ch = 66 * sc;
-        const cw = ch * (cr.w / Math.max(1, cr.h));
-        ctx.drawImage(cr.cv, cx - 18 * sc - cw * 0.5, cy + 2 * sc - ch * 0.5, cw, ch);
-      }
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.transform(1, -0.5, 0, 1, 0, 0);
-
-      if (S && S.text) {
-        S.text(ctx, 'Ingredient sale!', 0, -40 * sc, {
-          size: Math.max(8, 17 * sc),
-          color: '#ffffff',
-          stroke: '#1d4d73',
-          strokeWidth: Math.max(1.5, 3.2 * sc),
-        });
-        // Crisp green CLICK HERE badge on right side of screen
-        ctx.fillStyle = '#5bb82f';
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = Math.max(1, 1.8 * sc);
-        ctx.beginPath();
-        ctx.roundRect(18 * sc, -13 * sc, 72 * sc, 20 * sc, 4 * sc);
-        ctx.fill();
-        ctx.stroke();
-        S.text(ctx, 'CLICK HERE!', 54 * sc, -3 * sc, {
-          size: Math.max(6, 10.5 * sc),
-          color: '#ffffff',
-          stroke: '#255211',
-          strokeWidth: Math.max(1.2, 2.2 * sc),
-        });
-        S.text(ctx, 'up to 50% off on cash', 0, 27 * sc, {
-          size: Math.max(7, 13.5 * sc),
-          color: '#ffffff',
-          stroke: '#1d4d73',
-          strokeWidth: Math.max(1.5, 2.8 * sc),
-        });
-        S.text(ctx, 'ingredients!', 0, 44 * sc, {
-          size: Math.max(7, 13.5 * sc),
-          color: '#ffffff',
-          stroke: '#1d4d73',
-          strokeWidth: Math.max(1.5, 2.8 * sc),
-        });
-      }
-      ctx.restore();
-      ctx.restore();
-    } else if (sprites.becomeFanBillboard && S) {
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.transform(1, -0.5, 0, 1, 0, 0);
-      S.draw(ctx, sprites.becomeFanBillboard, -80 * sc, -140 * sc, sc * 0.8, sc * 0.85);
-      ctx.restore();
     }
+    ctx.restore();
+
+    // Front bezel corners (isometric slope -0.5)
+    const frBL = [left, baseY - 22 * sc];
+    const frBR = [left + bw, baseY - 22 * sc - rise];
+    const frTR = [left + bw, baseY - 22 * sc - rise - bh];
+    const frTL = [left, baseY - 22 * sc - bh];
+
+    // 3D depth back-left extrusion (thickness dx=-16, dy=-8)
+    const depX = -16 * sc, depY = -8 * sc;
+    const bkTL = [frTL[0] + depX, frTL[1] + depY];
+    const bkTR = [frTR[0] + depX, frTR[1] + depY];
+    const bkBL = [frBL[0] + depX, frBL[1] + depY];
+
+    // Left depth side face
+    isoPoly(ctx, [bkTL, frTL, frBL, bkBL], '#4a4e54', '#222529', Math.max(1.2, 2.0 * sc));
+    // Top beveled roof face
+    isoPoly(ctx, [bkTL, bkTR, frTR, frTL], '#5a5f66', '#222529', Math.max(1.2, 2.0 * sc));
+    // Front dark charcoal bezel
+    isoPoly(ctx, [frTL, frTR, frBR, frBL], '#32363b', '#1b1d20', Math.max(1.4, 2.2 * sc));
+
+    // Inner sky-blue screen inset cleanly inside bezel
+    const mX = 11 * sc, mY = 10 * sc;
+    const scrTL = [frTL[0] + mX, frTL[1] + mY - mX * 0.5];
+    const scrTR = [frTR[0] - mX, frTR[1] + mY + mX * 0.5];
+    const scrBR = [frBR[0] - mX, frBR[1] - mY + mX * 0.5];
+    const scrBL = [frBL[0] + mX, frBL[1] - mY - mX * 0.5];
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(scrTL[0], scrTL[1]);
+    ctx.lineTo(scrTR[0], scrTR[1]);
+    ctx.lineTo(scrBR[0], scrBR[1]);
+    ctx.lineTo(scrBL[0], scrBL[1]);
+    ctx.closePath();
+    const scrGrad = ctx.createLinearGradient(scrTL[0], scrTR[1], scrBR[0], scrBL[1]);
+    scrGrad.addColorStop(0, '#96dcff');
+    scrGrad.addColorStop(1, '#55a6e6');
+    ctx.fillStyle = scrGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#205278';
+    ctx.lineWidth = Math.max(1.1, 1.6 * sc);
+    ctx.stroke();
+    ctx.clip();
+
+    // Authentic SWF wooden vegetable crate (game_asset:301) centered-left
+    const cx = (scrTL[0] + scrBR[0]) * 0.5;
+    const cy = (scrTL[1] + scrBR[1]) * 0.5;
+    if (sprites.ingredientCrate) {
+      const cr = sprites.ingredientCrate;
+      const ch = 56 * sc;
+      const cw = ch * (cr.w / Math.max(1, cr.h));
+      ctx.drawImage(cr.cv, cx - 26 * sc - cw * 0.5, cy + 4 * sc - ch * 0.5, cw, ch);
+    }
+
+    // Skewed Playfish Huggable text & green CLICK HERE badge cleanly padded inside screen
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.transform(1, -0.5, 0, 1, 0, 0);
+    if (S && S.text) {
+      S.text(ctx, 'Ingredient sale!', 0, -34 * sc, {
+        size: Math.max(8, 15.5 * sc),
+        color: '#ffffff',
+        stroke: '#1d4d73',
+        strokeWidth: Math.max(1.4, 3.0 * sc),
+      });
+      ctx.fillStyle = '#5bb82f';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1, 1.6 * sc);
+      ctx.beginPath();
+      ctx.roundRect(14 * sc, -12 * sc, 66 * sc, 18 * sc, 4 * sc);
+      ctx.fill();
+      ctx.stroke();
+      S.text(ctx, 'CLICK HERE!', 47 * sc, -3 * sc, {
+        size: Math.max(6, 9.5 * sc),
+        color: '#ffffff',
+        stroke: '#255211',
+        strokeWidth: Math.max(1.1, 2.0 * sc),
+      });
+      S.text(ctx, 'up to 50% off on cash', 0, 23 * sc, {
+        size: Math.max(7, 11.8 * sc),
+        color: '#ffffff',
+        stroke: '#1d4d73',
+        strokeWidth: Math.max(1.3, 2.5 * sc),
+      });
+      S.text(ctx, 'ingredients!', 0, 38 * sc, {
+        size: Math.max(7, 11.8 * sc),
+        color: '#ffffff',
+        stroke: '#1d4d73',
+        strokeWidth: Math.max(1.3, 2.5 * sc),
+      });
+    }
+    ctx.restore();
+    ctx.restore();
   }
 
   function drawSaleYardSign(ctx, toScreen, vs) {
@@ -2107,7 +2120,7 @@
     const drawList = [
       { wy: WORLD_ANCHORS.trashBin.y, draw: () => drawOutdoorTrashBin(ctx, toScreen, vs) },
       { wy: WORLD_ANCHORS.vendor.y, draw: () => drawVendorStall(ctx, toScreen, vs) },
-      { wy: WORLD_ANCHORS.billboard.y, draw: () => drawTvBillboard(ctx, toScreen, vs) },
+      { wy: WORLD_ANCHORS.billboard.y + 28, draw: () => drawTvBillboard(ctx, toScreen, vs) },
     ];
     for (const fh of WORLD_ANCHORS.fireHydrants) {
       drawList.push({

@@ -586,6 +586,46 @@
         _exitAlpha: Math.max(0, 1 - Math.max(0, (ex.elapsed - 0.42) / 0.50)),
       });
     }
+    // Tutup ujung cap abu-abu 9px bawaan Wall2 yang mencuat di sudut atas bingkai pintu
+    try {
+      const stAll = sim.sim && sim.sim.state;
+      const wallCls = (stAll && (stAll.skin?.wall || stAll.wall)) || 'Wall2';
+      if (wallCls === 'Wall2' && Array.isArray(stAll?.items) && window.RC_MODE !== 'outdoor') {
+        const WALL_TOP_Y = -117;
+        const lintelH = 24;
+        for (const it of stAll.items) {
+          if (!it || !it.name || /outdoor/i.test(it.name) || !/door/i.test(it.name)) continue;
+          const rightWall = (it.y === 0 && it.x !== 0);
+          const tx = (it.x - it.y) * 40;
+          const ty = (it.x + it.y) * 20;
+          ctx.save();
+          ctx.fillStyle = '#f7f7f5';
+          ctx.beginPath();
+          if (!rightWall) {
+            const p0 = project(tx + 41, ty + WALL_TOP_Y + 1);
+            const p1 = project(tx + 28, ty + WALL_TOP_Y + 7.5);
+            const p2 = project(tx + 28, ty + WALL_TOP_Y + 7.5 + lintelH);
+            const p3 = project(tx + 41, ty + WALL_TOP_Y + 1 + lintelH);
+            if (p0 && p1 && p2 && p3) {
+              ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+              ctx.closePath();
+              ctx.fill();
+            }
+          } else {
+            const p0 = project(tx + 39, ty + WALL_TOP_Y - 0.5);
+            const p1 = project(tx + 52, ty + WALL_TOP_Y + 6);
+            const p2 = project(tx + 52, ty + WALL_TOP_Y + 6 + lintelH);
+            const p3 = project(tx + 39, ty + WALL_TOP_Y - 0.5 + lintelH);
+            if (p0 && p1 && p2 && p3) {
+              ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+      }
+    } catch (_) {}
     drawFloorMess(snap);
     list.sort((a, b) => (a._s.rx + a._s.ry) - (b._s.rx + b._s.ry));
 
