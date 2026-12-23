@@ -562,18 +562,7 @@
         }
       });
     }
-    const ribbonY = giftY + 56;
-    if (sp.btnRibbon) {
-      const rs = hoverId === 'ribbon' ? 0.96 : 0.86;
-      S.drawFit(g, sp.btnRibbon, leftEdgeX, ribbonY, 44 * rs, 44 * rs);
-      addHit(leftEdgeX - 22, ribbonY - 22, 44, 44, 'ribbon', 'Perks & Achievements', () => {
-        if (typeof window.RC_PERKS?.open === 'function') {
-          window.RC_PERKS.open();
-        } else if (window.RC_INBOX?.open) {
-          window.RC_INBOX.open('ribbon');
-        }
-      });
-    }
+    // Awards/Perks lives inside the Blue Folder (+) menu on the bottom bar (matching original Playfish HUD)
 
     // 5. Right-middle: Interactive Zoom Panel (click +/- or drag lever)
     const zx = W - 26, zy = H * 0.48;

@@ -105,14 +105,20 @@
           return isNonBlankSprite(s) ? s : null;
         };
         sp = {
+          logoBoard: pick('game_asset:2058', 0, 1.4, 1024),
+          logoBeta: pick('game_asset:2059', 0, 1.4, 256),
           logoSign: pick('game_asset:2060', 0, 1.4, 1024),
+          cloudBread: pick('game_asset:2165', 0, 1.0, 512),
+          cloudDrumstick: pick('game_asset:2167', 0, 1.0, 512),
+          cloudPuff1: pick('game_asset:2169', 0, 1.0, 512),
+          cloudPizza: pick('game_asset:2173', 0, 1.0, 512),
+          cloudBurger: pick('game_asset:2175', 0, 1.0, 512),
+          cloudBeer: pick('game_asset:2177', 0, 1.0, 512),
+          cloudPuff2: pick('game_asset:2179', 0, 1.0, 512),
           clouds: pick('Clouds', 0, 0.75, 1024),
-          city: pick('CityScape', 0, 0.55, 1024),
-          cityClose: pick('CityScapeClose', 0, 0.55, 1024),
           road: pick('SidewalkRoad', 0, 0.75, 1024),
           tree1: pick('Tree1', 0, 0.95, 512),
           tree2: pick('Tree2', 0, 0.95, 512),
-          trashBin: pick('TrashBin', 0, 1.1, 256),
           defaultWin: pick('Window01', 0, 1.1, 256) || pick('Window02', 0, 1.1, 256),
           defaultDoor: pick('Door02', 0, 1.1, 256) || pick('Door01', 0, 1.1, 256),
           defaultRoof: pick(ROOF_SPRITE_MAP.GoodRoof, 0, 1.0, 512),
@@ -174,217 +180,183 @@
     ctx.drawImage(spr.cv, cx - dw / 2, cy - dh / 2, dw, dh);
   }
 
-  // ---- Scene Layer 1: Original StreetSky Backdrop & Drifting Fluffy White Clouds ----
+  // ---- Scene Layer 1: Original Playfish Sky Gradient & Authentic SWF Food Clouds ----
   function drawSkyAndClouds(ctx, elapsedSec, horizonY, sc) {
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-    skyGrad.addColorStop(0, '#369be6');
-    skyGrad.addColorStop(0.55, '#6ec2f5');
-    skyGrad.addColorStop(1, '#bce8ff');
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(H, horizonY));
+    skyGrad.addColorStop(0, '#5dbaf2');
+    skyGrad.addColorStop(0.52, '#a7defb');
+    skyGrad.addColorStop(1, '#e8f7ff');
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, W, horizonY + 4);
+    ctx.fillRect(0, 0, W, Math.max(H, horizonY + 8));
 
-    // Optional SWF cloud band blended softly behind drifting foreground puffs
-    if (isNonBlankSprite(sp.clouds)) {
+    // Authentic SWF Food Clouds (beer mug, burger, baguette, drumstick, pizza, fluffy puffs)
+    const foodSpecs = [
+      { key: 'cloudBeer',      x: 0.28, y: 0.14, maxW: 195, alpha: 0.95, speed: 0.0045, rot: -0.06 },
+      { key: 'cloudPizza',     x: 0.42, y: 0.02, maxW: 170, alpha: 0.55, speed: 0.0032, rot: 0.04 },
+      { key: 'cloudBread',     x: 0.61, y: 0.05, maxW: 205, alpha: 0.62, speed: 0.0038, rot: -0.14 },
+      { key: 'cloudBurger',    x: 0.80, y: 0.38, maxW: 210, alpha: 0.96, speed: 0.0040, rot: 0.04 },
+      { key: 'cloudDrumstick', x: 0.46, y: 0.54, maxW: 155, alpha: 0.30, speed: 0.0028, rot: -0.18 },
+      { key: 'cloudBread',     x: 0.35, y: 0.62, maxW: 195, alpha: 0.36, speed: 0.0030, rot: 0.03 },
+      { key: 'cloudPizza',     x: 0.56, y: 0.71, maxW: 165, alpha: 0.32, speed: 0.0025, rot: 0.0 },
+      { key: 'cloudPuff2',     x: 0.63, y: 0.69, maxW: 185, alpha: 0.96, speed: 0.0052, rot: 0.0 },
+    ];
+    for (const fc of foodSpecs) {
+      const spr = sp[fc.key];
+      if (!isNonBlankSprite(spr)) continue;
+      const fx = (((fc.x + elapsedSec * fc.speed) % 1.24) - 0.12) * W;
+      const fy = fc.y * Math.min(H, horizonY);
+      const dw = fc.maxW * sc;
+      const dh = dw * (spr.h / Math.max(1, spr.w));
       ctx.save();
-      ctx.globalAlpha = 0.52;
-      const cw = W;
-      const ch = sp.clouds.h * (cw / sp.clouds.w);
-      const driftX = (elapsedSec * 9) % cw;
-      ctx.drawImage(sp.clouds.cv, driftX - cw, horizonY - ch * 1.18, cw, ch);
-      ctx.drawImage(sp.clouds.cv, driftX, horizonY - ch * 1.18, cw, ch);
+      ctx.globalAlpha = fc.alpha;
+      ctx.translate(fx, fy);
+      if (fc.rot) ctx.rotate(fc.rot);
+      ctx.drawImage(spr.cv, -dw / 2, -dh / 2, dw, dh);
       ctx.restore();
     }
 
-    // Crisp multi-puff fluffy white clouds gently drifting
-    for (const c of CLOUDS) {
-      const cx = (((c.x + elapsedSec * c.speed) % 1.24) - 0.12) * W;
-      const cy = c.y * horizonY;
-      const r = 24 * c.s * sc;
-      ctx.save();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-      ctx.beginPath();
-      ctx.arc(cx - r * 1.15, cy + r * 0.18, r * 0.72, 0, Math.PI * 2);
-      ctx.arc(cx - r * 0.45, cy - r * 0.18, r * 0.96, 0, Math.PI * 2);
-      ctx.arc(cx + r * 0.42, cy - r * 0.08, r * 0.88, 0, Math.PI * 2);
-      ctx.arc(cx + r * 1.12, cy + r * 0.22, r * 0.66, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Soft flat cloud base
-      ctx.fillRect(cx - r * 1.15, cy + r * 0.18, r * 2.27, r * 0.72);
-      ctx.restore();
+    // Crisp white billowing horizon cloud bank behind the city skyline
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    const bankY = horizonY - 122 * sc;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    const puffStep = 64 * sc;
+    for (let px = -puffStep; px <= W + puffStep; px += puffStep) {
+      const wave = Math.sin(px * 0.015) * 14 * sc;
+      const r = (36 + (Math.abs(Math.cos(px * 0.023)) * 16)) * sc;
+      ctx.arc(px, bankY + wave, r, Math.PI, 0);
     }
+    ctx.lineTo(W, horizonY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
-  // ---- Scene Layer 2: Distant Blue-Teal Skyline Silhouette + Ferris Wheel ----
-  function drawSkylineAndFerrisWheel(ctx, elapsedSec, horizonY, sc) {
-    // Distant Ferris wheel (right-center behind skyline)
-    const fwX = W * 0.77;
-    const fwY = horizonY - 122 * sc;
-    const fwR = 54 * sc;
-    const rot = elapsedSec * 0.12;
-
+  // ---- Scene Layer 2: Clean Blue-Teal Skyline Silhouette + Dual Ferris Wheels ----
+  function drawFerrisWheel(ctx, fwX, fwY, fwR, rot, sc) {
     ctx.save();
-    ctx.strokeStyle = '#6da9c8';
-    ctx.fillStyle = '#6da9c8';
-    // A-frame support legs
-    ctx.lineWidth = 3.2 * sc;
+    ctx.strokeStyle = '#6c95a6';
+    ctx.fillStyle = '#6c95a6';
+    ctx.lineWidth = 2.6 * sc;
     ctx.beginPath();
-    ctx.moveTo(fwX - 24 * sc, horizonY - 12 * sc);
+    ctx.moveTo(fwX - fwR * 0.42, fwY + fwR * 1.18);
     ctx.lineTo(fwX, fwY);
-    ctx.lineTo(fwX + 24 * sc, horizonY - 12 * sc);
+    ctx.lineTo(fwX + fwR * 0.42, fwY + fwR * 1.18);
     ctx.stroke();
 
-    // Outer and inner wheel rings
-    ctx.lineWidth = 2.6 * sc;
+    ctx.lineWidth = 2.4 * sc;
     ctx.beginPath();
     ctx.arc(fwX, fwY, fwR, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.lineWidth = 1.6 * sc;
+    ctx.lineWidth = 1.4 * sc;
     ctx.beginPath();
-    ctx.arc(fwX, fwY, fwR * 0.64, 0, Math.PI * 2);
+    ctx.arc(fwX, fwY, fwR * 0.65, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 12 spokes + hanging gondolas
     for (let i = 0; i < 12; i++) {
       const a = rot + (i * Math.PI) / 6;
       const gx = fwX + Math.cos(a) * fwR;
       const gy = fwY + Math.sin(a) * fwR;
-      ctx.lineWidth = 1.4 * sc;
+      ctx.lineWidth = 1.2 * sc;
       ctx.beginPath();
       ctx.moveTo(fwX, fwY);
       ctx.lineTo(gx, gy);
       ctx.stroke();
-
       ctx.beginPath();
-      ctx.roundRect(gx - 4.5 * sc, gy + 1.5 * sc, 9 * sc, 7 * sc, 2 * sc);
+      ctx.roundRect(gx - 3.6 * sc, gy + 1 * sc, 7.2 * sc, 5.5 * sc, 1.5 * sc);
       ctx.fill();
     }
-    // Hub
     ctx.beginPath();
-    ctx.arc(fwX, fwY, 5 * sc, 0, Math.PI * 2);
+    ctx.arc(fwX, fwY, 4 * sc, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  }
 
-    // Crisp blue-teal distant city skyline silhouette
-    const buildings = [
-      { x: 0.00, w: 0.065, h: 118, spire: false },
-      { x: 0.06, w: 0.052, h: 162, spire: true },
-      { x: 0.11, w: 0.068, h: 98, spire: false },
-      { x: 0.175, w: 0.058, h: 145, spire: false },
-      { x: 0.23, w: 0.048, h: 184, spire: true },
-      { x: 0.275, w: 0.072, h: 112, spire: false },
-      { x: 0.345, w: 0.056, h: 132, spire: false },
-      { x: 0.40, w: 0.062, h: 92, spire: false },
-      { x: 0.55, w: 0.058, h: 116, spire: false },
-      { x: 0.605, w: 0.052, h: 158, spire: true },
-      { x: 0.655, w: 0.064, h: 104, spire: false },
-      { x: 0.72, w: 0.050, h: 86, spire: false },
-      { x: 0.82, w: 0.058, h: 140, spire: false },
-      { x: 0.875, w: 0.060, h: 174, spire: true },
-      { x: 0.93, w: 0.075, h: 115, spire: false },
+  function drawSkylineAndFerrisWheel(ctx, elapsedSec, horizonY, sc) {
+    const rot = elapsedSec * 0.12;
+    // Dual Ferris wheels (far-left & right-center, matching original Playfish intro)
+    drawFerrisWheel(ctx, W * 0.062, horizonY - 118 * sc, 42 * sc, rot, sc);
+    drawFerrisWheel(ctx, W * 0.742, horizonY - 122 * sc, 44 * sc, -rot * 0.85, sc);
+
+    // Clean solid blue-teal distant city silhouette (far + mid layers, zero rectangular seams)
+    const farBldgs = [
+      { x: -0.01, w: 0.05, h: 102, roof: 'flat' },
+      { x: 0.11,  w: 0.06, h: 138, roof: 'step' },
+      { x: 0.17,  w: 0.04, h: 98,  roof: 'flat' },
+      { x: 0.21,  w: 0.045, h: 112, roof: 'gable' },
+      { x: 0.28,  w: 0.075, h: 108, roof: 'gable' },
+      { x: 0.36,  w: 0.05, h: 92,  roof: 'flat' },
+      { x: 0.56,  w: 0.045, h: 175, roof: 'spire' },
+      { x: 0.61,  w: 0.06, h: 106, roof: 'flat' },
+      { x: 0.68,  w: 0.04, h: 96,  roof: 'gable' },
+      { x: 0.80,  w: 0.055, h: 148, roof: 'step' },
+      { x: 0.86,  w: 0.07, h: 118, roof: 'flat' },
+      { x: 0.94,  w: 0.07, h: 105, roof: 'gable' },
     ];
-
     ctx.save();
-    const skySilGrad = ctx.createLinearGradient(0, horizonY - 190 * sc, 0, horizonY);
-    skySilGrad.addColorStop(0, '#74b4d2');
-    skySilGrad.addColorStop(1, '#4f8eb0');
-    ctx.fillStyle = skySilGrad;
-    for (const b of buildings) {
-      const bx = b.x * W;
-      const bw = b.w * W + 2;
-      const bh = b.h * sc;
-      const by = horizonY - bh;
+    ctx.fillStyle = '#6c95a6';
+    for (const b of farBldgs) {
+      const bx = b.x * W, bw = b.w * W + 2, bh = b.h * sc, by = horizonY - bh;
       ctx.fillRect(bx, by, bw, bh + 4);
-      if (b.spire) {
+      if (b.roof === 'spire') {
         ctx.beginPath();
         ctx.moveTo(bx + bw * 0.25, by);
-        ctx.lineTo(bx + bw * 0.5, by - 22 * sc);
+        ctx.lineTo(bx + bw * 0.5, by - 28 * sc);
         ctx.lineTo(bx + bw * 0.75, by);
+        ctx.closePath();
+        ctx.fill();
+      } else if (b.roof === 'step') {
+        ctx.fillRect(bx + bw * 0.18, by - 14 * sc, bw * 0.64, 16 * sc);
+      } else if (b.roof === 'gable') {
+        ctx.beginPath();
+        ctx.moveTo(bx - 4 * sc, by);
+        ctx.lineTo(bx + bw * 0.5, by - 16 * sc);
+        ctx.lineTo(bx + bw + 4 * sc, by);
         ctx.closePath();
         ctx.fill();
       }
     }
-    ctx.restore();
 
-    // Layer authentic SWF CityScape & CityScapeClose if non-blank
-    if (isNonBlankSprite(sp.city)) {
-      ctx.save();
-      ctx.globalAlpha = 0.72;
-      const s = W / sp.city.w;
-      const ch = sp.city.h * s;
-      ctx.drawImage(sp.city.cv, 0, horizonY - ch * 0.64, W, ch);
-      ctx.restore();
-    }
-    if (isNonBlankSprite(sp.cityClose)) {
-      ctx.save();
-      ctx.globalAlpha = 0.78;
-      const s = W / sp.cityClose.w;
-      const ch = sp.cityClose.h * s;
-      ctx.drawImage(sp.cityClose.cv, 0, horizonY - ch * 0.96, W, ch);
-      ctx.restore();
-    }
-  }
-
-  // ---- Scene Layer 3: Pine Trees flanking the Street ----
-  function drawPineTree(ctx, x, baseY, h, shade) {
-    ctx.save();
-    // Trunk
-    ctx.fillStyle = '#5c3d24';
-    ctx.fillRect(x - h * 0.06, baseY - h * 0.22, h * 0.12, h * 0.24);
-
-    // 3 tiered pine triangles
-    const tiers = [
-      { y: 0.18, w: 0.42, th: 0.40 },
-      { y: 0.44, w: 0.34, th: 0.36 },
-      { y: 0.68, w: 0.24, th: 0.34 },
+    // Foreground darker slate-blue town houses silhouette
+    const nearHouses = [
+      { x: 0.02, w: 0.07, h: 72 },
+      { x: 0.14, w: 0.08, h: 66 },
+      { x: 0.27, w: 0.095, h: 78 },
+      { x: 0.62, w: 0.09, h: 74 },
+      { x: 0.82, w: 0.085, h: 68 },
     ];
-    for (const t of tiers) {
-      const ty = baseY - h * t.y;
-      ctx.fillStyle = shade;
+    ctx.fillStyle = '#547e91';
+    for (const h of nearHouses) {
+      const hx = h.x * W, hw = h.w * W, hh = h.h * sc, hy = horizonY - hh;
+      ctx.fillRect(hx, hy, hw, hh + 4);
       ctx.beginPath();
-      ctx.moveTo(x - h * t.w, ty);
-      ctx.lineTo(x, ty - h * t.th);
-      ctx.lineTo(x + h * t.w, ty);
-      ctx.closePath();
-      ctx.fill();
-
-      // Lighter sunlit left face
-      ctx.fillStyle = 'rgba(255,255,255,0.10)';
-      ctx.beginPath();
-      ctx.moveTo(x - h * t.w, ty);
-      ctx.lineTo(x, ty - h * t.th);
-      ctx.lineTo(x, ty);
+      ctx.moveTo(hx - 6 * sc, hy);
+      ctx.lineTo(hx + hw * 0.5, hy - 14 * sc);
+      ctx.lineTo(hx + hw + 6 * sc, hy);
       ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
   }
 
+  // ---- Scene Layer 3: Subtle Distant Green Tree Tops along Skyline Base ----
   function drawStreetTrees(ctx, horizonY, sc) {
-    const leftPositions = [
-      { x: W * 0.05, h: 122 * sc, c: '#2e6b3e' },
-      { x: W * 0.13, h: 146 * sc, c: '#397f48' },
-      { x: W * 0.22, h: 112 * sc, c: '#2a5f38' },
-      { x: W * 0.29, h: 96 * sc, c: '#3f8a50' },
+    const tips = [
+      { x: 0.11, h: 42 }, { x: 0.25, h: 52 }, { x: 0.79, h: 48 }, { x: 0.92, h: 40 },
     ];
-    const rightPositions = [
-      { x: W * 0.71, h: 98 * sc, c: '#3f8a50' },
-      { x: W * 0.78, h: 116 * sc, c: '#2a5f38' },
-      { x: W * 0.87, h: 148 * sc, c: '#397f48' },
-      { x: W * 0.95, h: 126 * sc, c: '#2e6b3e' },
-    ];
-
-    for (const p of leftPositions.concat(rightPositions)) {
-      drawPineTree(ctx, p.x, horizonY + 4 * sc, p.h, p.c);
+    ctx.save();
+    ctx.fillStyle = '#477f54';
+    for (const t of tips) {
+      const tx = t.x * W, th = t.h * sc;
+      ctx.beginPath();
+      ctx.moveTo(tx - th * 0.45, horizonY + 2);
+      ctx.lineTo(tx, horizonY - th);
+      ctx.lineTo(tx + th * 0.45, horizonY + 2);
+      ctx.closePath();
+      ctx.fill();
     }
-
-    // Accentuate with SWF Tree1 / Tree2 at far edges if available
-    if (isNonBlankSprite(sp.tree1)) {
-      drawFit(ctx, sp.tree1, W * 0.16, horizonY - 46 * sc, 94 * sc, 118 * sc);
-    }
-    if (isNonBlankSprite(sp.tree2)) {
-      drawFit(ctx, sp.tree2, W * 0.84, horizonY - 46 * sc, 94 * sc, 118 * sc);
-    }
+    ctx.restore();
   }
 
   // ---- Scene Layer 4: Pink-Tan Brick Sidewalk + Grey Road with Storm Drain Grates ----
@@ -488,24 +460,34 @@
     }
   }
 
-  // ---- Scene Layer 5: Original SWF BETA RESTAURANT CITY Wooden Signboard (game_asset:2060) ----
+  // ---- Scene Layer 5: Original SWF RESTAURANT CITY Signboard (2058) + BETA Badge Bottom-Right (2059) ----
   function drawRestaurantCityLogo(ctx, sc) {
     const cx = W / 2;
-    const topY = Math.max(106 * sc, H * 0.19);
+    const topY = Math.max(118 * sc, H * 0.29);
 
-    if (isNonBlankSprite(sp.logoSign)) {
-      const maxW = Math.min(W - 32 * sc, 468 * sc);
-      const maxH = 212 * sc;
-      const s = Math.min(maxW / sp.logoSign.w, maxH / sp.logoSign.h);
-      const dw = sp.logoSign.w * s;
-      const dh = sp.logoSign.h * s;
-      const cy = Math.max(dh / 2 + 10 * sc, topY);
+    if (isNonBlankSprite(sp.logoBoard)) {
+      const maxW = Math.min(W - 36 * sc, 420 * sc);
+      const maxH = 192 * sc;
+      const s = Math.min(maxW / sp.logoBoard.w, maxH / sp.logoBoard.h);
+      const dw = sp.logoBoard.w * s;
+      const dh = sp.logoBoard.h * s;
+      const cy = Math.max(dh / 2 + 12 * sc, topY);
 
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.28)';
-      ctx.shadowBlur = 14 * sc;
-      ctx.shadowOffsetY = 5 * sc;
-      ctx.drawImage(sp.logoSign.cv, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.translate(cx, cy);
+      ctx.rotate(0.025);
+      ctx.shadowColor = 'rgba(0,0,0,0.22)';
+      ctx.shadowBlur = 12 * sc;
+      ctx.shadowOffsetY = 4 * sc;
+      ctx.drawImage(sp.logoBoard.cv, -dw / 2, -dh / 2, dw, dh);
+      if (isNonBlankSprite(sp.logoBeta)) {
+        const bw = dw * 0.24;
+        const bh = bw * (sp.logoBeta.h / Math.max(1, sp.logoBeta.w));
+        ctx.shadowColor = 'transparent';
+        ctx.translate(dw * 0.38, dh * 0.38);
+        ctx.rotate(-0.08);
+        ctx.drawImage(sp.logoBeta.cv, -bw / 2, -bh / 2, bw, bh);
+      }
       ctx.restore();
       return;
     }
@@ -829,9 +811,7 @@
       });
     }
 
-    // Street props on the pink-tan brick sidewalk: A-frame Menu Board (left) & Metal Trash Can (right)
-    drawAFrameMenuBoard(ctx, bx - 38 * sc, baseY + 12 * sc, sc);
-    drawTrashCan(ctx, bx + bw + 38 * sc, baseY + 10 * sc, sc);
+    // Keep intro sidewalk clean matching original Playfish Restaurant City intro
   }
 
   // ---- Main Render Loop ----
@@ -849,13 +829,13 @@
     const elapsedMs = Math.max(0, now - openedAt);
     const elapsedSec = elapsedMs / 1000;
     const sc = Math.min(1.18, Math.max(0.56, Math.min(W / 920, H / 600)));
-    const baseHorizonY = Math.round(H * 0.74);
+    const baseHorizonY = Math.round(H * 0.76);
 
-    // Phase 1: Smooth vertical camera pan-down from sky + food clouds + logo down to the restaurant street
-    const panT = Math.min(1, elapsedMs / PAN_DOWN_MS);
+    // Phase 1: Hold iconic sky + food clouds + logo + roofline peeking at bottom, then smoothly pan down to street
+    const holdMs = 1150;
+    const panT = Math.max(0, Math.min(1, (elapsedMs - holdMs) / PAN_DOWN_MS));
     const panEase = panT < 0.5 ? 4 * panT * panT * panT : 1 - Math.pow(-2 * panT + 2, 3) / 2;
-    // At t=0, horizon is pushed down near bottom edge (showing sky + logo + restaurant roofline peeking at bottom)
-    const skyDropOffset = (1 - panEase) * Math.round(H * 0.34);
+    const skyDropOffset = (1 - panEase) * Math.round(H * 0.25);
     const horizonY = baseHorizonY + skyDropOffset;
 
     let alpha = 1;
@@ -896,17 +876,7 @@
     g.restore();
     drawPlayerRestaurant(g, horizonY, sc, elapsedSec);
 
-    // Subtle "Click anywhere to enter..." prompt at bottom
-    const pulse = 0.68 + 0.32 * Math.sin(elapsedSec * 3.0);
-    g.save();
-    g.globalAlpha = alpha * pulse;
-    drawText(g, 'Click anywhere to enter...', W / 2, H - Math.max(22, 28 * sc), {
-      size: Math.round(16 * sc),
-      color: '#ffffff',
-      stroke: '#2b241c',
-      strokeWidth: Math.max(2.6, 3.6 * sc),
-    });
-    g.restore();
+
 
     g.restore();
   }

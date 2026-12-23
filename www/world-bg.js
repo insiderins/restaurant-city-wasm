@@ -37,12 +37,12 @@
 
   // World-space anchor coordinates (synced 1:1 with RCView / WebGL #c & original RC layout)
   const WORLD_ANCHORS = {
-    vendor: { x: 168, y: -62, scale: 0.60 },
-    billboard: { x: -392, y: 158, scale: 0.58 },
+    vendor: { x: 202, y: -79, scale: 0.62 },
+    billboard: { x: -414, y: 176, scale: 0.78 },
     saleSign: { x: -358, y: 238, scale: 1.15 },
     trashBin: { x: -308, y: 122, scale: 0.50 },
     fireHydrants: [
-      { x: 248, y: -98, scale: 0.62 },
+      { x: 282, y: -116, scale: 0.62 },
       { x: -508, y: 204, scale: 0.62 },
     ],
     garden: { ox: 260, oy: -15, u: [105, 52.5], v: [100, -50], size: 2.2 },
@@ -62,10 +62,8 @@
       { x: 450, y: -321 },
     ],
     trees: [
-      { id: 'tree_bl_pine', key: 'tree1', x: -575, y: 315, scale: 0.68 },
-      { id: 'tree_bl_round', key: 'tree2', x: -485, y: 405, scale: 0.78 },
-      { id: 'tree_br_round', key: 'tree2', x: 515, y: 310, scale: 0.86 },
-      { id: 'tree_br_pine', key: 'tree1', x: 455, y: 430, scale: 0.72 },
+      { id: 'tree_bl_round', key: 'tree2', x: -535, y: 435, scale: 1.06 },
+      { id: 'tree_br_round', key: 'tree2', x: 505, y: 325, scale: 1.08 },
     ],
   };
 
@@ -124,6 +122,7 @@
         fireHydrant: safeSprite(S, 'FireHydrantRoom', 0, 1.0),
         ingredientsStand: safeSprite(S, 'IngredientsStand', 0, 1.0),
         ingredientSeller: safeSprite(S, 'IngredientSeller', 0, 1.0),
+        ingredientSellerFrames: [0, 6, 12, 18, 24, 30].map(f => safeSprite(S, 'game_asset:2054', f, 1.0)).filter(Boolean),
         ingredientCrate: safeSprite(S, 'game_asset:301', 0, 1.0),
         restaurantBillboard: safeSprite(S, 'RestaurantBillBoard', 0, 1.0),
         billboardGeneric: safeSprite(S, 'BillBoardGeneric01', 0, 1.0),
@@ -1480,7 +1479,7 @@
     isOpen: isGardenModalOpen,
   };
 
-  function drawVendorStall(ctx, toScreen, vs) {
+  function drawVendorStall(ctx, toScreen, vs, now) {
     const v = WORLD_ANCHORS.vendor;
     const [vx, vy] = toScreen(v.x, v.y);
     const sc = v.scale * vs;
@@ -1488,11 +1487,9 @@
       const spr = sprites.ingredientsStand;
       const dw = spr.w * sc;
       const dh = spr.h * sc;
-      // Anchor bottom-center of stall on sidewalk
       ctx.drawImage(spr.cv, vx - dw * 0.56, vy - dh * 0.86, dw, dh);
-    } else if (sprites.ingredientSeller) {
-      drawSwfProp(ctx, sprites.ingredientSeller, vx, vy, sc * 1.1);
     }
+    else if (sprites.ingredientSeller) { drawSwfProp(ctx, sprites.ingredientSeller, vx, vy, sc * 1.1); }
   }
 
   function drawTvBillboard(ctx, toScreen, vs) {
@@ -2118,8 +2115,7 @@
 
     // Depth-sort pedestrians and sidewalk props back-to-front by world y
     const drawList = [
-      { wy: WORLD_ANCHORS.trashBin.y, draw: () => drawOutdoorTrashBin(ctx, toScreen, vs) },
-      { wy: WORLD_ANCHORS.vendor.y, draw: () => drawVendorStall(ctx, toScreen, vs) },
+      { wy: WORLD_ANCHORS.vendor.y, draw: () => drawVendorStall(ctx, toScreen, vs, now) },
       { wy: WORLD_ANCHORS.billboard.y + 28, draw: () => drawTvBillboard(ctx, toScreen, vs) },
     ];
     for (const fh of WORLD_ANCHORS.fireHydrants) {
@@ -2345,7 +2341,7 @@
     sg.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     // Bright original RC grass lawn
-    sg.fillStyle = '#8ad146';
+    sg.fillStyle = '#83bc4c';
     sg.fillRect(0, 0, W, H);
     if (window.RC_MODE === 'outdoor') return;
 
