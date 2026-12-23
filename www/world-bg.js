@@ -809,16 +809,19 @@
   // relative to indoor_asset:1621 SWF origin (0,0), bounds [-277, -32, 289.5, 250.4]
   const HERB_GARDEN_BOUNDS = { minX: -277.0, minY: -32.0, w: 566.5, h: 282.4 };
   const HERB_GARDEN_SCALE = 0.86;
+  // GardenPlot (indoor_asset:1341) has SWF bounds [-57, 0 .. +57, +54.15],
+  // so its geometric center is +27.1px below its SWF origin (0,0).
+  const PLOT_CENTER_DY = 27.1;
   const HERB_GARDEN_PLOTS = [
-    { idx: 0, x: -157.9, y: 76.6 },  // leftmost (starter sprout)
-    { idx: 1, x: -76.9,  y: 37.6 },
-    { idx: 2, x: 0.1,    y: 0.6 },   // topmost
-    { idx: 3, x: -81.75, y: 115.6 },
-    { idx: 4, x: -2.9,   y: 75.6 },  // center
-    { idx: 5, x: 75.1,   y: 36.6 },
-    { idx: 6, x: -1.9,   y: 156.6 }, // bottommost
-    { idx: 7, x: 77.1,   y: 115.6 },
-    { idx: 8, x: 154.1,  y: 76.6 },  // rightmost
+    { idx: 0, x: -157.9, y: 76.6 + PLOT_CENTER_DY },  // leftmost (starter sprout)
+    { idx: 1, x: -76.9,  y: 37.6 + PLOT_CENTER_DY },
+    { idx: 2, x: 0.1,    y: 0.6 + PLOT_CENTER_DY },   // topmost
+    { idx: 3, x: -81.75, y: 115.6 + PLOT_CENTER_DY },
+    { idx: 4, x: -2.9,   y: 75.6 + PLOT_CENTER_DY },  // center
+    { idx: 5, x: 75.1,   y: 36.6 + PLOT_CENTER_DY },
+    { idx: 6, x: -1.9,   y: 156.6 + PLOT_CENTER_DY }, // bottommost
+    { idx: 7, x: 77.1,   y: 115.6 + PLOT_CENTER_DY },
+    { idx: 8, x: 154.1,  y: 76.6 + PLOT_CENTER_DY },  // rightmost
   ];
 
   function getHerbGardenOrigin() {
@@ -889,46 +892,53 @@
       const prog = getPlotProgress(p, nowWall);
       const isHover = hoveredPlotIdx === pl.idx;
 
-      // 1) Authentic GardenPlot soil mound sprite (frames 1..5)
+      // 1) Authentic GardenPlot soil mound sprite (native SWF 1:1 scale relative to HerbGarden)
       let soilSpr = sprites.gardenWeeds;
       if (unlocked) {
         if (!p.crop) soilSpr = sprites.gardenDirt || sprites.gardenMoist;
         else if (p.watered) soilSpr = sprites.gardenWet || sprites.gardenMoist;
         else soilSpr = sprites.gardenMoist || sprites.gardenDirt;
       }
-      if (soilSpr && S) {
-        S.drawFit(ctx, soilSpr, pl.cx, pl.cy, 108 * sc * vs, 56 * sc * vs);
+      if (soilSpr && soilSpr.cv) {
+        const sw = soilSpr.w * sc * vs;
+        const sh = soilSpr.h * sc * vs;
+        ctx.drawImage(soilSpr.cv, pl.cx - sw / 2, pl.cy - sh / 2, sw, sh);
       }
 
       // 2) Authentic GardenPlot:0 blue hover highlight diamond
-      if (isHover && sprites.gardenHover && S) {
+      if (isHover && sprites.gardenHover && sprites.gardenHover.cv) {
+        const hw = sprites.gardenHover.w * sc * vs;
+        const hh = sprites.gardenHover.h * sc * vs;
         ctx.save();
         ctx.globalAlpha = 0.42;
-        S.drawFit(ctx, sprites.gardenHover, pl.cx, pl.cy, 108 * sc * vs, 56 * sc * vs);
+        ctx.drawImage(sprites.gardenHover.cv, pl.cx - hw / 2, pl.cy - hh / 2, hw, hh);
         ctx.restore();
       }
 
-      // 3) Authentic SWF Seed / *Grown crop sprite
+      // 3) Authentic SWF Seed / *Grown crop sprite — bottom-anchored cleanly into soil mound center
       if (unlocked && p.crop) {
         const crop = GARDEN_CROP_MAP[p.crop];
         let plantSpr = null;
-        let maxW = 36 * sc * vs, maxH = 42 * sc * vs, yOff = -10 * sc * vs;
+        let maxW = 36 * sc * vs, maxH = 42 * sc * vs, footY = pl.cy + 10 * sc * vs;
         if (prog.ready && crop) {
           plantSpr = getGardenSprite(crop.grown, 2) || getGardenSprite(crop.grown, 0);
-          maxW = 82 * sc * vs; maxH = 92 * sc * vs; yOff = -26 * sc * vs;
+          maxW = 86 * sc * vs; maxH = 98 * sc * vs; footY = pl.cy + 12 * sc * vs;
         } else if (prog.pct >= 0.7 && crop) {
           plantSpr = getGardenSprite(crop.grown, 0) || sprites.seed2;
-          maxW = 52 * sc * vs; maxH = 52 * sc * vs; yOff = -15 * sc * vs;
+          maxW = 50 * sc * vs; maxH = 52 * sc * vs; footY = pl.cy + 11 * sc * vs;
         } else if (prog.pct >= 0.38) {
           plantSpr = sprites.seed2 || sprites.seed1;
-          maxW = 38 * sc * vs; maxH = 44 * sc * vs; yOff = -12 * sc * vs;
+          maxW = 36 * sc * vs; maxH = 42 * sc * vs; footY = pl.cy + 11 * sc * vs;
         } else {
           plantSpr = sprites.seed1 || sprites.seed0;
-          maxW = 36 * sc * vs; maxH = 40 * sc * vs; yOff = -10 * sc * vs;
+          maxW = 34 * sc * vs; maxH = 38 * sc * vs; footY = pl.cy + 11 * sc * vs;
         }
-        if (plantSpr && S) {
-          const sway = prog.ready ? Math.sin(nowPerf * 0.004 + pl.idx) * 1.4 * vs : 0;
-          S.drawFit(ctx, plantSpr, pl.cx + sway, pl.cy + yOff, maxW, maxH);
+        if (plantSpr && plantSpr.cv && plantSpr.w > 0 && plantSpr.h > 0) {
+          const k = Math.min(maxW / plantSpr.w, maxH / plantSpr.h);
+          const dw = plantSpr.w * k;
+          const dh = plantSpr.h * k;
+          const sway = prog.ready ? Math.sin(nowPerf * 0.004 + pl.idx) * 1.2 * vs : 0;
+          ctx.drawImage(plantSpr.cv, pl.cx + sway - dw / 2, footY - dh, dw, dh);
         }
       }
     }
