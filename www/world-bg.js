@@ -128,6 +128,7 @@
         restaurantBillboard: safeSprite(S, 'RestaurantBillBoard', 0, 1.0),
         billboardGeneric: safeSprite(S, 'BillBoardGeneric01', 0, 1.0),
         becomeFanBillboard: safeSprite(S, 'BecomeFanBillboard', 0, 1.0),
+        herbGardenBase: safeSprite(S, 'indoor_asset:1621', 0, 1.0),
         gardenHover: safeSprite(S, 'GardenPlot', 0, 1.0),
         gardenWeeds: safeSprite(S, 'GardenPlot', 1, 1.0) || safeSprite(S, 'GardenPlot', 3, 1.0),
         gardenDry: safeSprite(S, 'GardenPlot', 2, 1.0),
@@ -804,28 +805,50 @@
     return { ok: true };
   }
 
-  function getGardenPlotCoords(toScreen) {
+  // Exact mc_plot0..mc_plot8 offsets from Playfish HerbGarden (indoor_asset:1622)
+  // relative to indoor_asset:1621 SWF origin (0,0), bounds [-277, -32, 289.5, 250.4]
+  const HERB_GARDEN_BOUNDS = { minX: -277.0, minY: -32.0, w: 566.5, h: 282.4 };
+  const HERB_GARDEN_SCALE = 0.86;
+  const HERB_GARDEN_PLOTS = [
+    { idx: 0, x: -157.9, y: 76.6 },  // leftmost (starter sprout)
+    { idx: 1, x: -76.9,  y: 37.6 },
+    { idx: 2, x: 0.1,    y: 0.6 },   // topmost
+    { idx: 3, x: -81.75, y: 115.6 },
+    { idx: 4, x: -2.9,   y: 75.6 },  // center
+    { idx: 5, x: 75.1,   y: 36.6 },
+    { idx: 6, x: -1.9,   y: 156.6 }, // bottommost
+    { idx: 7, x: 77.1,   y: 115.6 },
+    { idx: 8, x: 154.1,  y: 76.6 },  // rightmost
+  ];
+
+  function getHerbGardenOrigin() {
     const cfg = getGardenAnchor();
-    const { ox, oy, u, v, size } = cfg;
-    const pt = (a, b) => toScreen(ox + a * u[0] + b * v[0], oy + a * u[1] + b * v[1]);
-    const plots = [];
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 3; c++) {
-        const idx = r * 3 + c;
-        const a0 = 0.36 + r * 0.74;
-        const b0 = 0.36 + c * 0.74;
-        const half = 0.36;
-        const center = pt(a0, b0);
-        const poly = [
-          pt(a0 - half, b0 - half),
-          pt(a0 + half, b0 - half),
-          pt(a0 + half, b0 + half),
-          pt(a0 - half, b0 + half),
-        ];
-        plots.push({ idx, r, c, cx: center[0], cy: center[1], poly });
-      }
-    }
-    return { cfg, pt, size, plots };
+    const cx = cfg.ox + 1.1 * (cfg.u[0] + cfg.v[0]);
+    const cy = cfg.oy + 1.1 * (cfg.u[1] + cfg.v[1]);
+    return {
+      ox: cx - 6.25 * HERB_GARDEN_SCALE,
+      oy: cy - 109.2 * HERB_GARDEN_SCALE,
+      sc: HERB_GARDEN_SCALE,
+    };
+  }
+
+  function getGardenPlotCoords(toScreen) {
+    const { ox, oy, sc } = getHerbGardenOrigin();
+    const hw = 48 * sc;
+    const hh = 24 * sc;
+    const plots = HERB_GARDEN_PLOTS.map((mp) => {
+      const wx = ox + mp.x * sc;
+      const wy = oy + mp.y * sc;
+      const center = toScreen(wx, wy);
+      const poly = [
+        toScreen(wx, wy - hh),
+        toScreen(wx + hw, wy),
+        toScreen(wx, wy + hh),
+        toScreen(wx - hw, wy),
+      ];
+      return { idx: mp.idx, wx, wy, cx: center[0], cy: center[1], poly };
+    });
+    return { ox, oy, sc, plots };
   }
 
   function hitTestGardenPlot(clientX, clientY) {
@@ -838,60 +861,28 @@
     return -1;
   }
 
-  function drawFenceSegment(ctx, posts, vs) {
-    if (posts.length < 2) return;
-    ctx.save();
-    for (const railY of [7, 14]) {
-      ctx.strokeStyle = '#e4dfd5';
-      ctx.lineWidth = Math.max(2, 4.2 * vs);
-      ctx.beginPath();
-      posts.forEach(([x, y], i) => {
-        if (i === 0) ctx.moveTo(x, y - railY * vs);
-        else ctx.lineTo(x, y - railY * vs);
-      });
-      ctx.stroke();
-
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(1.2, 2.5 * vs);
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#b5afa2';
-    ctx.lineWidth = Math.max(0.8, 1.2 * vs);
-    for (const [x, y] of posts) {
-      ctx.beginPath();
-      ctx.roundRect(x - 3.8 * vs, y - 19 * vs, 7.6 * vs, 19 * vs, 1.8 * vs);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
   function drawGardenBed(ctx, toScreen, vs) {
-    // Soil bed polygon drawn on static ground layer; live plots, crops & fence render in drawGardenDynamic
-    const cfg = getGardenAnchor();
-    const { ox, oy, u, v, size } = cfg;
-    const pt = (a, b) => toScreen(ox + a * u[0] + b * v[0], oy + a * u[1] + b * v[1]);
-    const soil = [pt(0, 0), pt(size, 0), pt(size, size), pt(0, size)];
-    isoPoly(ctx, soil, '#a87d51', '#7d5733', 2.2 * vs);
+    // Authentic Playfish HerbGarden bed + white wooden fence + grass rim (indoor_asset:1621)
+    const spr = sprites.herbGardenBase;
+    if (spr && spr.cv) {
+      const { ox, oy, sc } = getHerbGardenOrigin();
+      const [sx, sy] = toScreen(ox + HERB_GARDEN_BOUNDS.minX * sc, oy + HERB_GARDEN_BOUNDS.minY * sc);
+      ctx.drawImage(spr.cv, sx, sy, HERB_GARDEN_BOUNDS.w * sc * vs, HERB_GARDEN_BOUNDS.h * sc * vs);
+    } else {
+      const cfg = getGardenAnchor();
+      const { ox, oy, u, v, size } = cfg;
+      const pt = (a, b) => toScreen(ox + a * u[0] + b * v[0], oy + a * u[1] + b * v[1]);
+      isoPoly(ctx, [pt(0, 0), pt(size, 0), pt(size, size), pt(0, size)], '#a87d51', '#7d5733', 2.2 * vs);
+    }
   }
 
   function drawGardenDynamic(ctx, toScreen, vs, nowPerf) {
     const S = window.RC_SWF;
-    const { pt, size, plots } = getGardenPlotCoords(toScreen);
-    const steps = 4;
-
-    // Back two edges of white wooden picket fence (behind plots & tall crops)
-    const backLeft = [];
-    for (let i = 0; i <= steps; i++) backLeft.push(pt(0, (i / steps) * size));
-    const backRight = [];
-    for (let i = 0; i <= steps; i++) backRight.push(pt((i / steps) * size, size));
-    drawFenceSegment(ctx, backLeft, vs);
-    drawFenceSegment(ctx, backRight, vs);
-
+    const { sc, plots } = getGardenPlotCoords(toScreen);
     const nowWall = Date.now();
-    // Draw 9 plots in isometric back-to-front order (c descending, r ascending)
-    const ordered = [...plots].sort((a, b) => (a.r - a.c) - (b.r - b.c));
+
+    // Draw 9 plots in authentic back-to-front Y order
+    const ordered = [...plots].sort((a, b) => a.wy - b.wy);
     for (const pl of ordered) {
       const p = gardenState.plots[pl.idx];
       const unlocked = isPlotUnlocked(pl.idx);
@@ -906,14 +897,14 @@
         else soilSpr = sprites.gardenMoist || sprites.gardenDirt;
       }
       if (soilSpr && S) {
-        S.drawFit(ctx, soilSpr, pl.cx, pl.cy, 88 * vs, 46 * vs);
+        S.drawFit(ctx, soilSpr, pl.cx, pl.cy, 108 * sc * vs, 56 * sc * vs);
       }
 
       // 2) Authentic GardenPlot:0 blue hover highlight diamond
       if (isHover && sprites.gardenHover && S) {
         ctx.save();
         ctx.globalAlpha = 0.42;
-        S.drawFit(ctx, sprites.gardenHover, pl.cx, pl.cy, 88 * vs, 46 * vs);
+        S.drawFit(ctx, sprites.gardenHover, pl.cx, pl.cy, 108 * sc * vs, 56 * sc * vs);
         ctx.restore();
       }
 
@@ -921,35 +912,26 @@
       if (unlocked && p.crop) {
         const crop = GARDEN_CROP_MAP[p.crop];
         let plantSpr = null;
-        let maxW = 36 * vs, maxH = 42 * vs, yOff = -10 * vs;
+        let maxW = 36 * sc * vs, maxH = 42 * sc * vs, yOff = -10 * sc * vs;
         if (prog.ready && crop) {
           plantSpr = getGardenSprite(crop.grown, 2) || getGardenSprite(crop.grown, 0);
-          maxW = 74 * vs; maxH = 82 * vs; yOff = -24 * vs;
+          maxW = 82 * sc * vs; maxH = 92 * sc * vs; yOff = -26 * sc * vs;
         } else if (prog.pct >= 0.7 && crop) {
           plantSpr = getGardenSprite(crop.grown, 0) || sprites.seed2;
-          maxW = 48 * vs; maxH = 48 * vs; yOff = -14 * vs;
+          maxW = 52 * sc * vs; maxH = 52 * sc * vs; yOff = -15 * sc * vs;
         } else if (prog.pct >= 0.38) {
           plantSpr = sprites.seed2 || sprites.seed1;
-          maxW = 36 * vs; maxH = 42 * vs; yOff = -12 * vs;
+          maxW = 38 * sc * vs; maxH = 44 * sc * vs; yOff = -12 * sc * vs;
         } else {
           plantSpr = sprites.seed1 || sprites.seed0;
-          maxW = 34 * vs; maxH = 38 * vs; yOff = -10 * vs;
+          maxW = 36 * sc * vs; maxH = 40 * sc * vs; yOff = -10 * sc * vs;
         }
         if (plantSpr && S) {
-          // Subtle gentle breeze sway on grown crops
           const sway = prog.ready ? Math.sin(nowPerf * 0.004 + pl.idx) * 1.4 * vs : 0;
           S.drawFit(ctx, plantSpr, pl.cx + sway, pl.cy + yOff, maxW, maxH);
         }
       }
     }
-
-    // Front two edges of white wooden picket fence (in front of plots)
-    const frontLeft = [];
-    for (let i = 0; i <= steps; i++) frontLeft.push(pt((i / steps) * size, 0));
-    const frontRight = [];
-    for (let i = 0; i <= steps; i++) frontRight.push(pt(size, (i / steps) * size));
-    drawFenceSegment(ctx, frontLeft, vs);
-    drawFenceSegment(ctx, frontRight, vs);
 
     // Active WateringAnim / HarvestAnim SWF overlays
     for (let i = gardenFx.length - 1; i >= 0; i--) {
@@ -966,7 +948,7 @@
       const fr = Math.min(totalFrames - 1, Math.floor(t * totalFrames));
       const spr = getGardenSprite(cls, fr);
       if (spr) {
-        S.drawFit(ctx, spr, pl.cx, pl.cy - 28 * vs, 86 * vs, 110 * vs);
+        S.drawFit(ctx, spr, pl.cx, pl.cy - 28 * sc * vs, 96 * sc * vs, 120 * sc * vs);
       }
     }
 
