@@ -115,7 +115,7 @@
       return;
     }
     try {
-      await window.RC_SWF.ensureLibs(['indoor_asset', 'outdoor_asset', 'game_asset']);
+      await window.RC_SWF.ensureLibs(['indoor_asset', 'outdoor_asset', 'game_asset', 'ingredient_asset']);
       const S = window.RC_SWF;
       sprites = {
         tree1: safeSprite(S, 'Tree1', 0, 1.0) || safeSprite(S, 'PineTree', 0, 1.0),
@@ -128,8 +128,19 @@
         restaurantBillboard: safeSprite(S, 'RestaurantBillBoard', 0, 1.0),
         billboardGeneric: safeSprite(S, 'BillBoardGeneric01', 0, 1.0),
         becomeFanBillboard: safeSprite(S, 'BecomeFanBillboard', 0, 1.0),
+        gardenHover: safeSprite(S, 'GardenPlot', 0, 1.0),
         gardenWeeds: safeSprite(S, 'GardenPlot', 1, 1.0) || safeSprite(S, 'GardenPlot', 3, 1.0),
+        gardenDry: safeSprite(S, 'GardenPlot', 2, 1.0),
         gardenDirt: safeSprite(S, 'GardenPlot', 3, 1.0) || safeSprite(S, 'GardenPlot', 4, 1.0),
+        gardenMoist: safeSprite(S, 'GardenPlot', 4, 1.0),
+        gardenWet: safeSprite(S, 'GardenPlot', 5, 1.0),
+        seed0: safeSprite(S, 'Seed', 0, 1.0),
+        seed1: safeSprite(S, 'Seed', 1, 1.0),
+        seed2: safeSprite(S, 'Seed', 2, 1.0),
+        gardenTooltip: safeSprite(S, 'game_asset:1884', 0, 1.0),
+        seedPopup: safeSprite(S, 'game_asset:2543', 0, 1.0),
+        harvestPopup: safeSprite(S, 'game_asset:1972', 0, 1.0),
+        cashIcon: safeSprite(S, 'CashIcon', 0, 1.0),
         trashBin: safeSprite(S, 'TrashBin', 0, 1.0),
         outsideAreaSign: safeSprite(S, 'OutsideAreaSign', 0, 1.0),
       };
@@ -611,73 +622,243 @@
     ctx.restore();
   }
 
-  function drawGardenBed(ctx, toScreen, vs) {
+  // ---- Authentic Playfish Home Garden (9 plots, SWF crops, SeedPopup & HarvestPopup) ----
+  const GARDEN_STORAGE_KEY = 'rc.homeGarden.v1';
+  const GARDEN_CROPS = [
+    { id: 'Basil', name: 'Basil', ing: 'Basil', grown: 'BasilGrown', icon: 'Basil', growSec: 45, cost: 25 },
+    { id: 'Bayleaf', name: 'Bay Leaf', ing: 'Bayleaf', grown: 'BayGrown', icon: 'BayLeaf', growSec: 60, cost: 35 },
+    { id: 'Garlic', name: 'Garlic', ing: 'Garlic', grown: 'GarlicGrown', icon: 'Garlic', growSec: 75, cost: 40 },
+    { id: 'Oregano', name: 'Oregano', ing: 'Oregano', grown: 'OreganoGrown', icon: 'Oregano', growSec: 90, cost: 45 },
+    { id: 'Coriander', name: 'Coriander', ing: 'Coriander', grown: 'CorianderGrown', icon: 'Coriander', growSec: 105, cost: 50 },
+    { id: 'Ginger', name: 'Ginger', ing: 'Ginger', grown: 'GingerGrown', icon: 'Ginger', growSec: 120, cost: 60 },
+    { id: 'Sugar', name: 'Sugar Cane', ing: 'Sugar', grown: 'SugarCaneGrown', icon: 'Sugar', growSec: 150, cost: 75 },
+    { id: 'Tea Leaves', name: 'Tea Leaves', ing: 'Tea Leaves', grown: 'TeaGrown', icon: 'Tealeaves', growSec: 180, cost: 85 },
+    { id: 'Coffee Beans', name: 'Coffee', ing: 'Coffee Beans', grown: 'CoffeeGrown', icon: 'CoffeeBeans', growSec: 210, cost: 100 },
+    { id: 'Vanilla', name: 'Vanilla', ing: 'Vanilla', grown: 'VanillaGrown', icon: 'Vanilla', growSec: 240, cost: 120 },
+    { id: 'Wasabi', name: 'Wasabi', ing: 'Wasabi', grown: 'WasabiGrown', icon: 'Wasabi', growSec: 300, cost: 150 },
+    { id: 'Saffron', name: 'Saffron', ing: 'Saffron', grown: 'SaffronGrown', icon: 'Saffron', growSec: 360, cost: 200 },
+  ];
+  const GARDEN_CROP_MAP = Object.fromEntries(GARDEN_CROPS.map((c) => [c.id, c]));
+  const PLOT_UNLOCK_LEVELS = [1, 1, 1, 2, 3, 4, 5, 6, 7];
+  const CLEAR_WEEDS_COST = 100;
+
+  const gardenSpriteCache = new Map();
+  function getGardenSprite(cls, frame = 0) {
+    const key = `${cls}@${frame}`;
+    if (gardenSpriteCache.has(key)) return gardenSpriteCache.get(key);
+    const S = window.RC_SWF;
+    if (!S || typeof S.sprite !== 'function') return null;
+    const spr = safeSprite(S, cls, frame, 1.0);
+    if (spr) gardenSpriteCache.set(key, spr);
+    return spr;
+  }
+
+  function defaultGardenState() {
+    const now = Date.now();
+    // Plot 0: authentic starter Basil sprout (~35% grown, renders Seed:1 matching original RC)
+    // Plots 1-2: unlocked tilled soil ready to plant right away
+    // Plots 3-8: rocky weeds mounds (GardenPlot:1) unlockable by level or clearing weeds
+    return {
+      plots: Array.from({ length: 9 }, (_, i) => {
+        if (i === 0) {
+          return { unlocked: true, crop: 'Basil', plantedAt: now - 16000, growMs: 45000, watered: false };
+        }
+        if (i === 1 || i === 2) {
+          return { unlocked: true, crop: null, plantedAt: 0, growMs: 0, watered: false };
+        }
+        return { unlocked: false, crop: null, plantedAt: 0, growMs: 0, watered: false };
+      }),
+      harvested: 0,
+    };
+  }
+
+  function loadGardenState() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(GARDEN_STORAGE_KEY) || 'null');
+      if (raw && Array.isArray(raw.plots) && raw.plots.length === 9) {
+        return raw;
+      }
+    } catch (_) {}
+    return defaultGardenState();
+  }
+
+  let gardenState = loadGardenState();
+  const gardenFx = []; // { plotIdx, type: 'water'|'harvest', startMs, durMs }
+  let hoveredPlotIdx = -1;
+  let gardenToast = null; // { text, untilMs, plotIdx }
+
+  function saveGardenState() {
+    try { localStorage.setItem(GARDEN_STORAGE_KEY, JSON.stringify(gardenState)); } catch (_) {}
+  }
+
+  function isPlotUnlocked(idx) {
+    const p = gardenState.plots[idx];
+    if (!p) return false;
+    if (p.unlocked) return true;
+    const lvl = Number(window.RC_SIM?.sim?.state?.level) || 1;
+    if (lvl >= (PLOT_UNLOCK_LEVELS[idx] || 1)) {
+      p.unlocked = true;
+      saveGardenState();
+      return true;
+    }
+    return false;
+  }
+
+  function getPlotProgress(p, nowMs) {
+    if (!p || !p.crop || !p.plantedAt || !p.growMs) return { pct: 0, remainMs: 0, ready: false };
+    const elapsed = Math.max(0, nowMs - p.plantedAt);
+    const pct = Math.min(1, elapsed / Math.max(1000, p.growMs));
+    const remainMs = Math.max(0, p.growMs - elapsed);
+    return { pct, remainMs, ready: pct >= 1 };
+  }
+
+  function formatRemain(ms) {
+    const sec = Math.ceil(ms / 1000);
+    if (sec <= 0) return 'Ready!';
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
+  }
+
+  function plantOnPlot(plotIdx, cropId) {
+    const p = gardenState.plots[plotIdx];
+    const crop = GARDEN_CROP_MAP[cropId];
+    if (!p || !crop || !isPlotUnlocked(plotIdx) || p.crop) return { ok: false, reason: 'invalid' };
+    const sim = window.RC_SIM?.sim;
+    const coins = Number(sim?.state?.coins) || 0;
+    if (coins < crop.cost) return { ok: false, reason: 'no_coins' };
+    if (sim && sim.state) {
+      sim.state.coins -= crop.cost;
+      window.RC_SIM?.save?.();
+    }
+    p.crop = crop.id;
+    p.plantedAt = Date.now();
+    p.growMs = crop.growSec * 1000;
+    p.watered = false;
+    saveGardenState();
+    gardenFx.push({ plotIdx, type: 'water', startMs: performance.now(), durMs: 900 });
+    gardenToast = { text: `Planted ${crop.name}!`, untilMs: performance.now() + 2200, plotIdx };
+    return { ok: true };
+  }
+
+  function waterPlot(plotIdx) {
+    const p = gardenState.plots[plotIdx];
+    if (!p || !p.crop) return false;
+    const now = Date.now();
+    const prog = getPlotProgress(p, now);
+    if (prog.ready) return false;
+    if (p.watered) {
+      gardenToast = { text: `Watered! ${formatRemain(prog.remainMs)} left`, untilMs: performance.now() + 1800, plotIdx };
+      return false;
+    }
+    // Halve remaining grow time & grant +2 harvest bonus
+    const elapsed = Math.max(0, now - p.plantedAt);
+    const newRemain = Math.max(2000, Math.round(prog.remainMs * 0.5));
+    p.growMs = elapsed + newRemain;
+    p.watered = true;
+    saveGardenState();
+    gardenFx.push({ plotIdx, type: 'water', startMs: performance.now(), durMs: 1100 });
+    gardenToast = { text: `Watered! (${formatRemain(newRemain)})`, untilMs: performance.now() + 2200, plotIdx };
+    return true;
+  }
+
+  function harvestPlot(plotIdx) {
+    const p = gardenState.plots[plotIdx];
+    if (!p || !p.crop) return { ok: false };
+    const crop = GARDEN_CROP_MAP[p.crop];
+    const prog = getPlotProgress(p, Date.now());
+    if (!crop || !prog.ready) return { ok: false };
+    const qty = p.watered ? 2 : 1;
+    const sim = window.RC_SIM?.sim;
+    if (sim && sim.state) {
+      if (!sim.state.ingredients || typeof sim.state.ingredients !== 'object') sim.state.ingredients = {};
+      sim.state.ingredients[crop.ing] = (Number(sim.state.ingredients[crop.ing]) || 0) + qty;
+      sim.state.points = (Number(sim.state.points) || 0) + 5;
+      window.RC_SIM?.save?.();
+    }
+    p.crop = null;
+    p.plantedAt = 0;
+    p.growMs = 0;
+    p.watered = false;
+    gardenState.harvested = (gardenState.harvested || 0) + 1;
+    saveGardenState();
+    gardenFx.push({ plotIdx, type: 'harvest', startMs: performance.now(), durMs: 1350 });
+    gardenToast = { text: `+${qty} ${crop.name} (+5 GP)!`, untilMs: performance.now() + 2600, plotIdx };
+    return { ok: true, ing: crop.ing, qty };
+  }
+
+  function unlockGardenPlot(plotIdx) {
+    const p = gardenState.plots[plotIdx];
+    if (!p || isPlotUnlocked(plotIdx)) return { ok: false, reason: 'already_unlocked' };
+    const sim = window.RC_SIM?.sim;
+    const coins = Number(sim?.state?.coins) || 0;
+    if (coins < CLEAR_WEEDS_COST) return { ok: false, reason: 'no_coins' };
+    if (sim && sim.state) {
+      sim.state.coins -= CLEAR_WEEDS_COST;
+      window.RC_SIM?.save?.();
+    }
+    p.unlocked = true;
+    saveGardenState();
+    gardenFx.push({ plotIdx, type: 'harvest', startMs: performance.now(), durMs: 900 });
+    gardenToast = { text: 'Plot cleared! Click to plant', untilMs: performance.now() + 2200, plotIdx };
+    return { ok: true };
+  }
+
+  function getGardenPlotCoords(toScreen) {
     const cfg = getGardenAnchor();
     const { ox, oy, u, v, size } = cfg;
     const pt = (a, b) => toScreen(ox + a * u[0] + b * v[0], oy + a * u[1] + b * v[1]);
-
-    // Soil bed polygon
-    const soil = [pt(0, 0), pt(size, 0), pt(size, size), pt(0, size)];
-    isoPoly(ctx, soil, '#a87d51', '#7d5733', 2.2 * vs);
-
-    // 3x3 grid of authentic GardenPlot SWF sprites
+    const plots = [];
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 3; c++) {
-        const [px, py] = pt(0.36 + r * 0.74, 0.36 + c * 0.74);
-        const isSproutPlot = (r === 0 && c === 0);
-        const spr = isSproutPlot ? (sprites.gardenDirt || sprites.gardenWeeds) : (sprites.gardenWeeds || sprites.gardenDirt);
-        if (spr && window.RC_SWF) {
-          window.RC_SWF.drawFit(ctx, spr, px, py, 80 * vs, 42 * vs);
-        }
-        if (isSproutPlot) {
-          // Tiny green sprout matching screenshot 14.32.01
-          ctx.save();
-          ctx.strokeStyle = '#3a7a1c';
-          ctx.lineWidth = Math.max(1.2, 2.2 * vs);
-          ctx.beginPath();
-          ctx.moveTo(px, py);
-          ctx.lineTo(px, py - 9 * vs);
-          ctx.stroke();
-          ctx.fillStyle = '#7be038';
-          ctx.beginPath();
-          ctx.ellipse(px - 5 * vs, py - 10 * vs, 5.5 * vs, 3.2 * vs, -0.45, 0, Math.PI * 2);
-          ctx.ellipse(px + 5 * vs, py - 10 * vs, 5.5 * vs, 3.2 * vs, 0.45, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
-        }
+        const idx = r * 3 + c;
+        const a0 = 0.36 + r * 0.74;
+        const b0 = 0.36 + c * 0.74;
+        const half = 0.36;
+        const center = pt(a0, b0);
+        const poly = [
+          pt(a0 - half, b0 - half),
+          pt(a0 + half, b0 - half),
+          pt(a0 + half, b0 + half),
+          pt(a0 - half, b0 + half),
+        ];
+        plots.push({ idx, r, c, cx: center[0], cy: center[1], poly });
       }
     }
+    return { cfg, pt, size, plots };
+  }
 
-    // White wooden picket fence around perimeter
-    const steps = 4;
-    const perim = [];
-    for (let i = 0; i < steps; i++) perim.push(pt((i / steps) * size, 0));
-    for (let i = 0; i < steps; i++) perim.push(pt(size, (i / steps) * size));
-    for (let i = 0; i < steps; i++) perim.push(pt(size - (i / steps) * size, size));
-    for (let i = 0; i < steps; i++) perim.push(pt(0, size - (i / steps) * size));
+  function hitTestGardenPlot(clientX, clientY) {
+    if (window.RC_STREET_VIEW?.isOpen?.() || window.RC_MODE === 'outdoor') return -1;
+    const { toScreen } = getViewTransform();
+    const { plots } = getGardenPlotCoords(toScreen);
+    for (let i = plots.length - 1; i >= 0; i--) {
+      if (pointInPoly(clientX, clientY, plots[i].poly)) return plots[i].idx;
+    }
+    return -1;
+  }
 
+  function drawFenceSegment(ctx, posts, vs) {
+    if (posts.length < 2) return;
     ctx.save();
     for (const railY of [7, 14]) {
-      ctx.strokeStyle = '#e8e4dc';
+      ctx.strokeStyle = '#e4dfd5';
       ctx.lineWidth = Math.max(2, 4.2 * vs);
       ctx.beginPath();
-      perim.forEach(([x, y], i) => {
+      posts.forEach(([x, y], i) => {
         if (i === 0) ctx.moveTo(x, y - railY * vs);
         else ctx.lineTo(x, y - railY * vs);
       });
-      ctx.closePath();
       ctx.stroke();
 
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(1.2, 2.6 * vs);
+      ctx.lineWidth = Math.max(1.2, 2.5 * vs);
       ctx.stroke();
     }
-
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#b5afa2';
     ctx.lineWidth = Math.max(0.8, 1.2 * vs);
-    for (const [x, y] of perim) {
+    for (const [x, y] of posts) {
       ctx.beginPath();
       ctx.roundRect(x - 3.8 * vs, y - 19 * vs, 7.6 * vs, 19 * vs, 1.8 * vs);
       ctx.fill();
@@ -685,6 +866,627 @@
     }
     ctx.restore();
   }
+
+  function drawGardenBed(ctx, toScreen, vs) {
+    // Soil bed polygon drawn on static ground layer; live plots, crops & fence render in drawGardenDynamic
+    const cfg = getGardenAnchor();
+    const { ox, oy, u, v, size } = cfg;
+    const pt = (a, b) => toScreen(ox + a * u[0] + b * v[0], oy + a * u[1] + b * v[1]);
+    const soil = [pt(0, 0), pt(size, 0), pt(size, size), pt(0, size)];
+    isoPoly(ctx, soil, '#a87d51', '#7d5733', 2.2 * vs);
+  }
+
+  function drawGardenDynamic(ctx, toScreen, vs, nowPerf) {
+    const S = window.RC_SWF;
+    const { pt, size, plots } = getGardenPlotCoords(toScreen);
+    const steps = 4;
+
+    // Back two edges of white wooden picket fence (behind plots & tall crops)
+    const backLeft = [];
+    for (let i = 0; i <= steps; i++) backLeft.push(pt(0, (i / steps) * size));
+    const backRight = [];
+    for (let i = 0; i <= steps; i++) backRight.push(pt((i / steps) * size, size));
+    drawFenceSegment(ctx, backLeft, vs);
+    drawFenceSegment(ctx, backRight, vs);
+
+    const nowWall = Date.now();
+    // Draw 9 plots in isometric back-to-front order (c descending, r ascending)
+    const ordered = [...plots].sort((a, b) => (a.r - a.c) - (b.r - b.c));
+    for (const pl of ordered) {
+      const p = gardenState.plots[pl.idx];
+      const unlocked = isPlotUnlocked(pl.idx);
+      const prog = getPlotProgress(p, nowWall);
+      const isHover = hoveredPlotIdx === pl.idx;
+
+      // 1) Authentic GardenPlot soil mound sprite (frames 1..5)
+      let soilSpr = sprites.gardenWeeds;
+      if (unlocked) {
+        if (!p.crop) soilSpr = sprites.gardenDirt || sprites.gardenMoist;
+        else if (p.watered) soilSpr = sprites.gardenWet || sprites.gardenMoist;
+        else soilSpr = sprites.gardenMoist || sprites.gardenDirt;
+      }
+      if (soilSpr && S) {
+        S.drawFit(ctx, soilSpr, pl.cx, pl.cy, 88 * vs, 46 * vs);
+      }
+
+      // 2) Authentic GardenPlot:0 blue hover highlight diamond
+      if (isHover && sprites.gardenHover && S) {
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+        S.drawFit(ctx, sprites.gardenHover, pl.cx, pl.cy, 88 * vs, 46 * vs);
+        ctx.restore();
+      }
+
+      // 3) Authentic SWF Seed / *Grown crop sprite
+      if (unlocked && p.crop) {
+        const crop = GARDEN_CROP_MAP[p.crop];
+        let plantSpr = null;
+        let maxW = 36 * vs, maxH = 42 * vs, yOff = -10 * vs;
+        if (prog.ready && crop) {
+          plantSpr = getGardenSprite(crop.grown, 2) || getGardenSprite(crop.grown, 0);
+          maxW = 74 * vs; maxH = 82 * vs; yOff = -24 * vs;
+        } else if (prog.pct >= 0.7 && crop) {
+          plantSpr = getGardenSprite(crop.grown, 0) || sprites.seed2;
+          maxW = 48 * vs; maxH = 48 * vs; yOff = -14 * vs;
+        } else if (prog.pct >= 0.38) {
+          plantSpr = sprites.seed2 || sprites.seed1;
+          maxW = 36 * vs; maxH = 42 * vs; yOff = -12 * vs;
+        } else {
+          plantSpr = sprites.seed1 || sprites.seed0;
+          maxW = 34 * vs; maxH = 38 * vs; yOff = -10 * vs;
+        }
+        if (plantSpr && S) {
+          // Subtle gentle breeze sway on grown crops
+          const sway = prog.ready ? Math.sin(nowPerf * 0.004 + pl.idx) * 1.4 * vs : 0;
+          S.drawFit(ctx, plantSpr, pl.cx + sway, pl.cy + yOff, maxW, maxH);
+        }
+      }
+    }
+
+    // Front two edges of white wooden picket fence (in front of plots)
+    const frontLeft = [];
+    for (let i = 0; i <= steps; i++) frontLeft.push(pt((i / steps) * size, 0));
+    const frontRight = [];
+    for (let i = 0; i <= steps; i++) frontRight.push(pt(size, (i / steps) * size));
+    drawFenceSegment(ctx, frontLeft, vs);
+    drawFenceSegment(ctx, frontRight, vs);
+
+    // Active WateringAnim / HarvestAnim SWF overlays
+    for (let i = gardenFx.length - 1; i >= 0; i--) {
+      const fx = gardenFx[i];
+      const t = (nowPerf - fx.startMs) / fx.durMs;
+      if (t >= 1) {
+        gardenFx.splice(i, 1);
+        continue;
+      }
+      const pl = plots[fx.plotIdx];
+      if (!pl || !S) continue;
+      const cls = fx.type === 'water' ? 'WateringAnim' : 'HarvestAnim';
+      const totalFrames = fx.type === 'water' ? 25 : 45;
+      const fr = Math.min(totalFrames - 1, Math.floor(t * totalFrames));
+      const spr = getGardenSprite(cls, fr);
+      if (spr) {
+        S.drawFit(ctx, spr, pl.cx, pl.cy - 28 * vs, 86 * vs, 110 * vs);
+      }
+    }
+
+    // Authentic GardenToolTipAsset (game_asset:1884) speech bubble on hover or toast
+    const tipPlotIdx = (gardenToast && nowPerf < gardenToast.untilMs) ? gardenToast.plotIdx : hoveredPlotIdx;
+    if (tipPlotIdx >= 0 && plots[tipPlotIdx] && S && !isGardenModalOpen()) {
+      const pl = plots[tipPlotIdx];
+      const p = gardenState.plots[tipPlotIdx];
+      const unlocked = isPlotUnlocked(tipPlotIdx);
+      const prog = getPlotProgress(p, nowWall);
+      let line1 = '';
+      let line2 = '';
+      if (gardenToast && nowPerf < gardenToast.untilMs) {
+        line1 = gardenToast.text;
+        line2 = 'Home Garden';
+      } else if (!unlocked) {
+        line1 = `Locked (Lv ${PLOT_UNLOCK_LEVELS[tipPlotIdx]})`;
+        line2 = `Click: Clear (${CLEAR_WEEDS_COST} coins)`;
+      } else if (!p.crop) {
+        line1 = 'Empty Plot';
+        line2 = 'Click to plant a seed';
+      } else if (prog.ready) {
+        const crop = GARDEN_CROP_MAP[p.crop];
+        line1 = `${crop ? crop.name : p.crop} Ready!`;
+        line2 = 'Click to harvest';
+      } else {
+        const crop = GARDEN_CROP_MAP[p.crop];
+        line1 = crop ? crop.name : p.crop;
+        line2 = p.watered ? `${formatRemain(prog.remainMs)} (Watered)` : `${formatRemain(prog.remainMs)} · Click water`;
+      }
+
+      const tw = 204, th = 82;
+      const tx = Math.max(tw / 2 + 8, Math.min(W - tw / 2 - 8, pl.cx));
+      const ty = Math.max(th + 12, pl.cy - 44 * vs);
+      if (sprites.gardenTooltip) {
+        S.drawFit(ctx, sprites.gardenTooltip, tx, ty - th * 0.42, tw, th);
+      } else {
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#666';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(tx - tw / 2, ty - th, tw, th - 12, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      S.text(ctx, line1, tx + 20, ty - th * 0.58, {
+        size: 11, color: '#2b5e18', stroke: '#ffffff', strokeWidth: 2,
+      });
+      S.text(ctx, line2, tx + 20, ty - th * 0.30, {
+        size: 9.5, color: '#4c3a24', stroke: null, strokeWidth: 0,
+      });
+    }
+  }
+
+  // ---- SWF Canvas Modals for Garden Planting (SeedPopup) & Harvesting (HarvestPopup) ----
+  let gardenModal = null;
+  let gardenModalMode = null; // 'seed' | 'harvest' | 'unlock'
+  let gardenModalPlotIdx = -1;
+  let gardenSelectedCrop = 'Basil';
+  let gardenModalMsg = '';
+  let gardenModalHits = [];
+
+  function isGardenModalOpen() {
+    return !!(gardenModal && gardenModal.style.display !== 'none');
+  }
+
+  function closeGardenModal() {
+    if (!gardenModal) return;
+    gardenModal.style.display = 'none';
+    gardenModalMode = null;
+    gardenModalPlotIdx = -1;
+    gardenModalMsg = '';
+    gardenModalHits = [];
+    window.RC_SWF?.syncTutVisibility?.();
+  }
+
+  function ensureGardenModalCanvas() {
+    if (gardenModal) return gardenModal;
+    gardenModal = document.createElement('canvas');
+    gardenModal.id = 'rc-garden-modal';
+    gardenModal.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:69;display:none;cursor:pointer;';
+    gardenModal.addEventListener('click', (e) => {
+      const r = gardenModal.getBoundingClientRect();
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      for (let i = gardenModalHits.length - 1; i >= 0; i--) {
+        const h = gardenModalHits[i];
+        if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) {
+          e.stopPropagation();
+          h.fn();
+          return;
+        }
+      }
+    });
+    document.body.appendChild(gardenModal);
+    return gardenModal;
+  }
+
+  function renderGardenModal() {
+    if (!gardenModal || gardenModal.style.display === 'none') return;
+    const S = window.RC_SWF;
+    if (!S) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const vw = window.innerWidth, vh = window.innerHeight;
+    gardenModal.width = Math.round(vw * dpr);
+    gardenModal.height = Math.round(vh * dpr);
+    const ctx = gardenModal.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, vw, vh);
+    gardenModalHits = [];
+
+    // Dim backdrop (click outside to close)
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.fillRect(0, 0, vw, vh);
+    gardenModalHits.push({ x: 0, y: 0, w: vw, h: vh, fn: closeGardenModal });
+
+    const sim = window.RC_SIM?.sim;
+    const coins = Number(sim?.state?.coins) || 0;
+    const ings = sim?.state?.ingredients || {};
+
+    if (gardenModalMode === 'seed') {
+      const pw = Math.min(600, vw - 24);
+      const ph = Math.min(448, vh - 28);
+      const px = Math.round((vw - pw) / 2);
+      const py = Math.round((vh - ph) / 2);
+      // Block backdrop close inside card
+      gardenModalHits.push({ x: px, y: py, w: pw, h: ph, fn: () => {} });
+
+      // Playfish green-bordered garden card matching SeedPopup (game_asset:2543)
+      ctx.save();
+      ctx.fillStyle = '#fdfaf0';
+      ctx.strokeStyle = '#3c7a1f';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      const hg = ctx.createLinearGradient(px, py, px, py + 54);
+      hg.addColorStop(0, '#6bc93b');
+      hg.addColorStop(1, '#3e8e1c');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.roundRect(px + 3, py + 3, pw - 6, 52, [13, 13, 0, 0]);
+      ctx.fill();
+      ctx.restore();
+
+      // Authentic SWF sprout emblem on top-left
+      if (sprites.seed2 || sprites.seed1) {
+        S.drawFit(ctx, sprites.seed2 || sprites.seed1, px + 34, py + 28, 34, 38);
+      }
+      S.text(ctx, 'Plant a Seed', px + pw / 2, py + 28, {
+        size: 22, color: '#ffffff', stroke: '#1e4a0a', strokeWidth: 3.5,
+      });
+
+      // Player coins indicator
+      if (sprites.cashIcon) S.drawFit(ctx, sprites.cashIcon, px + pw - 118, py + 29, 26, 22);
+      S.text(ctx, coins.toLocaleString(), px + pw - 74, py + 29, {
+        size: 14, color: '#fff7b2', stroke: '#2a4a0c', strokeWidth: 2.5,
+      });
+
+      // Close (X) button
+      const cx = px + pw - 24, cy = py + 28;
+      ctx.save();
+      ctx.fillStyle = '#d9322c';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      S.text(ctx, 'X', cx, cy + 1, { size: 14, color: '#ffffff', stroke: '#5c0c08', strokeWidth: 2 });
+      gardenModalHits.push({ x: cx - 18, y: cy - 18, w: 36, h: 36, fn: closeGardenModal });
+
+      // 4x3 grid of 12 authentic Playfish garden seeds
+      const cols = 4, rows = 3;
+      const padX = 16, padTop = 66, gap = 10;
+      const gridW = pw - padX * 2;
+      const cellW = Math.floor((gridW - gap * (cols - 1)) / cols);
+      const cellH = 88;
+
+      GARDEN_CROPS.forEach((crop, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const bx = px + padX + col * (cellW + gap);
+        const by = py + padTop + row * (cellH + gap);
+        const selected = gardenSelectedCrop === crop.id;
+        const canAfford = coins >= crop.cost;
+
+        ctx.save();
+        ctx.fillStyle = selected ? '#e5f9d4' : '#ffffff';
+        ctx.strokeStyle = selected ? '#3c9618' : '#d5ccb8';
+        ctx.lineWidth = selected ? 3 : 1.8;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, cellW, cellH, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Authentic ingredient_asset icon
+        const iconSpr = getGardenSprite(crop.icon, 0);
+        if (iconSpr) {
+          S.drawFit(ctx, iconSpr, bx + 28, by + 34, 42, 42);
+        }
+        // Owned count pill
+        const owned = Number(ings[crop.ing]) || 0;
+        if (owned > 0) {
+          ctx.save();
+          ctx.fillStyle = '#4a8a28';
+          ctx.beginPath();
+          ctx.roundRect(bx + 4, by + 4, 24, 16, 6);
+          ctx.fill();
+          ctx.restore();
+          S.text(ctx, `x${owned}`, bx + 16, by + 12, { size: 9.5, color: '#ffffff', stroke: null, strokeWidth: 0 });
+        }
+
+        S.text(ctx, crop.name, bx + cellW * 0.64, by + 23, {
+          size: 12, color: '#3b2814', stroke: null, strokeWidth: 0,
+        });
+        S.text(ctx, `${crop.growSec}s`, bx + cellW * 0.64, by + 40, {
+          size: 10.5, color: '#6b6457', stroke: null, strokeWidth: 0,
+        });
+        S.text(ctx, `${crop.cost} Coins`, bx + cellW / 2, by + cellH - 15, {
+          size: 11.5, color: canAfford ? '#2a7d18' : '#c92a2a', stroke: '#ffffff', strokeWidth: 2,
+        });
+
+        gardenModalHits.push({
+          x: bx, y: by, w: cellW, h: cellH,
+          fn: () => {
+            if (gardenSelectedCrop === crop.id) {
+              const res = plantOnPlot(gardenModalPlotIdx, crop.id);
+              if (res.ok) closeGardenModal();
+              else {
+                gardenModalMsg = `Need ${crop.cost} Coins to plant ${crop.name}!`;
+                renderGardenModal();
+              }
+            } else {
+              gardenSelectedCrop = crop.id;
+              gardenModalMsg = '';
+              renderGardenModal();
+            }
+          },
+        });
+      });
+
+      // Bottom bar: grown plant preview + Plant button
+      const sel = GARDEN_CROP_MAP[gardenSelectedCrop] || GARDEN_CROPS[0];
+      const footY = py + ph - 66;
+      const grownSpr = getGardenSprite(sel.grown, 2);
+      if (grownSpr) S.drawFit(ctx, grownSpr, px + 46, footY + 26, 48, 52);
+
+      S.text(ctx, `${sel.name} · Grows in ${sel.growSec}s (Water = 2x speed & 2x yield!)`, px + 80, footY + 18, {
+        size: 11.5, color: '#3b2814', align: 'left', stroke: null, strokeWidth: 0,
+      });
+      if (gardenModalMsg) {
+        S.text(ctx, gardenModalMsg, px + 80, footY + 38, {
+          size: 11.5, color: '#c92a2a', align: 'left', stroke: '#ffffff', strokeWidth: 2,
+        });
+      }
+
+      const bw = 170, bh = 42;
+      const btnX = px + pw - bw - 18, btnY = footY + 6;
+      const okCoins = coins >= sel.cost;
+      ctx.save();
+      ctx.fillStyle = okCoins ? '#52b82a' : '#a8a8a8';
+      ctx.strokeStyle = okCoins ? '#286411' : '#666666';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(btnX, btnY, bw, bh, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      S.text(ctx, `Plant (${sel.cost})`, btnX + bw / 2, btnY + bh / 2 + 1, {
+        size: 15, color: '#ffffff', stroke: okCoins ? '#1d4c0b' : '#444', strokeWidth: 2.5,
+      });
+      gardenModalHits.push({
+        x: btnX, y: btnY, w: bw, h: bh,
+        fn: () => {
+          const res = plantOnPlot(gardenModalPlotIdx, sel.id);
+          if (res.ok) closeGardenModal();
+          else {
+            gardenModalMsg = `Need ${sel.cost} Coins!`;
+            renderGardenModal();
+          }
+        },
+      });
+      return;
+    }
+
+    if (gardenModalMode === 'harvest') {
+      const p = gardenState.plots[gardenModalPlotIdx];
+      const crop = p && GARDEN_CROP_MAP[p.crop];
+      if (!crop) { closeGardenModal(); return; }
+      const qty = p.watered ? 2 : 1;
+      const pw = 360, ph = 310;
+      const px = Math.round((vw - pw) / 2);
+      const py = Math.round((vh - ph) / 2);
+      gardenModalHits.push({ x: px, y: py, w: pw, h: ph, fn: () => {} });
+
+      // Playfish HarvestPopup card frame
+      ctx.save();
+      ctx.fillStyle = '#fdfaf0';
+      ctx.strokeStyle = '#3c7a1f';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 18);
+      ctx.fill();
+      ctx.stroke();
+      const hg = ctx.createLinearGradient(px, py, px, py + 48);
+      hg.addColorStop(0, '#6bc93b');
+      hg.addColorStop(1, '#3e8e1c');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.roundRect(px + 3, py + 3, pw - 6, 46, [13, 13, 0, 0]);
+      ctx.fill();
+      ctx.restore();
+
+      S.text(ctx, 'Harvest Plant!', px + pw / 2, py + 26, {
+        size: 20, color: '#ffffff', stroke: '#1e4a0a', strokeWidth: 3.5,
+      });
+      S.text(ctx, 'Harvest the plant to receive:', px + pw / 2, py + 76, {
+        size: 13.5, color: '#4a3520', stroke: null, strokeWidth: 0,
+      });
+
+      const grownSpr = getGardenSprite(crop.grown, 2);
+      const iconSpr = getGardenSprite(crop.icon, 0);
+      if (grownSpr) S.drawFit(ctx, grownSpr, px + pw / 2 - 52, py + 148, 86, 92);
+      if (iconSpr) S.drawFit(ctx, iconSpr, px + pw / 2 + 50, py + 146, 68, 68);
+
+      S.text(ctx, `+${qty} ${crop.name}  &  +5 GP`, px + pw / 2, py + 214, {
+        size: 17, color: '#2b7a16', stroke: '#ffffff', strokeWidth: 2.5,
+      });
+      if (p.watered) {
+        S.text(ctx, 'Watered Bonus (2x Harvest)!', px + pw / 2, py + 236, {
+          size: 11.5, color: '#1b6fa8', stroke: null, strokeWidth: 0,
+        });
+      }
+
+      // Green Harvest button & Red Cancel button
+      const bw = 132, bh = 42, by = py + ph - 58;
+      const hx = px + 34, cx = px + pw - 34 - bw;
+      ctx.save();
+      ctx.fillStyle = '#52b82a';
+      ctx.strokeStyle = '#286411';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(hx, by, bw, bh, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#d9322c';
+      ctx.strokeStyle = '#7a120e';
+      ctx.beginPath();
+      ctx.roundRect(cx, by, bw, bh, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      S.text(ctx, 'Harvest', hx + bw / 2, by + bh / 2 + 1, {
+        size: 15, color: '#ffffff', stroke: '#1d4c0b', strokeWidth: 2.5,
+      });
+      S.text(ctx, 'Cancel', cx + bw / 2, by + bh / 2 + 1, {
+        size: 15, color: '#ffffff', stroke: '#5c0c08', strokeWidth: 2.5,
+      });
+
+      gardenModalHits.push({
+        x: hx, y: by, w: bw, h: bh,
+        fn: () => { harvestPlot(gardenModalPlotIdx); closeGardenModal(); },
+      });
+      gardenModalHits.push({ x: cx, y: by, w: bw, h: bh, fn: closeGardenModal });
+      return;
+    }
+
+    if (gardenModalMode === 'unlock') {
+      const needLv = PLOT_UNLOCK_LEVELS[gardenModalPlotIdx] || 2;
+      const pw = 360, ph = 250;
+      const px = Math.round((vw - pw) / 2);
+      const py = Math.round((vh - ph) / 2);
+      gardenModalHits.push({ x: px, y: py, w: pw, h: ph, fn: () => {} });
+
+      ctx.save();
+      ctx.fillStyle = '#fdfaf0';
+      ctx.strokeStyle = '#3c7a1f';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 18);
+      ctx.fill();
+      ctx.stroke();
+      const hg = ctx.createLinearGradient(px, py, px, py + 48);
+      hg.addColorStop(0, '#6bc93b');
+      hg.addColorStop(1, '#3e8e1c');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.roundRect(px + 3, py + 3, pw - 6, 46, [13, 13, 0, 0]);
+      ctx.fill();
+      ctx.restore();
+
+      S.text(ctx, 'Unlock Garden Plot', px + pw / 2, py + 26, {
+        size: 19, color: '#ffffff', stroke: '#1e4a0a', strokeWidth: 3.5,
+      });
+      if (sprites.gardenWeeds) S.drawFit(ctx, sprites.gardenWeeds, px + pw / 2, py + 94, 96, 54);
+      S.text(ctx, `Auto-unlocks at Level ${needLv}, or clear weeds now!`, px + pw / 2, py + 142, {
+        size: 12.5, color: '#4a3520', stroke: null, strokeWidth: 0,
+      });
+      if (gardenModalMsg) {
+        S.text(ctx, gardenModalMsg, px + pw / 2, py + 166, {
+          size: 12, color: '#c92a2a', stroke: '#ffffff', strokeWidth: 2,
+        });
+      }
+
+      const bw = 148, bh = 42, by = py + ph - 58;
+      const ux = px + 26, cx = px + pw - 26 - 120;
+      const canAfford = coins >= CLEAR_WEEDS_COST;
+      ctx.save();
+      ctx.fillStyle = canAfford ? '#52b82a' : '#a8a8a8';
+      ctx.strokeStyle = canAfford ? '#286411' : '#666';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(ux, by, bw, bh, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#d9322c';
+      ctx.strokeStyle = '#7a120e';
+      ctx.beginPath();
+      ctx.roundRect(cx, by, 120, bh, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      S.text(ctx, `Clear (${CLEAR_WEEDS_COST})`, ux + bw / 2, by + bh / 2 + 1, {
+        size: 14, color: '#ffffff', stroke: canAfford ? '#1d4c0b' : '#444', strokeWidth: 2.5,
+      });
+      S.text(ctx, 'Cancel', cx + 60, by + bh / 2 + 1, {
+        size: 14, color: '#ffffff', stroke: '#5c0c08', strokeWidth: 2.5,
+      });
+      gardenModalHits.push({
+        x: ux, y: by, w: bw, h: bh,
+        fn: () => {
+          const res = unlockGardenPlot(gardenModalPlotIdx);
+          if (res.ok) {
+            const idx = gardenModalPlotIdx;
+            closeGardenModal();
+            openGardenSeedModal(idx);
+          } else {
+            gardenModalMsg = `Need ${CLEAR_WEEDS_COST} Coins!`;
+            renderGardenModal();
+          }
+        },
+      });
+      gardenModalHits.push({ x: cx, y: by, w: 120, h: bh, fn: closeGardenModal });
+    }
+  }
+
+  function openGardenSeedModal(plotIdx) {
+    window.RC_SWF?.closeOtherModals?.('RC_HOME_GARDEN');
+    ensureGardenModalCanvas();
+    gardenModalMode = 'seed';
+    gardenModalPlotIdx = plotIdx;
+    gardenModalMsg = '';
+    gardenModal.style.display = 'block';
+    window.RC_SWF?.syncTutVisibility?.(true);
+    renderGardenModal();
+  }
+
+  function openGardenHarvestModal(plotIdx) {
+    window.RC_SWF?.closeOtherModals?.('RC_HOME_GARDEN');
+    ensureGardenModalCanvas();
+    gardenModalMode = 'harvest';
+    gardenModalPlotIdx = plotIdx;
+    gardenModalMsg = '';
+    gardenModal.style.display = 'block';
+    window.RC_SWF?.syncTutVisibility?.(true);
+    renderGardenModal();
+  }
+
+  function openGardenUnlockModal(plotIdx) {
+    window.RC_SWF?.closeOtherModals?.('RC_HOME_GARDEN');
+    ensureGardenModalCanvas();
+    gardenModalMode = 'unlock';
+    gardenModalPlotIdx = plotIdx;
+    gardenModalMsg = '';
+    gardenModal.style.display = 'block';
+    window.RC_SWF?.syncTutVisibility?.(true);
+    renderGardenModal();
+  }
+
+  function handleGardenPlotClick(plotIdx) {
+    if (plotIdx < 0 || plotIdx >= gardenState.plots.length) return;
+    if (!isPlotUnlocked(plotIdx)) {
+      openGardenUnlockModal(plotIdx);
+      return;
+    }
+    const p = gardenState.plots[plotIdx];
+    if (!p.crop) {
+      openGardenSeedModal(plotIdx);
+      return;
+    }
+    const prog = getPlotProgress(p, Date.now());
+    if (prog.ready) {
+      openGardenHarvestModal(plotIdx);
+      return;
+    }
+    waterPlot(plotIdx);
+  }
+
+  window.RC_HOME_GARDEN = {
+    CROPS: GARDEN_CROPS,
+    getState: () => gardenState,
+    plant: plantOnPlot,
+    water: waterPlot,
+    harvest: harvestPlot,
+    unlockPlot: unlockGardenPlot,
+    openSeedModal: openGardenSeedModal,
+    openHarvestModal: openGardenHarvestModal,
+    close: closeGardenModal,
+    isOpen: isGardenModalOpen,
+  };
 
   function drawVendorStall(ctx, toScreen, vs) {
     const v = WORLD_ANCHORS.vendor;
@@ -1018,6 +1820,10 @@
       setTimeout(attachCanvasClicks, 200);
       return;
     }
+    mainCanvas.addEventListener('pointermove', (e) => {
+      const pIdx = hitTestGardenPlot(e.clientX, e.clientY);
+      hoveredPlotIdx = pIdx;
+    });
     mainCanvas.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       downPt = { x: e.clientX, y: e.clientY };
@@ -1027,6 +1833,11 @@
       const dist = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
       downPt = null;
       if (dist >= 6) return;
+      const plotIdx = hitTestGardenPlot(e.clientX, e.clientY);
+      if (plotIdx >= 0) {
+        handleGardenPlotClick(plotIdx);
+        return;
+      }
       const hit = hitTest(e.clientX, e.clientY);
       if (!hit) return;
       if (hit === 'vendor') {
@@ -1037,7 +1848,9 @@
         if (window.RC_FURN?.open) window.RC_FURN.open('cash');
         else window.RC_ING_SHOP?.open?.();
       } else if (hit === 'garden') {
-        window.RC_GARDEN?.enter?.();
+        // Clicked garden border/soil between plots: open seed UI for first empty plot
+        const emptyIdx = gardenState.plots.findIndex((_, i) => isPlotUnlocked(i) && !gardenState.plots[i].crop);
+        handleGardenPlotClick(emptyIdx >= 0 ? emptyIdx : 0);
       }
     });
   }
@@ -1671,6 +2484,7 @@
     if (window.RC_MODE !== 'outdoor') {
       g.setTransform(DPR, 0, 0, DPR, 0, 0);
       updateAndDrawPedestrians(g, toScreen, vs, ts);
+      drawGardenDynamic(g, toScreen, vs, ts);
       drawWallThicknessAndDoorLintels(g, toScreen, vs);
       updateAndDrawMotes(g, toScreen, vs, ts);
     }
