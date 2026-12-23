@@ -57,6 +57,11 @@
   let zoomDragMoved = false;
   let suppressNextClick = false;
 
+  // Blue Folder animated upward 3-button drawer (Change Avatar, Music, Awards)
+  let folderOpen = false;
+  let folderAnim = 0;
+  let folderLastTs = 0;
+
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
     W = window.innerWidth;
@@ -145,7 +150,10 @@
       btnMenu: S.sprite('game_asset:2508', 0, 0.95),
       btnMarket: S.sprite('game_asset:518', 0, 0.95),
       btnMsg: S.sprite('UnReadMail', 0, 0.95),
-      btnFolder: S.sprite('ButtonFolder', 0, 0.95) || btnFolderImg,
+      btnFolder: S.sprite('game_asset:485', 0, 0.95) || btnFolderImg,
+      btnFolderAvatar: S.sprite('game_asset:481', 0, 0.95),
+      btnFolderMusic: S.sprite('game_asset:479', 0, 0.95),
+      btnFolderAwards: S.sprite('game_asset:2', 0, 0.95),
       btnHire: S.sprite('SearchIcon', 0, 0.95),
       btnPhoto: S.sprite('game_asset:588', 0, 0.95),
       btnGift,
@@ -303,8 +311,19 @@
     if (modalOpen) {
       hoverId = null;
       zoomDragging = false;
+      folderOpen = false;
+      folderAnim = 0;
       cv.style.pointerEvents = 'none';
       cv.style.cursor = 'default';
+    }
+    const nowTs = performance.now();
+    const dtFolder = folderLastTs ? Math.min(0.15, Math.max(0, (nowTs - folderLastTs) / 1000)) : 0;
+    folderLastTs = nowTs;
+    const folderTarget = folderOpen ? 1 : 0;
+    if (folderAnim !== folderTarget) {
+      const step = dtFolder / 0.20;
+      if (folderAnim < folderTarget) folderAnim = Math.min(1, folderAnim + step);
+      else folderAnim = Math.max(0, folderAnim - step);
     }
     const simPre = window.RC_SIM?.sim;
     const stPre = simPre?.state;
@@ -312,7 +331,7 @@
     const staffSig = stPre && Array.isArray(stPre.staff)
       ? stPre.staff.map(s => `${s?.id||0}:${s?.role||''}:${Math.round(s?.energy??s?.stamina??100)}:${s?.restUntil?1:0}`).join(',')
       : '';
-    const hKey = `${W}|${H}|${DPR}|${modalOpen?1:0}|${hoverId||''}|${zoomDragging?1:0}|${staffPage}|${stPre?.coins||0}|${stPre?.cash||0}|${stPre?.level||1}|${stPre?.points||0}|${(stPre?.popularity||0).toFixed(1)}|${staffSig}|${getUnreadMailCount()}|${secTick}|${window.RC_AUDIO?.isMuted?.()?1:0}|${window.RC_AUDIO?.isMusicMuted?.()?1:0}`;
+    const hKey = `${W}|${H}|${DPR}|${modalOpen?1:0}|${hoverId||''}|${zoomDragging?1:0}|${folderOpen?1:0}|${folderAnim.toFixed(3)}|${staffPage}|${stPre?.coins||0}|${stPre?.cash||0}|${stPre?.level||1}|${stPre?.points||0}|${(stPre?.popularity||0).toFixed(1)}|${staffSig}|${getUnreadMailCount()}|${secTick}|${window.RC_AUDIO?.isMuted?.()?1:0}|${window.RC_AUDIO?.isMusicMuted?.()?1:0}`;
     if (hKey === lastHudKey) return;
     lastHudKey = hKey;
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -615,16 +634,110 @@
         if (window.RC_INBOX?.isOpen?.()) window.RC_INBOX.close();
         else if (window.RC_INBOX?.open) window.RC_INBOX.open('mail');
       } },
-      { id: 'folder', spr: sp.btnFolder || sp.btnHire, sx: rightX2 - btnGap, tip: 'Album', fn: () => {
-        if (window.RC_INBOX?.open) window.RC_INBOX.open('album');
+      { id: 'folder', spr: sp.btnFolder || sp.btnHire, sx: rightX2 - btnGap, tip: 'More', fn: () => {
+        folderOpen = !folderOpen;
+        window.RC_AUDIO?.play?.('SfxClick');
       } },
       { id: 'photo', spr: sp.btnPhoto, sx: rightX2, tip: 'Photo', fn: () => callAction('RC_PHOTO', ['toggle', 'open']) },
     ];
+    let folderDrawerHoverTip = null;
     for (const b of dockBtns) {
       if (!b.spr) continue;
       const sx = b.sx;
       const sy = by - 8 * scale;
-      const btnBox = (hoverId === b.id ? 46 : 41) * scale;
+      if (b.id === 'folder' && folderAnim > 0.01) {
+        const t = folderAnim;
+        const c1 = 1.35;
+        const c3 = c1 + 1;
+        const ease = folderOpen
+          ? (1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2))
+          : (t * t);
+        const trayW = 48 * scale;
+        const trayH = 166 * scale * Math.max(0, ease);
+        const trayX = sx - trayW / 2;
+        const trayTop = sy - trayH;
+        const trayR = Math.min(24 * scale, trayH * 0.5 + 10 * scale);
+        const trayFullH = trayH + 16 * scale;
+        g.save();
+        g.shadowColor = 'rgba(0,0,0,0.22)';
+        g.shadowBlur = 8 * scale;
+        g.shadowOffsetY = 2 * scale;
+        g.fillStyle = '#ffffff';
+        g.strokeStyle = '#7e8694';
+        g.lineWidth = Math.max(1.5, 2 * scale);
+        g.beginPath();
+        g.roundRect(trayX, trayTop, trayW, trayFullH, trayR);
+        g.fill();
+        g.shadowColor = 'transparent';
+        g.stroke();
+        g.restore();
+
+        const subBtns = [
+          {
+            id: 'folder_awards',
+            spr: sp.btnFolderAwards || sp.btnRibbon,
+            dy: 46,
+            tip: 'Awards',
+            fn: () => {
+              folderOpen = false;
+              window.RC_AUDIO?.play?.('SfxClick');
+              if (window.RC_PERKS?.open) window.RC_PERKS.open();
+              else if (window.RC_INBOX?.open) window.RC_INBOX.open('ribbon');
+            },
+          },
+          {
+            id: 'folder_music',
+            spr: sp.btnFolderMusic || sp.btnMusic,
+            dy: 94,
+            tip: 'Music',
+            fn: () => {
+              folderOpen = false;
+              window.RC_AUDIO?.play?.('SfxClick');
+              if (window.RC_EXTERIOR?.openMusic) window.RC_EXTERIOR.openMusic();
+              else if (window.RC_EXTERIOR?.open) window.RC_EXTERIOR.open('music');
+            },
+          },
+          {
+            id: 'folder_avatar',
+            spr: sp.btnFolderAvatar,
+            dy: 142,
+            tip: 'Change Avatar',
+            fn: () => {
+              folderOpen = false;
+              window.RC_AUDIO?.play?.('SfxClick');
+              if (window.RC_WARDROBE?.open) window.RC_WARDROBE.open(0);
+            },
+          },
+        ];
+
+        g.save();
+        g.beginPath();
+        g.rect(trayX - 8 * scale, trayTop - 8 * scale, trayW + 16 * scale, trayH + 8 * scale);
+        g.clip();
+        g.globalAlpha = Math.min(1, t * 2.2);
+        for (const sb of subBtns) {
+          const iy = sy - sb.dy * scale * ease;
+          const isHov = hoverId === sb.id;
+          if (isHov) {
+            g.save();
+            g.fillStyle = 'rgba(255, 224, 130, 0.45)';
+            g.beginPath();
+            g.arc(sx, iy, 20 * scale, 0, Math.PI * 2);
+            g.fill();
+            g.restore();
+            folderDrawerHoverTip = { x: sx - trayW / 2 - 8 * scale, y: iy, label: sb.tip };
+          }
+          if (sb.spr) {
+            const box = (isHov ? 40 : 35) * scale;
+            S.drawFit(g, sb.spr, sx, iy, box, box);
+          }
+          if (folderOpen && folderAnim > 0.25) {
+            addHit(sx - 22 * scale, iy - 22 * scale, 44 * scale, 44 * scale, sb.id, sb.tip, sb.fn);
+          }
+        }
+        g.restore();
+      }
+      const btnBox = (hoverId === b.id || (b.id === 'folder' && folderOpen) ? 46 : 41) * scale;
       S.drawFit(g, b.spr, sx, sy, btnBox, btnBox);
       if (b.sale) {
         drawSaleBadge(g, S, sx, sy + 18 * scale, scale);
@@ -641,6 +754,30 @@
         }
       }
       addHit(sx - 24 * scale, sy - 24 * scale, 48 * scale, 48 * scale, b.id, b.tip, b.fn);
+    }
+    if (folderDrawerHoverTip) {
+      const tipTxt = folderDrawerHoverTip.label;
+      const tipSize = Math.max(11, Math.round(12 * scale));
+      g.save();
+      g.font = `700 ${tipSize}px "Huggable", "Fredoka", sans-serif`;
+      const tw = g.measureText(tipTxt).width + 16 * scale;
+      const th = 22 * scale;
+      const tx = folderDrawerHoverTip.x - tw;
+      const ty = folderDrawerHoverTip.y - th / 2;
+      g.fillStyle = 'rgba(38, 30, 22, 0.88)';
+      g.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.roundRect(tx, ty, tw, th, 8 * scale);
+      g.fill();
+      g.stroke();
+      g.restore();
+      S.text(g, tipTxt, tx + tw / 2, folderDrawerHoverTip.y + 1, {
+        size: tipSize,
+        color: '#ffffff',
+        stroke: '#2b1e10',
+        strokeWidth: 2,
+      });
     }
 
     // Left / Right pagination arrows anchored cleanly to centered tray edges
@@ -876,6 +1013,12 @@
   window.addEventListener('pointerdown', (e) => {
     if (!active || !ready) return;
     if (e.pointerType === 'touch') updateHover(e.clientX, e.clientY);
+    if (folderOpen && !isModalOpen()) {
+      const r = cv.getBoundingClientRect();
+      const h = findHit(e.clientX - r.left, e.clientY - r.top);
+      const isFolderHit = h && (h.id === 'folder' || h.id.startsWith('folder_'));
+      if (!isFolderHit) folderOpen = false;
+    }
   }, true);
 
   cv.addEventListener('pointerdown', (e) => {
@@ -942,7 +1085,9 @@
 
   window.RC_ORIG_HUD = {
     boot, show, hide, toggle, refresh: () => {}, isOpen: () => active, hits: hitList,
-    state: () => ({ page: staffPage, ready, active, musicOn, quality: QUALITY_LABELS[qualityIdx] }),
+    toggleFolder: () => { folderOpen = !folderOpen; },
+    setFolderOpen: (v) => { folderOpen = !!v; folderAnim = folderOpen ? 1 : 0; },
+    state: () => ({ page: staffPage, ready, active, musicOn, folderOpen, quality: QUALITY_LABELS[qualityIdx] }),
     get ready() { return ready; },
   };
 
