@@ -33,10 +33,15 @@ login lewat proxy juga ditolak WAF origin — jangan dipakai.
 ## Deploy
 
 ```bash
-cd rc-recon/worker
+cd original/worker
 export CLOUDFLARE_API_TOKEN=...   # jangan ditulis ke file
 npx wrangler@latest deploy
 ```
+
+Push ke `main` yang menyentuh `original/worker/**` juga men-deploy otomatis lewat
+GitHub Actions (`.github/workflows/deploy-worker.yml`). Secret repository yang
+dibutuhkan: `CLOUDFLARE_API_TOKEN` (izinkan Workers Scripts: Edit untuk akun
+Cloudflare yang memiliki Worker `rc-capture`).
 
 `wrangler.toml` memakai KV `a4362bc65fba4fbcbf8d5f5aa09cdb47` dan custom domain
 `rc.vaanhub.net` (akun `fbe9f54e1d0f4cfe62390f98d968801d`).
