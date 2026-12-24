@@ -37,12 +37,12 @@
 
   // World-space anchor coordinates (synced 1:1 with RCView / WebGL #c & original RC layout)
   const WORLD_ANCHORS = {
-    vendor: { x: 202, y: -79, scale: 0.62 },
-    billboard: { x: -414, y: 176, scale: 0.78 },
+    vendor: { x: 145, y: -102, scale: 0.62 },
+    billboard: { x: -400, y: 186, scale: 0.78 },
     saleSign: { x: -358, y: 238, scale: 1.15 },
     trashBin: { x: -308, y: 122, scale: 0.50 },
     fireHydrants: [
-      { x: 282, y: -116, scale: 0.62 },
+      { x: 232, y: -168, scale: 0.62 },
       { x: -508, y: 204, scale: 0.62 },
     ],
     garden: { ox: 260, oy: -15, u: [105, 52.5], v: [100, -50], size: 2.2 },
@@ -2106,7 +2106,7 @@
       p.x += p.dir * p.speed * dt;
       p.phase += (p.speed / 28) * dt * 1.15;
       // Occasionally pause briefly near the ingredient vendor stall (x ~ 115..145)
-      if (p.lane > -100 && Math.abs(p.x - 128) < 2.2 && Math.random() < 0.03) {
+      if (p.lane > -100 && Math.abs(p.x - 156) < 2.2 && Math.random() < 0.03) {
         p.pauseUntil = now + 2200 + Math.random() * 1800;
       }
       if (p.x > 740) { p.x = 740; p.dir = -1; }
