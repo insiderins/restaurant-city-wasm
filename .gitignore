@@ -26,3 +26,5 @@ original/bundle-capture/_refetch/
 
 # SWF rebuild output (regenerate: python3 tools/swf-rebuild/build-swf.py --all)
 build/
+
+original/worker/public/

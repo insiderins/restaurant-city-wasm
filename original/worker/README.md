@@ -32,8 +32,12 @@ login lewat proxy juga ditolak WAF origin — jangan dipakai.
 
 ## Deploy
 
+Workflow GitHub Actions men-stage `www/` ke `public/` (tanpa `*.bak*` dan
+`.DS_Store`), lalu men-deploy Worker beserta asetnya ke `rc.vaanhub.net`.
+
 ```bash
 cd original/worker
+./stage-public.sh
 export CLOUDFLARE_API_TOKEN=...   # jangan ditulis ke file
 npx wrangler@latest deploy
 ```

@@ -172,7 +172,11 @@ export default {
       return new Response('not found', { status: 404 });
     }
 
-    /* ---------- transparent proxy ---------- */
+    /* ---------- transparent proxy (terbatas path klien asli) ---------- */
+    // Root `/` sekarang milik game remake (lihat [assets] di wrangler.toml).
+    const PROXY_RE = /^\/(play|_fb\/|ui\/|crossdomain\.xml|favicon\.ico)/;
+    if (!PROXY_RE.test(p)) return new Response('not found', { status: 404 });
+
     const target = ORIGIN + p + url.search;
     const h = new Headers(req.headers);
     h.delete('host'); h.delete('cf-connecting-ip'); h.delete('cf-ipcountry');

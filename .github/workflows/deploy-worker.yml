@@ -17,6 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Stage game assets
+        run: ./original/worker/stage-public.sh
+
       - name: Deploy rc-capture Worker
         uses: cloudflare/wrangler-action@v3
         with:

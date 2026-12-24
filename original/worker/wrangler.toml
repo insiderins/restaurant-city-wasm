@@ -7,6 +7,12 @@ account_id = "fbe9f54e1d0f4cfe62390f98d968801d"
 binding = "RC"
 id = "a4362bc65fba4fbcbf8d5f5aa09cdb47"
 
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "404-page"
+run_worker_first = ["/__ui", "/api/*"]
+
 [[routes]]
 pattern = "rc.vaanhub.net"
 custom_domain = true
