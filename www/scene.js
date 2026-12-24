@@ -20,6 +20,7 @@
     ElegantPine: [42.8, 78],
     MenuHolder: [46.1, 83.1],
     'indoor_asset:1870': [46.1, 83.1],
+    'indoor_asset:1': [40.8, 74.6],
     LetterBox: [57.2, 83.5],
     WhiteTable1x1: [80, 63.8],
     Bench: [80, 62.7],
@@ -37,11 +38,11 @@
       scene.push(obj);
     }
 
-    /* Layer 1 (-3000..-2600): Lantai dasar seragam (FloorTile Wood Panel starter original). */
+    /* Layer 1 (-3000..-2600): Lantai dasar seragam (FloorTile21 White Flooring starter original). */
     for (let gy = 0; gy < TH; gy++) {
       for (let gx = 0; gx < TW; gx++) {
         const t = T(gx, gy);
-        push('FloorTile', t.x, t.y, -3000 + (gx + gy) * 10 + gx * 0.01, 1, 0);
+        push('FloorTile21', t.x, t.y, -3000 + (gx + gy) * 10 + gx * 0.01, 1, 0);
       }
     }
 
@@ -73,11 +74,11 @@
       });
     }
 
-    /* Dinding kiri: 1 pintu utama dari sim.state.items diapit 2 jendela kecil */
+    /* Dinding kiri: 1 pintu utama dari sim.state.items diapit 2 Basic Window (WindowInside11) */
     const doorGy = Math.min(4, Math.max(2, Math.floor(TH / 2)));
-    wallDecor('WindowInside', 'left', Math.max(1, doorGy - 2), 32, 0.94);
+    wallDecor('WindowInside11', 'left', Math.max(1, doorGy - 2), 34, 0.96);
     /* Pintu utama kini berasal dari sim.state.items agar bisa dipindah/diganti di mode Decorate */
-    wallDecor('WindowInside', 'left', Math.min(TH - 1, doorGy + 2), 32, 0.94);
+    wallDecor('WindowInside11', 'left', Math.min(TH - 1, doorGy + 2), 34, 0.96);
 
     /* Layer 5 (>= 20): Perlengkapan dasar fungsional di dinding kanan (Menu & Kotak Surat saja di awal) */
     function place(cls, gx, gy, dx = 0, dy = 0, bias = 25, s = 1) {
@@ -89,8 +90,25 @@
       });
     }
 
-    const menuGx = Math.max(2, TW - 3);
+    const menuGx = Math.max(3, TW - 3);
+    const achGx = Math.max(1, menuGx - 2);
     const mailGx = Math.min(TW - 1, Math.max(menuGx + 2, TW - 1));
+
+    /* Plakat AchievementPanel di dinding kanan (indoor_asset:1 = bingkai emas + piala & 3 bintang,
+     * sudah menghadap sejajar dinding kanan pada flip=1 tanpa spotlight putih indoor_asset:3). */
+    (function placeAchievementPlaque(idx) {
+      const gx = Math.max(0, Math.min(TW - 1, idx));
+      const t = T(gx, 0);
+      const s = 0.84;
+      const w = WB['indoor_asset:1'][0] * s;
+      const h = WB['indoor_asset:1'][1] * s;
+      const baseY = t.y + WALL_DY + WALL_H - 34;
+      const x = t.x + 60 - w / 2;
+      push('indoor_asset:1', x, baseY - h, -1000 + gx * 10, 1, 0, s, {
+        gx, gy: 0, baseDecor: true, isWallDecor: true,
+      });
+    })(achGx);
+
     place('indoor_asset:1870', menuGx, 0, -2, 2, 22, 0.76);
     place('LetterBox', mailGx, 0, -10, 6, 24, 0.72);
 

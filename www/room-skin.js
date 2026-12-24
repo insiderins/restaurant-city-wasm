@@ -27,7 +27,7 @@
     floor: /^FloorTile\d*$/,
     window: /^WindowInside/,
   };
-  var DEFAULTS = { wall: 'Wall2', floor: 'FloorTile', window: 'WindowInside' };
+  var DEFAULTS = { wall: 'Wall2', floor: 'FloorTile21', window: 'WindowInside11' };
   var LABEL = { wall: 'Dinding', floor: 'Lantai', window: 'Jendela' };
 
   function w() { return window; }
