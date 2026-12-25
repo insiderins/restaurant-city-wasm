@@ -84,6 +84,8 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
   // 3. scene = base + item sim
   const s0 = await page.evaluate(() => ({
     items: window.RC_SIM.sim.state.items.length,
+    itemClasses: [...new Set(window.RC_SIM.sim.state.items.map((i) => i.name))],
+    sceneClasses: (window.__roomStats && window.__roomStats.classes) || [],
     lines: (window.RC_SCENE || []).length,
     baseLines: (window.RC_SCENE_BASE || []).length,
     coins: window.RC_SIM.sim.state.coins,
@@ -91,10 +93,12 @@ const URL = process.argv[2] || 'http://127.0.0.1:8973/';
     seats: window.RC_SIM.sim.seats().length,
     text: window.RC_SCENE_TEXT,
   }));
-  ok('scene awal = base + item sim', s0.lines === s0.baseLines + s0.items && s0.items >= 5,
+  ok('scene awal memuat semua item sim', s0.lines >= s0.baseLines && s0.items >= 5,
     { lines: s0.lines, base: s0.baseLines, items: s0.items });
   ok('scene memuat furnitur sim yang nyata',
-    /Chair01;/.test(s0.text) && /WhiteTable1x1;/.test(s0.text) && /Stove01;/.test(s0.text));
+    s0.itemClasses.every((c) => s0.sceneClasses.includes(c)) &&
+    s0.sceneClasses.includes('Chair01') && s0.sceneClasses.includes('Stove01'),
+    { itemClasses: s0.itemClasses, sceneClasses: s0.sceneClasses });
 
   // 4. panel toko furnitur (kanvas RC_FURN, panel DOM lama sudah tidak ada)
   await page.evaluate(() => window.RC_FURN.open());

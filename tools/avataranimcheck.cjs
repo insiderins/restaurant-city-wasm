@@ -41,10 +41,12 @@ function ok(name, cond, detail) {
 
   // Tunggu modul animasi benar-benar siap (dynamic import di avatar-sheet.js).
   await p.waitForFunction(() => window.RC_AVATAR_ANIM && window.RC_AVATAR_ANIM.loaded === true, { timeout: 60000 });
+  await p.waitForFunction(() => window.RC_AVATAR && window.RC_AVATAR.sprite('cook', 0), null, { timeout: 60000 });
+  await p.waitForTimeout(2000);
 
   const res = await p.evaluate(async (ref) => {
     const A = window.RC_AVATAR_ANIM;
-    const S = await import('./avatar-sheet.js');
+    const S = window.RC_AVATAR;
 
     // hash isi canvas 128x128 (FNV-1a atas piksel alpha>32)
     const hashOf = (cv) => {
@@ -164,7 +166,7 @@ function ok(name, cond, detail) {
 
   // Bukti visual: 6 frame COOKING berjajar + 4 CLEAN.
   const strip = await p.evaluate(async () => {
-    const S = await import('./avatar-sheet.js');
+    const S = window.RC_AVATAR;
     const items = [['COOKING', 0], ['COOKING', 1], ['COOKING', 2], ['COOKING', 3], ['CLEAN', 0], ['CLEAN', 4]];
     const SZ = 160, W = SZ * items.length, cv = document.createElement('canvas');
     cv.width = W; cv.height = SZ + 22;
