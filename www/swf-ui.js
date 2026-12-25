@@ -1,4 +1,4 @@
-/* swf-ui.js — Shared pure-SWF/WASM asset renderer for Restaurant City UI.
+/* swf-ui.js?v=20261225a — Shared pure-SWF/WASM asset renderer for Restaurant City UI.
  *
  * Renders built-in SWF classes & character IDs from game_asset, indoor_asset,
  * outdoor_asset, ingredient_asset, and avatar_asset directly via __rcBox /

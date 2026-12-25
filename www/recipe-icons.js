@@ -1,7 +1,7 @@
 /* recipe-icons.js — peta nama resep remake → kelas ikon ASLI Restaurant City.
  *
- * Dimuat dinamis oleh actors.js dan dipakai HUD untuk bubble pesanan pelanggan:
- * actors.js memanggil window.__rcAtlas('<Kelas>;0;0;1;1') lalu menggambar RGBA-nya.
+ * Dimuat dinamis oleh actors.js?v=20261225a dan dipakai HUD untuk bubble pesanan pelanggan:
+ * actors.js?v=20261225a memanggil window.__rcAtlas('<Kelas>;0;0;1;1') lalu menggambar RGBA-nya.
  *
  * SUMBER UTAMA (v4): tabel EKSPLISIT `window.RC_RECIPE_ICON_TABLE` yang
  * digenerate tools/extract-recipe-icons.py dari original/bundle-capture/_recipe.bin
@@ -135,7 +135,7 @@
     };
   }
 
-  /* Katalog kelas berubah saat actors.js memuat library game_asset secara lazy.
+  /* Katalog kelas berubah saat actors.js?v=20261225a memuat library game_asset secara lazy.
    * Dipanggil ulang supaya verifikasi katalog dan stats().missing mencerminkan
    * keadaan terbaru, bukan cache awal. */
   function reload() {

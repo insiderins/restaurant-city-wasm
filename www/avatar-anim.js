@@ -23,7 +23,7 @@
  * pose bone asli. Pose bone di remake adalah aproksimasi prosedural.
  *
  * Ditulis sebagai script klasik: memakai global `window.RC_AVATAR_ANIM`
- * (dipanggil dari avatar-sheet.js lewat dynamic import, jadi tetap aman
+ * (dipanggil dari avatar-sheet.js?v=20261225a lewat dynamic import, jadi tetap aman
  * dimuat sebagai module tanpa export).
  */
 (function (root, factory) {

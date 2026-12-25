@@ -4,7 +4,7 @@
  *   getSellPrice(t) = t.cash > 0 ? t.cash * 330 : Math.floor(t.cost / 3)
  * dan setiap item yang dijual memberi +2 GP. Tapi `cost` furnitur TIDAK ikut
  * terbawa artefak server: www/assets/catalog.json hanya {name,kind,x,y,w,h,frames,tag}
- * dan www/data.js hanya ING/REC/LV. Jadi angka biaya di bawah ini SKENARIO
+ * dan www/data.js?v=20261225a hanya ING/REC/LV. Jadi angka biaya di bawah ini SKENARIO
  * (deterministik dari kelas + ukuran + nomor seri nama), bukan dibaca dari SWF.
  *
  * Yang tetap ASLI:

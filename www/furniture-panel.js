@@ -1,4 +1,4 @@
-/* furniture-panel.js — Decorate / Furniture Shop bottom dock rendered 100% from
+/* furniture-panel.js?v=20261225a — Decorate / Furniture Shop bottom dock rendered 100% from
  * SWF ItemChooserScene2 (cid 2099) + restaurant-catalog.json (_restaurant.bin).
  */
 (function () {

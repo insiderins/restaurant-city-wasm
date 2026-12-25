@@ -11,7 +11,7 @@
  * pada matriks asli ChallengeLayout (bukan posisi karangan), dan nama friend
  * digambar lewat text layer (font asli) seperti kelas TextField lain.
  *
- * Butuh: app.js (host wasm + __rcAtlas), textlayer.js (RCTextLayer), data.js (RRC).
+ * Butuh: app.js (host wasm + __rcAtlas), textlayer.js (RCTextLayer), data.js?v=20261225a (RRC).
  */
 (() => {
   // Matriks asli ChallengeLayout.frames[0]: [nama instance, tx, ty]

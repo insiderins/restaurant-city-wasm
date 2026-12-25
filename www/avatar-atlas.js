@@ -26,7 +26,7 @@ function ensureLib() {
     libReady = (async () => {
       // Hook wasm dipasang app.js SETELAH modul ini dimuat (dan setelah wasm
       // di-instansiasi), jadi jangan langsung gagal: tunggu sampai siap. Tanpa
-      // ini prewarm() di avatar-sheet.js membangun semua atlas prematur lalu
+      // ini prewarm() di avatar-sheet.js?v=20261225a membangun semua atlas prematur lalu
       // semua gagal dan tidak pernah dicoba lagi.
       for (let i = 0; i < 240 && !window.__rcAtlas; i++) await new Promise(r => setTimeout(r, 50));
       if (!window.__rcAtlas) throw new Error('renderer wasm belum siap (window.__rcAtlas kosong)');

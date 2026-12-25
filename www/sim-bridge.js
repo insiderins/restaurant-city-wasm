@@ -1,7 +1,7 @@
-/* sim-bridge.js — adapter simulasi gameplay (www/sim.mjs) untuk renderer.
+/* sim-bridge.js — adapter simulasi gameplay (www/sim.mjs?v=20261225a) untuk renderer.
  *
- * Pasang SETELAH data.js, sebelum/sesudah app.js (tidak ada yang diubah di app.js):
- *   <script src="data.js"></script>
+ * Pasang SETELAH data.js?v=20261225a, sebelum/sesudah app.js (tidak ada yang diubah di app.js):
+ *   <script src="data.js?v=20261225a"></script>
  *   <script src="sim-bridge.js"></script>
  *
  * API global:
@@ -175,7 +175,7 @@
   };
 
   (async () => {
-    const mod = await import('./sim.mjs?v=20261218a');
+    const mod = await import('./sim.mjs?v=20261225a');
     Simulation = mod.Simulation;
     sim = load();
     if (!syncLooks()) {

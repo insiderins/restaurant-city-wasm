@@ -1,4 +1,4 @@
-/* intro-splash.js — Authentic 1:1 Restaurant City Splash / Intro Street Screen.
+/* intro-splash.js?v=20261225a — Authentic 1:1 Restaurant City Splash / Intro Street Screen.
  *
  * Renders the classic Restaurant City entry street scene on a dedicated
  * full-viewport <canvas id="rc-intro-cv"> (z-index: 75) using built-in SWF

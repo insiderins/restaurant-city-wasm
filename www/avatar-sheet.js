@@ -6,12 +6,12 @@
 // properti pegangan, serta kustomisasi look wardrobe dengan anggaran build lazy per frame.
 //
 // Pakai:
-//   <script type="module" src="avatar-sheet.js"></script>
+//   <script type="module" src="avatar-sheet.js?v=20261225a"></script>
 //   const cv = RC_AVATAR.sprite('cook', 0);         // null kalau aset belum siap
 //   RC_AVATAR.draw(ctx, 'waiter', x, y, 0.6);       // kaki avatar di (x, y)
 //   await RC_AVATAR.ready;                           // composer siap (atau null)
 
-import { AvatarComposer, CHEF_AVATAR, WAITER_AVATAR, DEFAULT_AVATAR, MESH_GROUPS } from './avatar.js?v=20261215c';
+import { AvatarComposer, CHEF_AVATAR, WAITER_AVATAR, DEFAULT_AVATAR, MESH_GROUPS } from './avatar.js?v=20261225a';
 import { build as buildAtlas } from './avatar-atlas.js';
 
 export const SIZE = 128;
@@ -280,7 +280,7 @@ function sprite(role, seed = 0, colors, pose = null, poseKey = '', lazy = false,
 
 // ---- animasi berpose ------------------------------------------------------
 // Kaki (pants01 dibelah kiri/kanan) dan lengan diayun dari pivot pinggul/bahu di
-// avatar.js. Positif = ayun maju ke arah kamera. Frame dirender lazy + di-cache.
+// avatar.js?v=20261225a. Positif = ayun maju ke arah kamera. Frame dirender lazy + di-cache.
 let spent = 0;
 requestAnimationFrame(function reset() { spent = 0; requestAnimationFrame(reset); });
 

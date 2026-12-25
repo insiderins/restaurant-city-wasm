@@ -1,4 +1,4 @@
-/* street-view.js — Clean Street View from SWF StreetViewScene, FriendsBar2,
+/* street-view.js?v=20261225a — Clean Street View from SWF StreetViewScene, FriendsBar2,
  * FoodkingBillBoard, customized player exterior (sim.state.exterior), and
  * Classic / Gourmet / Halloween street theme backdrops.
  */

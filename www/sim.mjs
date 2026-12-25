@@ -19,7 +19,7 @@ const normalizeRole=role=>{
 };
 export function gourmetPointsFor(recipeLevel=1){const level=Math.max(1,Math.floor(Number(recipeLevel)||1));return GOURMET_POINTS_PER_DISH+GOURMET_POINTS_PER_DISH_LEVEL*(level-1);}
 /* prop beranimasi (frames>=9) = kategori sendiri, 1 petak; allowlist disimpan
- * di www/furniture-panel.js (ANIM) dan dipakai lewat sim.state.items biasa. */
+ * di www/furniture-panel.js?v=20261225a (ANIM) dan dipakai lewat sim.state.items biasa. */
 export const ANIM_PROPS=/^(?:[A-Za-z0-9_]+\.)?(FryingPanAnim|FishTankHugeAnim|ClawMachine0[12]|SlotmachineAsset2?_1237|SlotmachineAsset2_1240|WishingWellAsset_60|GiantCrystalAsset|RedPowerCore|GreenPowerCore|NuclearGlowAnim|VentPropeller|DoubleSaloonDoorAnim|HarvestAnim|ArcadeSnakeAsset01_457|ArcadeAssetBlue01|(White|Blue|Orange)Butterfly)$/;
 export const kind=name=>{
   const n=String(name||'');
@@ -35,7 +35,7 @@ export const kind=name=>{
 // Tomat-tier analog di toko bahan memakai pola yang sama (harga skenario).
 export const FURNITURE_PRICE={chair:60,table:90,stove:150,decor:40,anim:70};
 /* Harga skin ruangan. Tabel harga asli tidak ada di klien (lihat catatan
- * furniture-panel.js), jadi ini model turunan yang dinyatakan terbuka:
+ * furniture-panel.js?v=20261225a), jadi ini model turunan yang dinyatakan terbuka:
  * dibeli sekali per kelas lalu seterusnya gratis. */
 export const SKIN_PRICE={wall:120,floor:80,window:150};
 const SKIN_DEFAULT={wall:'Wall2',floor:'FloorTile21',window:'WindowInside11'};
@@ -402,7 +402,7 @@ export class Simulation{
   return {ok:true,id:item.id,name,price:cost,coins:s.coins,placed:false,inventory:s.inventory.length};
  }
  // Ganti skin ruangan: potong koin SEKALI per kelas (skinOwned), lalu simpan
- // pilihan ke state.skin. Panel (www/room-skin.js) yang menukar kelas di base
+ // pilihan ke state.skin. Panel (www/room-skin.js?v=20261225a) yang menukar kelas di base
  // scene, bukan menaruh item di lantai.
  /* Dompet bersama: dipakai Toko Taman (dekor outdoor) dan fitur lain yang tidak
   * menaruh barang di grid restoran. */
@@ -440,7 +440,7 @@ export class Simulation{
  setRole(id,role){const norm=normalizeRole(role);if(!VALID_ROLES.includes(norm))return false;const a=this.state.staff.find(v=>v.id===id);if(!a)return false;for(const c of this.state.customers)if(c.claimed===id)c.claimed=null;a.role=norm;a.job=null;a.path=[];return true;}
  feed(id,arg1,arg2){const a=this.state.staff.find(v=>v.id===id);if(!a)return false;const threeArgs=arg2!==undefined;const gain=threeArgs?Number(arg1):40;const cost=threeArgs?Number(arg2):(arg1===undefined?30:Number(arg1));if(!Number.isFinite(cost)||cost<0||!Number.isFinite(gain)||gain<0||this.state.coins<cost)return false;this.state.coins-=cost;const base=Number.isFinite(a.energy)?a.energy:Number.isFinite(a.stamina)?a.stamina:100;a.energy=clamp(base+gain,0,100);a.stamina=a.energy;return true;}
  // beli bahan dari toko bahan (WorldIngredientShopPopUp). sim tetap murni:
- // nama bahan tidak divalidasi ke tabel RRC.ING (itu urusan UI/data.js).
+ // nama bahan tidak divalidasi ke tabel RRC.ING (itu urusan UI/data.js?v=20261225a).
  buyIngredient(name,qty,unitPrice){
   const s=this.state;
   if(typeof name!=='string'||!name.trim())return false;

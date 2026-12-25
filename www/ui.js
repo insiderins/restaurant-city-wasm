@@ -195,7 +195,7 @@
     try { return Math.round(v).toLocaleString('id-ID'); } catch (_) { return String(Math.round(v)); }
   };
 
-  /* ambang GP level aktif dari tabel asli (data.js: RRC.LV[level-1][2]) */
+  /* ambang GP level aktif dari tabel asli (data.js?v=20261225a: RRC.LV[level-1][2]) */
   function levelNeed(level) {
     const rows = window.RRC && window.RRC.LV;
     const row = rows && rows[level - 1];
@@ -273,7 +273,7 @@
   }
 
   /* ---------- kartu "Unlocks at level N" (baris kanan bawah, ala RC asli) ----------
-     Sumber: tabel LV (data.js) kolom 3 jumlah staf, 4 slot menu, 5 ukuran ruangan.
+     Sumber: tabel LV (data.js?v=20261225a) kolom 3 jumlah staf, 4 slot menu, 5 ukuran ruangan.
      Level berikutnya yang menaikkan salah satu kolom itu = kartu unlock. */
   var UNLOCK_ICO = {
     staff: 'assets/ui/CookIcon.png',
@@ -282,7 +282,7 @@
   };
   function unlockPlan(from) {
     var out = [];
-    // tabel level ada di data.js sebagai window.RRC.LV (bukan variabel global)
+    // tabel level ada di data.js?v=20261225a sebagai window.RRC.LV (bukan variabel global)
     var LV = (window.RRC && window.RRC.LV) || null;
     if (!LV || !LV.length) return out;
     for (var i = Math.max(1, from); i < LV.length && out.length < 3; i++) {
@@ -440,7 +440,7 @@
       level: s.level,
       gp: s.gp != null ? s.gp : s.points,   /* worker leveler mungkin menambah state.gp */
       coins: s.coins,
-      cash: s.cash,                          /* belum ada di sim.mjs -> 0 */
+      cash: s.cash,                          /* belum ada di sim.mjs?v=20261225a -> 0 */
       popularity: s.popularity,
     });
     return true;

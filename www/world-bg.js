@@ -1,4 +1,4 @@
-/* world-bg.js — Outdoor isometric world around the restaurant using built-in
+/* world-bg.js?v=20261225a — Outdoor isometric world around the restaurant using built-in
  * SWF/WASM sprites (game_asset, outdoor_asset, indoor_asset), synced 1:1 to RCView.
  */
 (function () {
@@ -2056,7 +2056,7 @@
     ctx.fill();
 
     // Isometric avatar sprite (dir 5 = NE up-right along sidewalk, dir 1 = SW down-left)
-    // Size 98 * vs matches actors.js (w = 98 * k, h = 98 * k) so pedestrians match indoor characters 1:1
+    // Size 98 * vs matches actors.js?v=20261225a (w = 98 * k, h = 98 * k) so pedestrians match indoor characters 1:1
     const faceDir = p.dir > 0 ? 5 : 1;
     let spr = null;
     if (av) {

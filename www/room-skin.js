@@ -1,4 +1,4 @@
-/* room-skin.js — ganti tekstur ruangan (dinding / lantai / jendela) 1:1.
+/* room-skin.js?v=20261225a — ganti tekstur ruangan (dinding / lantai / jendela) 1:1.
  *
  * Latar: bundle asli menyimpan pilihan ruangan di profil pemain, dan library
  * `indoor_asset` memang berisi puluhan varian `WallNN` dan `FloorTileNN` yang
@@ -7,7 +7,7 @@
  * `state.wall`/`state.floor` yang tidak dipakai di mana pun.
  *
  * Cara kerja: base scene satu ruangan ada di `window.RC_SCENE_BASE`
- * (www/scene.js). Modul ini menukar kelas dasar sesuai peran:
+ * (www/scene.js?v=20261225a). Modul ini menukar kelas dasar sesuai peran:
  *   wall   /^Wall\d+/
  *   floor  /^FloorTile\d+/
  *   window /^WindowInside/

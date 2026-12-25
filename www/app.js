@@ -104,7 +104,7 @@ function addPackNs(ns, enc) {
 
 // Bersihkan layer SWF tersembunyi (cx alpha=0 seperti mc_contentReverse),
 // mask clipDepth yang belum di-clip WebGL2 (FishTank/GiantTV), dan FX api
-// kompor idle yang melayang di sudut (actors.js menggambar api saat chef memasak).
+// kompor idle yang melayang di sudut (actors.js?v=20261225a menggambar api saat chef memasak).
 const INDOOR_STOVE_FX_DEPTHS = {
   '1683': new Set([23]),           // Stove01 detached flame
   '1763': new Set([21]),           // Stove02 detached flame
@@ -221,7 +221,7 @@ async function loadTex(url) {
 }
 
 // Indeks basename → library pemilik. `rc_tex_list()` bersifat GLOBAL lintas
-// library, jadi saat library kedua dimuat (mis. game_asset di actors.js) daftar
+// library, jadi saat library kedua dimuat (mis. game_asset di actors.js?v=20261225a) daftar
 // itu ikut memuat tekstur milik library lain; menebak folder dari `lib` yang
 // sedang dimuat menghasilkan 404 (contoh nyata: 577.jpg milik avatar_asset).
 let mediaIndex = null;
@@ -396,7 +396,7 @@ async function main() {
     dirty = true;
   };
   fit();
-  // koordinat world = piksel art (sama dengan scene.js), dipakai untuk picking
+  // koordinat world = piksel art (sama dengan scene.js?v=20261225a), dipakai untuk picking
   window.RCView = {
     view, fit,
     bbox: [bx0, by0, bx1, by1],
@@ -532,7 +532,7 @@ async function main() {
   };
   const paintHud = () => {
     if (!hud || document.body.classList.contains('rc-orig-hud')) return; // halaman katalog/orig-hud tidak butuh DOM HUD
-    // RC_SCENE diisi scene.js; halaman katalog (?libs=...) tidak memuatnya.
+    // RC_SCENE diisi scene.js?v=20261225a; halaman katalog (?libs=...) tidak memuatnya.
     const nItem = (window.RC_SCENE || []).length;
     hud.innerHTML = `scene <b>${nItem}</b> item · subpath <b>${stats.subpaths}</b> · tri <b>${(stats.tris / 3).toLocaleString()}</b>
 lib <b>${stats.tLib.toFixed(0)} ms</b> · pack <b>${stats.tParse.toFixed(0)} ms</b> · build <b>${stats.tScene.toFixed(0)} ms</b> · render <b>${stats.renderMs.toFixed(1)} ms</b> · fps <b>${stats.fps.toFixed(0)}</b>

@@ -1,4 +1,4 @@
-/* exterior-shop.js — Pure SWF Canvas modals for Restaurant City:
+/* exterior-shop.js?v=20261225a — Pure SWF Canvas modals for Restaurant City:
  * 1. Customize Exterior (front.raw / outdoor_asset: Roof, Door, Window, Sign)
  * 2. Delivery Drink Menu (appointment.raw / game_asset: DrinkItem01–DrinkItem07)
  * 3. Jukebox Music Player (MusicPopup / CdRotation / RC_AUDIO)

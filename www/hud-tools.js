@@ -1,6 +1,6 @@
 /* hud-tools.js — pintu fitur tambahan saat chrome CSS lama dimatikan.
  *
- * Kenapa ada: HUD asli (RoomUi, lihat orig-hud.js) hanya punya 14 tombol.
+ * Kenapa ada: HUD asli (RoomUi, lihat orig-hud.js?v=20261225a) hanya punya 14 tombol.
  * Toolbar HTML lama dulu dibiarkan hidup sehingga menimpa sprite asli
  * (52.160 px^2 tumpang-tindih) dan membuat layar tampak bertumpuk. Sekarang
  * toolbar itu `display:none`; semua aksinya dipindah ke satu panel kecil yang

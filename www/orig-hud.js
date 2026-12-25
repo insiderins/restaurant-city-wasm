@@ -1,4 +1,4 @@
-/* orig-hud.js — Clean built-in SWF/WASM HUD rendered on <canvas> from game_asset. */
+/* orig-hud.js?v=20261225a — Clean built-in SWF/WASM HUD rendered on <canvas> from game_asset. */
 (function () {
   'use strict';
 
@@ -854,7 +854,7 @@
           S.drawCenter(g, sp.clock, sx - 27 * scale, pfTop + pfSize - 6 * scale, scale * 0.62, scale * 0.62);
         }
 
-        // Bold timer right below portrait frame (sim.mjs stores energy 0..100)
+        // Bold timer right below portrait frame (sim.mjs?v=20261225a stores energy 0..100)
         const energyPct = Math.max(0, Math.min(100, Number(emp.energy ?? emp.stamina ?? 100)));
         const timerSec = Math.round((energyPct / 100) * 14400);
         S.text(g, S.formatTime(timerSec), sx + 2 * scale, cardTop + 57 * scale, {

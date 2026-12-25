@@ -12,7 +12,7 @@
   'use strict';
 
   let footprintFn = null;
-  import('./sim.mjs?v=20261218a').then((m) => { footprintFn = m.footprint; }).catch(() => {});
+  import('./sim.mjs?v=20261225a').then((m) => { footprintFn = m.footprint; }).catch(() => {});
 
   const WALL_DECOR_CLASSES = new Set([
     'WindowInside', 'WindowInside11', 'WindowInside2', 'WindowInside3', 'WindowInside4',

@@ -1,15 +1,15 @@
-/* actors.js — gambar staff & pelanggan di atas kanvas WebGL.
+/* actors.js?v=20261225a — gambar staff & pelanggan di atas kanvas WebGL.
  *
  * Tidak menyentuh wasm/app.js: overlay 2D transparan di atas #c, membaca
  * window.RC_SIM.snapshot() tiap frame lalu memetakan grid → layar:
  *
- *   scene.js: T(gx,gy) = ((gx-gy)*40, (gx+gy)*20)     (koordinat art)
+ *   scene.js?v=20261225a: T(gx,gy) = ((gx-gy)*40, (gx+gy)*20)     (koordinat art)
  *   tile center            = T + (40, 20)
  *   layar (css px)         = art * view.s + view.x  , dibagi rasio DPR kanvas
  *
  * ANIMASI:
  *
- *   avatar-sheet.js mendukung animasi berpose 8-arah per (role,seed) melalui
+ *   avatar-sheet.js?v=20261225a mendukung animasi berpose 8-arah per (role,seed) melalui
  *   av.posed(role, seed, mode, phase, faceDir), dengan fallback otomatis ke
  *   sprite statis (dan mirror arah) selagi frame belum selesai dibangun:
  *
@@ -907,7 +907,7 @@
   }
 
   /* Patience bar: sisa kesabaran pelanggan tampil sebagai strip tipis di atas
-   * bubble. Skala 35 dtk mengikuti sim.mjs spawnCustomer() (patience: 35);
+   * bubble. Skala 35 dtk mengikuti sim.mjs?v=20261225a spawnCustomer() (patience: 35);
    * lebar ikut menyusut, warna hijau → kuning → merah. */
   const PATIENCE_MAX = 35;
   let lastPatienceRect = { x: 0, y: 0, w: 0, h: 0, ratio: 0 };

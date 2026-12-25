@@ -17,7 +17,7 @@
   const MODAL_H = 508;
 
   // Authentic perk definitions grounded in remake/data/gamedata/perk.raw
-  // and www/assets/perk_asset/library.json, wired to real passive sim.mjs effects.
+  // and www/assets/perk_asset/library.json, wired to real passive sim.mjs?v=20261225a effects.
   const PERK_CATALOG = [
     {
       id: 'fast_cook',

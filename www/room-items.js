@@ -1,4 +1,4 @@
-/* room-items.js — furnitur ruangan dirender dari sim.state.items.
+/* room-items.js?v=20261225a — furnitur ruangan dirender dari sim.state.items.
  *
  * Hierarki depth 5-layer:
  * -3000..-2600 : lantai (FloorTile*)
@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   let footprintFn = null;
-  import('./sim.mjs?v=20261218a').then((m) => {
+  import('./sim.mjs?v=20261225a').then((m) => {
     footprintFn = m.footprint;
     rebuild();
   }).catch(() => {});
@@ -405,7 +405,7 @@
         else nonStanding.push(ln);
       }
     }
-    // Floor mess rendered crisply on actors.js canvas via ingredient_asset
+    // Floor mess rendered crisply on actors.js?v=20261225a canvas via ingredient_asset
     nonStanding.sort((a, b) => a.depth - b.depth);
     const sortedStanding = topoSortStanding(standing);
     const lines = nonStanding.concat(sortedStanding);
